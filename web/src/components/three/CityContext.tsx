@@ -120,8 +120,14 @@ export function CityContext({ night, visible = true }: { night: boolean; visible
   const k = useRef(night ? 1 : 0);
   const ground = useRef<THREE.MeshBasicMaterial>(null);
   const roads = useRef<THREE.MeshBasicMaterial>(null);
-  const blocks = useRef<THREE.MeshStandardMaterial>(null);
   const shadow = useRef<THREE.ShadowMaterial>(null);
+  // Built by hand so the cutaway is in place before the shader is first compiled.
+  const blockMaterial = useMemo(() => {
+    const m = new THREE.MeshStandardMaterial({ color: C.blockDay, roughness: 1, metalness: 0 });
+    applyCutaway(m);
+    return m;
+  }, []);
+  useEffect(() => () => blockMaterial.dispose(), [blockMaterial]);
 
   useEffect(() => {
     let alive = true;
@@ -135,10 +141,6 @@ export function CityContext({ night, visible = true }: { night: boolean; visible
   }, []);
 
   const geo = useMemo(() => (data ? { blocks: buildBlocks(data), roads: buildRoads(data) } : null), [data]);
-  useEffect(() => {
-    if (blocks.current) applyCutaway(blocks.current);
-  }, [geo]);
-
   useEffect(
     () => () => {
       geo?.blocks?.dispose();
@@ -160,10 +162,7 @@ export function CityContext({ night, visible = true }: { night: boolean; visible
       }
     }
     roads.current?.color.copy(C.roadDay).lerp(C.roadNight, kk);
-    if (blocks.current) {
-      blocks.current.color.copy(C.blockDay).lerp(C.blockNight, kk);
-      blocks.current.emissive.setScalar(0);
-    }
+    blockMaterial.color.copy(C.blockDay).lerp(C.blockNight, kk);
     if (shadow.current) shadow.current.opacity = 0.16 * (1 - kk);
   });
 
@@ -183,9 +182,7 @@ export function CityContext({ night, visible = true }: { night: boolean; visible
             <meshBasicMaterial ref={roads} color={C.roadDay} toneMapped={false} />
           </mesh>
           {geo.blocks && (
-            <mesh geometry={geo.blocks} castShadow receiveShadow raycast={() => {}}>
-              <meshStandardMaterial ref={blocks} color={C.blockDay} roughness={1} metalness={0} />
-            </mesh>
+            <mesh geometry={geo.blocks} material={blockMaterial} castShadow receiveShadow raycast={() => {}} />
           )}
         </>
       )}
