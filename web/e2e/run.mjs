@@ -308,7 +308,6 @@ try {
     return `stage ${await root.getAttribute("data-stage")}`;
   });
   await page.waitForTimeout(2500); // camera settles on the home view
-  await shot(page, "twin");
 
   // ── 3. X-ray ──────────────────────────────────────────────────────────────
   step = "twin";
@@ -498,7 +497,14 @@ try {
     expect(/Baseline A/.test(body) && /Baseline B/.test(body) && /AquaDetect X/.test(body), "the benchmark does not show all three methods");
     return "six sections present";
   });
-  await shot(page, "results");
+  if (SHOTS) {
+    // the README shows the evidence trail: how each requested reading cut the uncertainty
+    const h = page.getByRole("heading", { name: "How the uncertainty came down." });
+    await h.evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 110, behavior: "instant" }));
+    await page.waitForTimeout(900);
+    await shot(page, "results-evidence");
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  }
 
   await check("results: the incident report exports as a PDF", async () => {
     const link = page.getByRole("link", { name: /Export incident report/ });

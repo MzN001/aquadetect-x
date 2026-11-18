@@ -1,11 +1,218 @@
 # AquaDetect X
 
-**Autonomous water-infrastructure intelligence.** A physics-driven digital twin of the Liwa
+**Autonomous water infrastructure intelligence.** A physics-driven digital twin of the Liwa
 University Abu Dhabi campus that detects hidden leaks, investigates where they are, decides which
 extra evidence is worth gathering, and recommends a safe, energy-aware response.
 
-Team MAZE — Fuad, Zubair, Abdul Ahad, Sadiq, Farooq · Academic supervisor: Zaid Hadya
-Liwa University *AI Solutions for Energy Optimization Towards Smart Campuses* hackathon.
+> The Invisible, Made Visible.
 
-> Work in progress. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design.
-> The water network and every reading in this project are simulated.
+Team MAZE: Fuad, Zubair, Abdul Ahad, Sadiq, Farooq · Academic supervisor: Zaid Hadya  
+Built for the Liwa University hackathon *AI Solutions for Energy Optimization Towards Smart Campuses*.
+
+![Landing page](docs/screenshots/landing.jpg)
+
+| Digital twin, X-ray | Agent workflow |
+|---|---|
+| ![The pipe network inside the tower, with the leading suspect marked](docs/screenshots/twin-xray.jpg) | ![The two agents and their tools, drawn from recorded events](docs/screenshots/workflow.jpg) |
+| **Map approach** | **Results** |
+| ![The map flying from the UAE to the campus](docs/screenshots/approach.jpg) | ![How each requested reading reduced the uncertainty](docs/screenshots/results-evidence.jpg) |
+
+Every reading in these pictures is simulated. The water network is a representative design, not
+the campus drawings.
+
+## What it does
+
+```
+UAE map → Abu Dhabi → Liwa University → 3D building → water network inside it
+        → hidden leak → AI investigation → simulated intervention → verified result
+```
+
+1. **Monitor.** An EPANET model of the building's water network runs continuously. Eleven live
+   sensors report pressure and flow.
+2. **Detect.** A multivariate EWMA control chart compares readings with what the model expects
+   for that hour. This is statistics, not an agent.
+3. **Investigate.** The Leak Investigation Agent simulates candidate leaks, ranks them against
+   the readings, and requests the measurement with the highest expected information gain for
+   its cost.
+4. **Plan.** The Response Planning Agent simulates valve isolations, back-feeds and pump
+   adjustments and compares water lost, pump energy and service disruption. A deterministic
+   safety validator can reject its plan, and then it must revise.
+5. **Approve and verify.** Nothing changes until the operator approves. The twin applies the
+   action and the observed outcome is checked against the prediction.
+6. **Reveal.** The true fault stays hidden from the agents and the operator until the end.
+
+There are four pages and nothing else: Overview, Digital Twin, Agent Workflow, Results.
+
+## What is real, what is simulated, what is assumed
+
+| | |
+|---|---|
+| **Real** | Campus address and map pin (published by the university). Building footprint, 12 levels and neighbouring streets (OpenStreetMap). Prayer rooms on the 4th floor (published). |
+| **Reference-based** | The exterior model, built in Blender from the footprint and the university's own exterior photograph. An architectural approximation, not a survey. |
+| **Simulated** | The entire water network and every reading. *Simulated hydraulic network — not actual campus engineering drawings.* |
+| **Assumed** | Which half of the Baniyas Towers block is Tower B, level heights, and every floor use except the prayer rooms. All are labelled in the product. |
+
+Full detail, sources, results and known limits are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Run it
+
+Requirements: Python 3.11 or newer, Node.js 20 or newer.
+
+**1. Backend** (FastAPI, EPANET through WNTR)
+
+```bash
+cd backend
+python -m venv .venv
+.venv\Scripts\activate          # macOS / Linux: source .venv/bin/activate
+pip install -r requirements.txt
+python -m uvicorn app.main:app --port 8000 --timeout-graceful-shutdown 2
+```
+
+The first start simulates three weeks of normal operation to train the detector and caches it.
+
+**2. Frontend** (Next.js)
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Open http://localhost:3000.
+
+### The decision engine
+
+The two agents run as LangGraph loops whose decision step is pluggable.
+
+| Engine | When | What decides the next tool call |
+|---|---|---|
+| `llm` | an API key is configured | a language model (Anthropic `claude-opus-5-5` by default) |
+| `policy` | no key, and always for the benchmark | the built-in decision policy |
+
+Tools, bounds, logging, stopping rules and the safety validator are identical in both. The
+interface always states which engine ran. To use a model, copy `backend/.env.example` to
+`backend/.env` and set `ANTHROPIC_API_KEY`, or set it as an environment variable. If a model call
+fails, the run records that and continues on the policy.
+
+The language-model engine is covered by tests with a scripted model. It has not been run against
+a live model in this repository.
+
+## A five-minute demonstration
+
+1. **Overview** → *Enter Digital Twin*. The map flies from the UAE to Abu Dhabi to the campus,
+   then hands over to the 3D model at the same bearing.
+2. Switch on **X-ray**. The facade opens and the network appears: risers, floor branches, valves,
+   sensors, the booster pump and break tank in the basement. Click any pipe to read its flow and
+   pressure.
+3. Pick a scenario, **Start simulation**, then **Inject hidden leak**. The location is chosen by
+   the backend. You are not told where.
+4. An anomaly alert appears. Open **Agent Workflow** and watch real tool calls move across the
+   diagram: hypotheses simulated, evidence requested, options rejected by the safety validator.
+5. Back in the twin, review the proposed intervention and **Approve simulated action**.
+6. Press **Reveal actual leak**, then open **Results** for the comparison, the water and pump
+   energy figures, and the PDF report.
+
+To rehearse, open `/twin?seed=7`: the same seed gives the same hidden event every time. The seed
+of the current run is shown under the scenario description.
+
+![After the reveal: the actual leak beside the diagnosis and the verified outcome](docs/screenshots/twin-revealed.jpg)
+
+### Scenarios
+
+| Scenario | What it shows |
+|---|---|
+| Hidden leak | Locating a leak from live sensors and requested evidence |
+| Ambiguous leak | Several pipes explain the data equally well, so the agent must choose what to measure |
+| False alarm | A legitimate demand increase that looks like a leak; the system should not intervene |
+| Unsafe isolation | The obvious valve closure would cut off a protected service; the planner must find another way |
+| Energy trade-off | Feasible options that differ in water lost, pump energy and service |
+
+All five use the same simulator and the same two agents. Only the seeded fault differs.
+
+## Does the AI add value?
+
+The benchmark runs 52 seeded cases (36 leaks, 8 demand surges, 8 normal periods) through three
+methods and measures outcomes on the hidden plant model over six simulated hours.
+
+| | Baseline A: fixed thresholds, rules | Baseline B: model, fixed sensors | AquaDetect X |
+|---|---|---|---|
+| Detection precision / recall | 0.82 / 0.25 | 0.81 / 0.97 | 1.00 / 0.97 |
+| Exact pipe located | n/a | 17% | 94% |
+| Successful interventions | 0% | 28% | 92% |
+| Water lost per leak case | 2.98 m³ | 2.58 m³ | 0.83 m³ |
+| Pump energy per case | 11.38 kWh | 11.27 kWh | 10.58 kWh |
+| Unnecessary interventions | 2 | 7 | 0 |
+
+It does not win everywhere, and the Results page says so: recall and detection delay equal
+Baseline B, because they share the detector, and AquaDetect X spends about five requested
+readings (22 technician-minutes) per incident that the baselines do not. Baseline A's rule shuts
+a whole riser, which always cuts a protected group in this building, so its success rate is zero
+by construction. The benchmark ran on the built-in policy engine, not a language model.
+
+## Tests
+
+```bash
+cd backend
+python -m pytest tests -q              # 55 tests: hydraulics, inference, agents, safety, API contract
+python -m app.smoke all 7              # the five scenarios end to end, in one process
+python -m app.eval.run --seed 7        # the benchmark → data/evaluation.json (about 3 minutes)
+
+cd ../web
+npm run typecheck && npm run lint && npm test && npm run build
+npm run e2e                            # both servers running; drives a real browser
+```
+
+`npm run e2e` uses the Edge or Chrome already installed (set `AQX_BROWSER=chrome` to choose) and
+clicks through the product the way a visitor would. Its 33 checks include: the map loads and
+flies to the campus, the handover to the 3D twin, X-ray exposing the pipes, a hidden leak from
+injection to reveal, the workflow replay reproducing the stored events, the PDF export, the twin
+and the solver sharing one set of IDs, the ground truth staying hidden until revealed, a rejected
+option refused by the API, no unwired control on any page, and the automated accessibility rules
+(axe-core, WCAG 2.2 A and AA). `npm run e2e -- --shots` rewrites the screenshots above.
+
+## Project layout
+
+```
+backend/app/
+  network/     generator for the shared network definition, valve-segment graph
+  sim/         EPANET engine, plant (ground truth) and observation gateway
+  detect/      MEWMA anomaly detector
+  inference/   hypothesis scoring and expected information gain
+  agents/      the two LangGraph agents, their tools, LLM and policy deciders
+  optimize/    intervention comparison and Pareto set
+  safety/      deterministic constraint validator
+  core/        live loop, incident lifecycle, scenarios
+  eval/        seeded benchmark and baselines
+  report/      PDF incident report
+shared/        building.json and network.json: one ID per element, used by EPANET and the 3D twin
+assets/
+  blender/     build_tower.py, which builds the tower and exports the GLB
+  osm/         bake_context.py, which converts OpenStreetMap footprints into the scene frame
+web/
+  src/app/         Overview, Digital Twin, Agent Workflow, Results
+  src/components/  three/ (tower, pipes, city), twin/, workflow/, results/, landing/
+  src/lib/types.ts the API contract, mirrored by backend/app/schemas.py
+  e2e/             the end-to-end browser check
+docs/ARCHITECTURE.md
+```
+
+### Rebuilding the assets
+
+```bash
+blender --background --python assets/blender/build_tower.py     # → web/public/models/baniyas-tower.glb
+python assets/osm/bake_context.py                               # → web/public/data/context.json
+cd backend && python -m app.network.generate                    # → shared/network.json
+cd web && node scripts/bake-nominal.mjs                         # → public/data/nominal-state.json (backend running)
+```
+
+## Data and licences
+
+- Map: [OpenFreeMap](https://openfreemap.org) vector tiles, © [OpenMapTiles](https://openmaptiles.org),
+  data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL).
+- Building footprint and urban context: OpenStreetMap (ODbL).
+- Hydraulics: [EPANET 2.2](https://www.epa.gov/water-research/epanet) through
+  [WNTR](https://github.com/USEPA/WNTR).
+- No Google 3D imagery or map meshes are used. The university's photograph served as a visual
+  reference only and is not redistributed.
+
+Nothing in this project controls physical equipment.
