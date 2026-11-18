@@ -18,6 +18,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vendored and generated assets (the MapLibre worker is copied here by scripts/sync-assets.mjs).
+    "public/**",
   ]),
 ]);
 
