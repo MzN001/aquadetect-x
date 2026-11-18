@@ -175,7 +175,7 @@ export function ControlRail({ onReplayIntro }: { onReplayIntro: () => void }) {
                   </span>
                 </div>
               </div>
-              <div className="mt-3 grid grid-cols-2 gap-x-3">
+              <div className="mt-3">
                 <Check
                   checked={ui.layers.valves}
                   onChange={() => ui.toggleLayer("valves")}
