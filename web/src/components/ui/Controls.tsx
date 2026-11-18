@@ -81,7 +81,18 @@ export function Switch({
   );
 }
 
-export function Check({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+export function Check({
+  checked,
+  onChange,
+  label,
+  glyph,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+  /** the marker this layer draws in the 3D view, so the checkbox doubles as a legend */
+  glyph?: ReactNode;
+}) {
   return (
     <label className="flex cursor-pointer items-center gap-2.5 py-1 text-[12.5px] text-fg-2 hover:text-fg">
       <input type="checkbox" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
@@ -95,6 +106,11 @@ export function Check({ checked, onChange, label }: { checked: boolean; onChange
         {checked && <span className="size-1.5 bg-bg" />}
       </span>
       {label}
+      {glyph && (
+        <span aria-hidden className="ml-auto grid size-3.5 place-items-center text-fg">
+          {glyph}
+        </span>
+      )}
     </label>
   );
 }

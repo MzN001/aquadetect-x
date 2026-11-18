@@ -176,11 +176,30 @@ export function ControlRail({ onReplayIntro }: { onReplayIntro: () => void }) {
                 </div>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-x-3">
-                <Check checked={ui.layers.valves} onChange={() => ui.toggleLayer("valves")} label="Valves" />
-                <Check checked={ui.layers.sensors} onChange={() => ui.toggleLayer("sensors")} label="Sensors" />
-                <Check checked={ui.layers.points} onChange={() => ui.toggleLayer("points")} label="Test points" />
+                <Check
+                  checked={ui.layers.valves}
+                  onChange={() => ui.toggleLayer("valves")}
+                  label="Valves"
+                  glyph={<span className="size-2 rotate-45 bg-current opacity-70" />}
+                />
+                <Check
+                  checked={ui.layers.sensors}
+                  onChange={() => ui.toggleLayer("sensors")}
+                  label="Sensors"
+                  glyph={<span className="size-2.5 rounded-full bg-current" />}
+                />
+                <Check
+                  checked={ui.layers.points}
+                  onChange={() => ui.toggleLayer("points")}
+                  label="Test points"
+                  glyph={<span className="size-1.5 rounded-full bg-current opacity-50" />}
+                />
                 <Check checked={ui.layers.context} onChange={() => ui.toggleLayer("context")} label="City blocks" />
               </div>
+              <p className="mt-2 flex items-center gap-2 text-[11.5px] leading-snug text-fg-2">
+                <span aria-hidden className="size-2 shrink-0 bg-current opacity-70" />
+                Squares are fixture groups. Pipes are drawn thicker than scale.
+              </p>
             </div>
           </Group>
 
