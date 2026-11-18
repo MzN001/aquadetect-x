@@ -269,6 +269,10 @@ interface TwinUi {
   selection: Selection;
   hover: Selection;
   trace: boolean;
+  /** which side panel is showing */
+  panel: "incident" | "inspect";
+  /** id of an incident whose arrival has not been acknowledged yet */
+  alertFor: string | null;
   /** bumped to ask the camera to move: "home" | "incident" | "selection" | level id */
   focus: { target: string; n: number };
   setXray: (v: boolean) => void;
@@ -278,6 +282,8 @@ interface TwinUi {
   select: (s: Selection) => void;
   setHover: (s: Selection) => void;
   setTrace: (v: boolean) => void;
+  setPanel: (p: "incident" | "inspect") => void;
+  dismissAlert: () => void;
   requestFocus: (target: string) => void;
 }
 
@@ -289,13 +295,26 @@ export const useTwinUi = create<TwinUi>((set) => ({
   selection: null,
   hover: null,
   trace: false,
+  panel: "incident",
+  alertFor: null,
   focus: { target: "home", n: 0 },
   setXray: (xray) => set({ xray }),
   setColorMode: (colorMode) => set({ colorMode }),
   toggleLayer: (k) => set((s) => ({ layers: { ...s.layers, [k]: !s.layers[k] } })),
   setLevel: (level) => set((s) => ({ level, focus: { target: level ?? "home", n: s.focus.n + 1 } })),
-  select: (selection) => set({ selection }),
+  select: (selection) => set(selection ? { selection, panel: "inspect" } : { selection }),
   setHover: (hover) => set((s) => (s.hover?.id === hover?.id ? s : { hover })),
   setTrace: (trace) => set({ trace }),
+  setPanel: (panel) => set({ panel }),
+  dismissAlert: () => set({ alertFor: null }),
   requestFocus: (target) => set((s) => ({ focus: { target, n: s.focus.n + 1 } })),
 }));
+
+// A new incident brings its panel forward and raises one alert. Done here, once, rather than in a component effect.
+if (typeof window !== "undefined") {
+  useAqx.subscribe((state, prev) => {
+    const id = state.incident?.id ?? null;
+    if (id && id !== (prev.incident?.id ?? null)) useTwinUi.setState({ panel: "incident", alertFor: id });
+    if (!id && prev.incident) useTwinUi.setState({ alertFor: null });
+  });
+}

@@ -253,13 +253,14 @@ export function IncidentPanel() {
   const { requestFocus, select, setXray } = useTwinUi.getState();
   const idx = useMemo(() => (network ? indexNetwork(network) : null), [network]);
 
+  const suspects = twin?.suspects;
   const live = useMemo(() => {
-    if (!idx || !twin?.suspects) return [];
-    return Object.entries(twin.suspects)
+    if (!idx || !suspects) return [];
+    return Object.entries(suspects)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 5)
       .map(([id, p]) => ({ id, p, label: elementLabel(idx, kindOf(idx, id) ?? "pipe", id) }));
-  }, [idx, twin?.suspects]);
+  }, [idx, suspects]);
 
   if (!incident) {
     return (

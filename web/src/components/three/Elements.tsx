@@ -113,6 +113,7 @@ export function Elements({ network, twin, layers, level, selection, hover, planT
     [],
   );
 
+  const showPoints = layers.points;
   const markers = useMemo(() => {
     const is = (type: string, id: string) => selection?.type === type && selection.id === id;
     const hov = (type: string, id: string) => hover?.type === type && hover.id === id;
@@ -148,7 +149,7 @@ export function Elements({ network, twin, layers, level, selection, hover, planT
         sensors.push({ id: sn.id, pos: sn.pos, scale: s, color });
       } else {
         const read = measured.has(sn.id);
-        if (!read && !layers.points && !is("sensor", sn.id)) continue;
+        if (!read && !showPoints && !is("sensor", sn.id)) continue;
         const [color, s] = emphasise("sensor", sn.id, read ? COL.pointRead : COL.point, read ? 2.1 : 1);
         points.push({ id: sn.id, pos: sn.pos, scale: s, color });
       }
@@ -170,7 +171,7 @@ export function Elements({ network, twin, layers, level, selection, hover, planT
       demands.push({ id: n.id, pos: n.pos, scale: s, color });
     }
     return { valves, prvs, sensors, points, demands };
-  }, [network, twin, layers.points, level, selection, hover, planTargets, truthId]);
+  }, [network, twin, showPoints, level, selection, hover, planTargets, truthId]);
 
   return (
     <group>

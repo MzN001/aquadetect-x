@@ -80,7 +80,9 @@ export default function MapIntro({ building, onStage, onDone, onFail }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const readout = useRef<HTMLParagraphElement>(null);
   const cb = useRef({ onStage, onDone, onFail });
-  cb.current = { onStage, onDone, onFail };
+  useEffect(() => {
+    cb.current = { onStage, onDone, onFail };
+  });
 
   useEffect(() => {
     const container = el.current;

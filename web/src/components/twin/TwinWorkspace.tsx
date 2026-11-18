@@ -2,7 +2,7 @@
 
 import { ArrowRight, X } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/Button";
 import { Spark } from "@/components/ui/Controls";
 import { cn, num, PHASE_LABEL, simClock, SOURCE_LABEL } from "@/lib/format";
@@ -16,6 +16,10 @@ const TwinScene = dynamic(() => import("@/components/three/TwinScene"), { ssr: f
 const MapIntro = dynamic(() => import("./MapIntro"), { ssr: false });
 
 type Stage = "map" | "handoff" | "twin";
+
+const subscribeNever = () => () => {};
+const readWantsIntro = () =>
+  new URLSearchParams(window.location.search).get("intro") === "1" || sessionStorage.getItem("aqx-intro") !== "1";
 
 const PLACES: { stage: MapStage; index: string; name: string; note: string }[] = [
   { stage: "uae", index: "01", name: "United Arab Emirates", note: "Country" },
@@ -86,24 +90,25 @@ export default function TwinWorkspace() {
   const building = useAqx((s) => s.building);
   const incident = useAqx((s) => s.incident);
   const xray = useTwinUi((s) => s.xray);
-  const selection = useTwinUi((s) => s.selection);
-  const [stage, setStage] = useState<Stage | null>(null);
+  const tab = useTwinUi((s) => s.panel);
+  const setTab = useTwinUi((s) => s.setPanel);
+  const alertFor = useTwinUi((s) => s.alertFor);
+  // The approach plays on request (?intro=1) or on the first visit of a browser session.
+  const wantsIntro = useSyncExternalStore<boolean | null>(subscribeNever, readWantsIntro, () => null);
+  const [stageOverride, setStage] = useState<Stage | null>(null);
+  const [poseOverride, setPose] = useState<"arrival" | "home" | null>(null);
   const [mapStage, setMapStage] = useState<MapStage>("loading");
-  const [pose, setPose] = useState<"arrival" | "home">("home");
   const [note, setNote] = useState<string | null>(null);
-  const [tab, setTab] = useState<"incident" | "inspect">("incident");
   const [sheet, setSheet] = useState<"controls" | "panel" | null>(null);
-  const [alert, setAlert] = useState(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const lastIncident = useRef<string | null>(null);
+  const stage: Stage | null = stageOverride ?? (wantsIntro === null ? null : wantsIntro ? "map" : "twin");
+  const pose = poseOverride ?? (stage === "map" ? "arrival" : "home");
+  const alert = !!incident && alertFor === incident.id;
+  const setAlert = (on: boolean) => {
+    if (!on) useTwinUi.getState().dismissAlert();
+  };
 
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search);
-    const seen = sessionStorage.getItem("aqx-intro") === "1";
-    if (q.get("intro") === "1" || !seen) {
-      setPose("arrival");
-      setStage("map");
-    } else setStage("twin");
     const t = timers.current;
     return () => t.forEach(clearTimeout);
   }, []);
@@ -123,19 +128,6 @@ export default function TwinWorkspace() {
     setPose("arrival");
     setStage("map");
   }, []);
-
-  // surface a new incident without taking the view away from the operator
-  useEffect(() => {
-    if (incident && incident.id !== lastIncident.current) {
-      lastIncident.current = incident.id;
-      setTab("incident");
-      setAlert(true);
-    }
-    if (!incident) lastIncident.current = null;
-  }, [incident]);
-  useEffect(() => {
-    if (selection) setTab("inspect");
-  }, [selection]);
 
   const sceneMounted = stage === "twin" || stage === "handoff" || (stage === "map" && (mapStage === "campus" || mapStage === "arrived"));
   const uiVisible = stage === "twin";

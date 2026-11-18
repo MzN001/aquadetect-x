@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, Droplets, Pause, Play, RotateCcw } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Check, Chip, Segmented, Switch } from "@/components/ui/Controls";
 import { cn, PHASE_LABEL } from "@/lib/format";
@@ -26,12 +26,10 @@ export function ControlRail({ onReplayIntro }: { onReplayIntro: () => void }) {
   const error = useAqx((s) => s.error);
   const { start, pause, resume, reset, inject, setSpeed, clearError } = useAqx.getState();
   const ui = useTwinUi();
-  const [scenario, setScenario] = useState<ScenarioId>("hidden_leak");
+  const [picked, setPicked] = useState<ScenarioId | null>(null);
   const [open, setOpen] = useState(true);
-
-  useEffect(() => {
-    if (sim?.scenario) setScenario(sim.scenario);
-  }, [sim?.scenario]);
+  // While a run is active the backend's scenario is the truth; otherwise it is the operator's choice.
+  const scenario: ScenarioId = (sim?.running ? sim.scenario : null) ?? picked ?? sim?.scenario ?? "hidden_leak";
 
   const online = conn === "online";
   const running = !!sim?.running;
@@ -72,7 +70,7 @@ export function ControlRail({ onReplayIntro }: { onReplayIntro: () => void }) {
                 id="scenario"
                 value={scenario}
                 disabled={!online || running}
-                onChange={(e) => setScenario(e.target.value as ScenarioId)}
+                onChange={(e) => setPicked(e.target.value as ScenarioId)}
                 className="h-9 w-full appearance-none border border-line-strong bg-transparent pl-3 pr-8 text-[13px] font-medium text-fg disabled:opacity-50"
               >
                 {scenarios.length === 0 && <option value="hidden_leak">Hidden Leak</option>}

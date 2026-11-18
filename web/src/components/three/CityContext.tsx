@@ -69,13 +69,15 @@ const float aqxBayer[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 
   float aqxLen = length(aqxTo);
   vec3 aqxDir = aqxTo / aqxLen;
   float aqxT = dot(vAqxWorld - cameraPosition, aqxDir);
+  // nothing right in front of the lens, and nothing in the corridor between the lens and the tower
+  float aqxKeep = smoothstep(55.0, 120.0, distance(vAqxWorld, cameraPosition));
   if (aqxT > 0.0 && aqxT < aqxLen - 12.0) {
     float aqxR = length(vAqxWorld - (cameraPosition + aqxDir * aqxT));
-    float aqxCone = mix(8.0, 46.0, clamp(aqxT / aqxLen, 0.0, 1.0));
-    float aqxKeep = smoothstep(aqxCone * 0.7, aqxCone, aqxR);
-    ivec2 aqxP = ivec2(mod(gl_FragCoord.xy, 4.0));
-    if (aqxKeep < (aqxBayer[aqxP.x + aqxP.y * 4] + 0.5) / 16.0) discard;
-  }`,
+    float aqxCone = mix(16.0, 60.0, clamp(aqxT / aqxLen, 0.0, 1.0));
+    aqxKeep = min(aqxKeep, smoothstep(aqxCone * 0.5, aqxCone, aqxR));
+  }
+  ivec2 aqxP = ivec2(mod(gl_FragCoord.xy, 4.0));
+  if (aqxKeep < (aqxBayer[aqxP.x + aqxP.y * 4] + 0.5) / 16.0) discard;`,
       );
   };
   mat.customProgramCacheKey = () => "aqx-cutaway";
