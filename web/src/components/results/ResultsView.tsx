@@ -75,15 +75,19 @@ function ChartTip({ active, payload, render }: { active?: boolean; payload?: { p
 // ─────────────────────────────────────────────────────────── evidence ──
 
 function Evidence({ incident }: { incident: Incident }) {
+  const network = useAqx((s) => s.network);
   const inv = incident.investigation;
   if (!inv) return <p className="text-[14px] text-fg-2">The investigation has not finished yet.</p>;
   const data = inv.posterior_history.map((s) => ({ step: s.step, bits: s.entropy_bits, after: s.after, top: s.top[0]?.label ?? "", p: s.top[0]?.probability ?? 0 }));
+  // counted from the network definition, never typed in
+  const points = network?.sensors.filter((s) => s.mode === "on_demand").length;
+  const topBits = Math.max(1, Math.ceil(Math.max(inv.entropy_bits.initial, ...data.map((d) => d.bits))));
   return (
     <div>
       <div className="grid gap-px border border-line bg-line sm:grid-cols-4">
         <Fact label="Uncertainty" value={<span className="num">{num(inv.entropy_bits.initial, 1)} → {num(inv.entropy_bits.final, 1)}</span>} sub="bits of entropy over the candidates" />
         <Fact label="Hypotheses simulated" value={<span className="num">{inv.simulations_run}</span>} sub={`${inv.hypotheses_tested} candidate elements`} />
-        <Fact label="Evidence requested" value={<span className="num">{inv.measurements.length}</span>} sub={`of ${inv.measurements.length ? "139" : "139"} available test points`} />
+        <Fact label="Evidence requested" value={<span className="num">{inv.measurements.length}</span>} sub={points ? `of ${points} available test points` : "on-demand test points"} />
         <Fact label="Evidence cost" value={<span className="num">{num(inv.cost_min, 0)} min</span>} sub={`budget ${num(inv.budget_min, 0)} technician-minutes`} />
       </div>
 
@@ -95,7 +99,7 @@ function Evidence({ incident }: { incident: Incident }) {
               <LineChart data={data} margin={{ top: 8, right: 16, bottom: 4, left: -18 }}>
                 <CartesianGrid stroke="#e3ddd2" vertical={false} />
                 <XAxis dataKey="step" tick={tick} tickLine={false} axisLine={{ stroke: "#c9c2b4" }} />
-                <YAxis tick={tick} tickLine={false} axisLine={false} domain={[0, "auto"]} />
+                <YAxis tick={tick} tickLine={false} axisLine={false} domain={[0, topBits]} ticks={Array.from({ length: topBits + 1 }, (_, i) => i)} allowDecimals={false} />
                 <Tooltip
                   cursor={{ stroke: "#171717", strokeDasharray: "3 3" }}
                   content={
