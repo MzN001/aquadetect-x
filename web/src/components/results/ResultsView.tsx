@@ -27,8 +27,9 @@ const tick = { fontFamily: "var(--font-mono)", fontSize: 10.5, fill: "#6c685f" }
 function Section({ index, label, title, children, aside }: { index: string; label: string; title: string; children: ReactNode; aside?: ReactNode }) {
   return (
     <section className={`${shell} border-t border-line py-14 md:py-20`}>
-      <div className="grid gap-8 lg:grid-cols-12">
-        <header className="lg:col-span-3">
+      {/* minmax(0, 1fr): a wide table scrolls inside its own box instead of stretching the page on phones */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-12">
+        <header className="min-w-0 lg:col-span-3">
           <p className="eyebrow">
             <span className="text-fg">{index}</span>
             <span className="mx-2 text-fg-3">—</span>
@@ -37,7 +38,7 @@ function Section({ index, label, title, children, aside }: { index: string; labe
           <h2 className="mt-4 max-w-[16ch] text-[1.75rem] font-medium leading-[1.08] tracking-[-0.03em]">{title}</h2>
           {aside && <div className="mt-4 max-w-[34ch] text-[13px] leading-relaxed text-fg-2">{aside}</div>}
         </header>
-        <div className="lg:col-span-9">{children}</div>
+        <div className="min-w-0 lg:col-span-9">{children}</div>
       </div>
     </section>
   );
@@ -651,8 +652,8 @@ export default function ResultsView() {
 
   return (
     <div className="pt-(--nav-h)">
-      <header className={`${shell} grid gap-8 py-14 md:py-20 lg:grid-cols-12`}>
-        <div className="lg:col-span-8">
+      <header className={`${shell} grid grid-cols-[minmax(0,1fr)] gap-8 py-14 md:py-20 lg:grid-cols-12`}>
+        <div className="min-w-0 lg:col-span-8">
           <p className="eyebrow">Results and reports</p>
           <h1 className="title mt-5 max-w-[17ch]">{record ? record.scenario_title : "What the investigation found, and what it cost."}</h1>
           <p className="mt-5 max-w-[62ch] text-lg leading-relaxed text-fg-2">
