@@ -51,6 +51,7 @@ SILL = 0.95                # ... and this far above it
 BAND_T = 0.30              # stone band thickness
 GLASS_SET = 0.20           # glass sits this far behind the stone face
 PARAPET = 1.1
+STONE_BAY = 5.6            # width of the solid stone bay at the free end of each street front
 GROUND_Y = -0.45           # street level; the building stands on a low plinth
 
 WINGS = {
@@ -149,8 +150,28 @@ def bands():
 def build_wing(parts, name, xa, xb, end_wall_at):
     stone, glass, metal = parts[f"{name}_Stone"], parts[f"{name}_Glass"], parts[f"{name}_Mullions"]
     s_bands, g_bands = bands()
-    fp = front_points(xa, xb)
     pier = 0.9
+
+    # ---- street front, free end: a flat stone bay with three columns of small square windows.
+    # In the official photograph this bay reads as a solid bookend before the ribbon glazing starts.
+    bay = (xa, xa + STONE_BAY) if end_wall_at == "low" else (xb - STONE_BAY, xb)
+    arc = (xa + STONE_BAY, xb) if end_wall_at == "low" else (xa, xb - STONE_BAY)
+    fp = front_points(*arc, n=PANELS - 3)
+    front = ([(xa, Z_END)] + fp) if end_wall_at == "low" else (fp + [(xb, Z_END)])
+    step = STONE_BAY / 3.0
+    bay_windows = [(bay[0] + step * (k + 0.5) - 0.55, bay[0] + step * (k + 0.5) + 0.55) for k in range(3)]
+    bay_piers = [(bay[0], bay_windows[0][0]), (bay_windows[0][1], bay_windows[1][0]),
+                 (bay_windows[1][1], bay_windows[2][0]), (bay_windows[2][1], bay[1])]
+    for y0, y1 in s_bands:
+        stone.box(bay[0], bay[1], Z_END - BAND_T, Z_END, y0, y1)
+    for i, (g0, g1, _) in enumerate(g_bands):
+        w0, w1 = (g0 + 0.2, g1 - 0.9) if i == 0 else (g0 + 0.45, g1 - 0.45)
+        for x0_, x1_ in bay_piers:
+            stone.box(x0_, x1_, Z_END - BAND_T, Z_END, g0, g1)
+        for x0_, x1_ in bay_windows:
+            stone.box(x0_, x1_, Z_END - BAND_T, Z_END, g0, w0)
+            stone.box(x0_, x1_, Z_END - BAND_T, Z_END, w1, g1)
+            glass.box(x0_, x1_, Z_END - GLASS_SET - 0.06, Z_END - GLASS_SET, w0, w1)
 
     # ---- street front: stone spandrels following the arc, ribbon glazing between
     for y0, y1 in s_bands:
@@ -166,10 +187,9 @@ def build_wing(parts, name, xa, xb, end_wall_at):
                          (xb_, zb_ - GLASS_SET - 0.06), (xa_, za_ - GLASS_SET - 0.06)], g0, g1)
         for x, z in fp[1:-1]:
             metal.box(x - 0.035, x + 0.035, z - GLASS_SET - 0.02, z - 0.04, g0, g1)
-    # solid corner piers close the front at both ends
-    for x in (xa, xb - pier):
-        zf = min(front_z(x, xa, xb), front_z(x + pier, xa, xb))
-        stone.box(x, x + pier, zf - 0.5, zf + 0.02, 0.0, ROOF_Y + PARAPET)
+    # a solid pier closes the glazing where it meets the core
+    px = (arc[1] - pier) if end_wall_at == "low" else arc[0]
+    stone.box(px, px + pier, Z_END - 0.5, Z_END + 0.02, 0.0, ROOF_Y + PARAPET)
 
     # ---- rear elevation: the same ribbon system on a flat plane
     n = PANELS
@@ -187,7 +207,7 @@ def build_wing(parts, name, xa, xb, end_wall_at):
     xe = xa if end_wall_at == "low" else xb
     inner = xe + BAND_T if end_wall_at == "low" else xe - BAND_T
     lo, hi = min(xe, inner), max(xe, inner)
-    zf = front_z(xe, xa, xb)
+    zf = Z_END
     windows = [(-7.4, -5.6), (-1.25, 0.55), (4.9, 6.7)]
     piers = [(ZB, windows[0][0]), (windows[0][1], windows[1][0]), (windows[1][1], windows[2][0]), (windows[2][1], zf)]
     for y0, y1 in s_bands:
@@ -203,10 +223,10 @@ def build_wing(parts, name, xa, xb, end_wall_at):
 
     # ---- roof: slab, parapet return, projecting visor over the street front
     roof = parts[f"{name}_Roof"]
-    outline = fp + [(xb, ZB), (xa, ZB)]
+    outline = front + [(xb, ZB), (xa, ZB)]
     roof.prism(outline, ROOF_Y - 0.3, ROOF_Y)
-    for i in range(len(fp) - 1):
-        (xa_, za_), (xb_, zb_) = fp[i], fp[i + 1]
+    for i in range(len(front) - 1):
+        (xa_, za_), (xb_, zb_) = front[i], front[i + 1]
         roof.prism([(xa_, za_ + 1.5), (xb_, zb_ + 1.5), (xb_, zb_ - 0.9), (xa_, za_ - 0.9)],
                    ROOF_Y + PARAPET + 0.25, ROOF_Y + PARAPET + 0.5)
     cx = (xa + xb) / 2
@@ -216,9 +236,9 @@ def build_wing(parts, name, xa, xb, end_wall_at):
         plant.box(cx - 8.06, cx + 8.06, -7.56, 2.56, ROOF_Y + k * 0.48, ROOF_Y + k * 0.48 + 0.06)
 
     # ---- structure visible in X-ray: floor plates and a column grid
-    inset = [(x, z - 0.45) for x, z in fp] + [(xb - 0.3, ZB + 0.45), (xa + 0.3, ZB + 0.45)]
+    inset = [(x, z - 0.45) for x, z in front] + [(xb - 0.3, ZB + 0.45), (xa + 0.3, ZB + 0.45)]
     inset[0] = (xa + 0.3, inset[0][1])
-    inset[len(fp) - 1] = (xb - 0.3, inset[len(fp) - 1][1])
+    inset[len(front) - 1] = (xb - 0.3, inset[len(front) - 1][1])
     for lv in LEVELS:
         slab = parts[f"{name}_Slab_{lv['id']}"]
         slab.prism(inset, lv["elevation"] - 0.3, lv["elevation"])
