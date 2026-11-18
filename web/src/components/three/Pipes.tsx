@@ -291,8 +291,10 @@ export function Pipes({
     write(geo.jointAttrs, (i) => geo.jointPipe[i], geo.jointMats.length, false);
   }, [network, geo, state, colorMode, level, glow]);
 
+  // People who ask for reduced motion get the same colours and directions, with the pulses held still.
+  const still = useMemo(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);
   useFrame((s) => {
-    material.uniforms.uTime.value = s.clock.elapsedTime;
+    if (!still) material.uniforms.uTime.value = s.clock.elapsedTime;
   });
 
   const pipeAt = (e: ThreeEvent<PointerEvent | MouseEvent>) =>

@@ -4,6 +4,7 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { LinkButton } from "@/components/ui/Button";
+import { SceneBoundary } from "@/components/ui/SceneBoundary";
 
 const HeroScene = dynamic(() => import("@/components/three/HeroScene"), { ssr: false });
 
@@ -27,7 +28,9 @@ export function Hero({ facts }: { facts: HeroFacts }) {
     <section className="relative overflow-hidden pt-(--nav-h)">
       {/* The building. Sits behind the type on wide screens, below it on narrow ones. */}
       <div className="absolute inset-x-0 bottom-0 top-[46%] lg:inset-y-0 lg:left-[34%] lg:right-0">
-        <HeroScene />
+        <SceneBoundary>
+          <HeroScene />
+        </SceneBoundary>
         <p className="eyebrow pointer-events-none absolute bottom-5 right-5 hidden text-right md:right-8 lg:block">
           Baniyas Tower B, reference model
           <br />

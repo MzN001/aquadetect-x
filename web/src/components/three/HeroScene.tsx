@@ -11,6 +11,34 @@ import { createLens, Tower, type LensUniforms } from "./Tower";
 
 const TARGET = new THREE.Vector3(-8, 24.5, 6);
 const CAMERA = new THREE.Vector3(-93, 15, 124);
+/** Illustrative only: the pipe that carries the hero's leak marker. Nothing here is a live reading. */
+const HERO_LEAK_PIPE = "P-07-D3";
+const HERO_LEAK_GLOW = new THREE.Color("#f26257").multiplyScalar(0.9);
+
+function LeakHint({ network }: { network: Network }) {
+  const ring = useRef<THREE.Mesh>(null);
+  const pos = network.pipes.find((p) => p.id === HERO_LEAK_PIPE)?.mid;
+  useFrame((s) => {
+    if (!ring.current) return;
+    const u = (s.clock.elapsedTime * 0.55) % 1;
+    ring.current.scale.setScalar(0.6 + u * 2.6);
+    (ring.current.material as THREE.MeshBasicMaterial).opacity = 0.7 * (1 - u);
+  });
+  if (!pos) return null;
+  return (
+    <group position={pos}>
+      <mesh>
+        <sphereGeometry args={[0.42, 14, 10]} />
+        <meshBasicMaterial color="#f26257" toneMapped={false} />
+      </mesh>
+      <mesh ref={ring} rotation-x={Math.PI / 2}>
+        <torusGeometry args={[0.7, 0.045, 6, 40]} />
+        <meshBasicMaterial color="#f26257" transparent opacity={0.7} toneMapped={false} depthWrite={false} />
+      </mesh>
+    </group>
+  );
+}
+
 /** A point on Tower B's street front that the idle lens drifts around. */
 const ANCHOR = new THREE.Vector3(-3, 23, 11.5);
 
@@ -66,10 +94,11 @@ function Rig({
   const v = useMemo(() => new THREE.Vector3(), []);
   const offset = useMemo(() => new THREE.Vector3().subVectors(CAMERA, TARGET), []);
   const sph = useMemo(() => new THREE.Spherical().setFromVector3(offset), [offset]);
+  const still = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
-    const t = state.clock.elapsedTime;
+    const t = still ? 0 : state.clock.elapsedTime;
     const p = pointer.current;
 
     // gentle parallax, never an orbit: the page must stay scrollable
@@ -109,6 +138,7 @@ export default function HeroScene() {
   const network = useAqx((s) => s.network);
   const state = useNominalState(network);
   const lens = useMemo(() => createLens(), []);
+  const glow = useMemo(() => new Map([[HERO_LEAK_PIPE, HERO_LEAK_GLOW]]), []);
   const wrap = useRef<HTMLDivElement>(null);
   const disc = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
@@ -175,7 +205,8 @@ export default function HeroScene() {
             <Lightformer form="rect" intensity={1.05} color="#d3dadd" position={[-40, 34, 240]} rotation-y={Math.PI} scale={[620, 150, 1]} />
           </Environment>
           <Tower xray={false} lens={lens} structureAlways night shadows={false} />
-          {network && <Pipes network={network} state={state} colorMode="pressure" radiusScale={1.75} />}
+          {network && <Pipes network={network} state={state} colorMode="pressure" radiusScale={1.75} glow={glow} />}
+          {network && <LeakHint network={network} />}
           <ContactShadows position={[18, -0.44, 2]} scale={[118, 60]} far={24} blur={1.5} opacity={0.3} resolution={512} frames={1} color="#3a342a" />
         </Suspense>
         <Rig lens={lens} pointer={pointer} disc={disc} ring={ring} radius={radius} />

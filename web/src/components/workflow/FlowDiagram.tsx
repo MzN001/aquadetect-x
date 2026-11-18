@@ -107,6 +107,7 @@ function StageNode({ data }: NodeProps<FlowNode>) {
   return (
     <div
       style={{ width: def.w }}
+      title={def.blurb}
       className={cn(
         "cursor-pointer border bg-surface px-3.5 py-3 text-ink transition-[border-color,box-shadow,opacity] duration-300",
         state.active
@@ -142,6 +143,7 @@ function ToolNode({ data }: NodeProps<FlowNode>) {
   return (
     <div
       style={{ width: def.w }}
+      title={def.blurb}
       className={cn(
         "cursor-pointer border border-dashed bg-paper px-3.5 py-3 text-ink transition-[border-color,box-shadow,opacity] duration-300",
         state.active
@@ -178,6 +180,7 @@ function AgentNode({ data }: NodeProps<FlowNode>) {
   return (
     <div
       style={{ width: def.w }}
+      title={def.blurb}
       className={cn(
         "relative cursor-pointer bg-ink px-4 py-3.5 text-paper transition-[box-shadow,opacity] duration-300",
         state.active

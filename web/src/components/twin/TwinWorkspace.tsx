@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/Button";
 import { Spark } from "@/components/ui/Controls";
+import { SceneBoundary } from "@/components/ui/SceneBoundary";
 import { cn, num, PHASE_LABEL, simClock, SOURCE_LABEL } from "@/lib/format";
 import { useAqx, useTwinUi } from "@/lib/store";
 import { ControlRail } from "./ControlRail";
@@ -135,7 +136,9 @@ export default function TwinWorkspace() {
 
   return (
     <div data-theme={xray ? "night" : undefined} className="fixed inset-0 overflow-hidden bg-bg text-fg transition-colors duration-700">
-      <div className="absolute inset-0">{sceneMounted && <TwinScene pose={pose} />}</div>
+      <div className="absolute inset-0">
+        <SceneBoundary>{sceneMounted && <TwinScene pose={pose} />}</SceneBoundary>
+      </div>
 
       {/* geographic approach */}
       {(stage === "map" || stage === "handoff") && building && (
