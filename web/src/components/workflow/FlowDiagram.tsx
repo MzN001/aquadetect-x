@@ -17,12 +17,13 @@ import {
   type ReactFlowInstance,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { cn, duration } from "@/lib/format";
 import type { WorkflowNodeId } from "@/lib/types";
 import {
   EDGES,
   NODES,
+  type AgentWork,
   type FlowNodeDef,
   type GraphState,
   type NodeState,
@@ -33,6 +34,7 @@ type NodeData = {
   state: NodeState;
   selected: boolean;
   engine: string;
+  work?: AgentWork;
 };
 type FlowNode = Node<NodeData>;
 type EdgeData = {
@@ -94,10 +96,19 @@ function Meta({ state }: { state: NodeState }) {
       : `${state.events} event${state.events === 1 ? "" : "s"}`,
   ];
   if (state.totalMs > 0) parts.push(duration(state.totalMs));
-  if (state.rejected) parts.push(`${state.rejected} rejected`);
   return (
-    <span className="num whitespace-nowrap text-[10px] opacity-70">
+    <span className="num shrink-0 whitespace-nowrap text-[10px] opacity-70">
       {parts.join(" · ")}
+    </span>
+  );
+}
+
+/** Safety rejections get their own badge so they never squeeze the node title. */
+function Rejected({ state }: { state: NodeState }) {
+  if (!state.rejected) return null;
+  return (
+    <span className="absolute -top-2 right-3 bg-fault px-1.5 py-0.5 font-mono text-[9.5px] uppercase leading-none tracking-[0.08em] text-paper">
+      {state.rejected} rejected
     </span>
   );
 }
@@ -109,7 +120,7 @@ function StageNode({ data }: NodeProps<FlowNode>) {
       style={{ width: def.w }}
       title={def.blurb}
       className={cn(
-        "cursor-pointer border bg-surface px-3.5 py-3 text-ink transition-[border-color,box-shadow,opacity] duration-300",
+        "relative cursor-pointer border bg-surface px-3.5 py-3 text-ink transition-[border-color,box-shadow,opacity] duration-300",
         state.active
           ? "border-ink shadow-[0_0_0_3px_rgb(23_23_23/0.08)]"
           : selected
@@ -120,6 +131,7 @@ function StageNode({ data }: NodeProps<FlowNode>) {
       )}
     >
       <Handles kind="stage" />
+      <Rejected state={state} />
       <div className="flex items-start gap-2.5">
         <Dot state={state} />
         <div className="min-w-0 flex-1">
@@ -145,7 +157,7 @@ function ToolNode({ data }: NodeProps<FlowNode>) {
       style={{ width: def.w }}
       title={def.blurb}
       className={cn(
-        "cursor-pointer border border-dashed bg-paper px-3.5 py-3 text-ink transition-[border-color,box-shadow,opacity] duration-300",
+        "relative cursor-pointer border border-dashed bg-paper px-3.5 py-3 text-ink transition-[border-color,box-shadow,opacity] duration-300",
         state.active
           ? "border-solid border-ink shadow-[0_0_0_3px_rgb(23_23_23/0.08)]"
           : selected
@@ -156,6 +168,7 @@ function ToolNode({ data }: NodeProps<FlowNode>) {
       )}
     >
       <Handles kind="tool" />
+      <Rejected state={state} />
       <div className="flex items-start gap-2.5">
         <Dot state={state} />
         <div className="min-w-0 flex-1">
@@ -176,7 +189,7 @@ function ToolNode({ data }: NodeProps<FlowNode>) {
 }
 
 function AgentNode({ data }: NodeProps<FlowNode>) {
-  const { def, state, selected, engine } = data;
+  const { def, state, selected, engine, work } = data;
   return (
     <div
       style={{ width: def.w }}
@@ -215,8 +228,12 @@ function AgentNode({ data }: NodeProps<FlowNode>) {
         {state.last?.title ?? def.blurb}
       </p>
       <div className="mt-2 flex items-center justify-between border-t border-paper/15 pt-2 text-paper/70">
-        <Meta state={state} />
-        {!state.visited && (
+        {state.visited ? (
+          <span className="num whitespace-nowrap text-[10px] opacity-70">
+            {work?.calls ?? 0} tool call{work?.calls === 1 ? "" : "s"}
+            {work && work.ms > 0 ? ` · ${duration(work.ms)}` : ""}
+          </span>
+        ) : (
           <span className="font-mono text-[10px] uppercase tracking-[0.08em]">
             Waiting
           </span>
@@ -306,6 +323,7 @@ function FlowEdgeView({
 }
 
 const nodeTypes = { stage: StageNode, agent: AgentNode, tool: ToolNode };
+const FIT = { padding: { x: "28px", y: "22px" } } as const;
 const edgeTypes = { flow: FlowEdgeView };
 
 export function FlowDiagram({
@@ -330,6 +348,7 @@ export function FlowDiagram({
           state: graph.nodes[def.id],
           selected: selected === def.id,
           engine,
+          work: graph.agents[def.id],
         },
         draggable: false,
         ariaLabel: `${def.title}. ${graph.nodes[def.id].last?.title ?? def.blurb}`,
@@ -374,22 +393,28 @@ export function FlowDiagram({
 
   const wrap = useRef<HTMLDivElement>(null);
   const flow = useRef<ReactFlowInstance<FlowNode, FlowEdge> | null>(null);
+  const frame = useRef(0);
+  const sizes = useRef<ResizeObserver | null>(null);
+  // Keep the whole pipeline in view: refit when the pane resizes and when a node changes size
+  // (web fonts arriving change node heights after the first fit).
+  const refit = useCallback(() => {
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => void flow.current?.fitView(FIT));
+  }, []);
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    let frame = 0;
-    const ro = new ResizeObserver(() => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(
-        () => void flow.current?.fitView({ padding: 0.05 }),
-      );
-    });
+    const ro = new ResizeObserver(refit);
     ro.observe(el);
+    let alive = true;
+    void document.fonts?.ready.then(() => alive && refit());
     return () => {
-      cancelAnimationFrame(frame);
+      alive = false;
+      cancelAnimationFrame(frame.current);
       ro.disconnect();
+      sizes.current?.disconnect();
     };
-  }, []);
+  }, [refit]);
 
   return (
     <div ref={wrap} className="h-full w-full">
@@ -400,9 +425,12 @@ export function FlowDiagram({
         edgeTypes={edgeTypes}
         onInit={(instance) => {
           flow.current = instance;
+          sizes.current?.disconnect();
+          sizes.current = new ResizeObserver(refit);
+          wrap.current?.querySelectorAll(".react-flow__node").forEach((n) => sizes.current!.observe(n));
         }}
         fitView
-        fitViewOptions={{ padding: 0.05 }}
+        fitViewOptions={FIT}
         minZoom={0.35}
         maxZoom={1.5}
         nodesDraggable={false}

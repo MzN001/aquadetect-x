@@ -23,6 +23,15 @@ function matches(ev: WorkflowEvent, f: Filter) {
   return ev.status === "rejected" || ev.status === "failed";
 }
 
+/** Some results repeat their headline in the detail line; show the detail only when it adds something. */
+function addsDetail(title: string, detail: string | null) {
+  if (!detail) return false;
+  const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const a = norm(title);
+  const b = norm(detail);
+  return !(a.includes(b) || b.includes(a));
+}
+
 function FeedItem({ ev, open, onToggle }: { ev: WorkflowEvent; open: boolean; onToggle: () => void }) {
   const bad = ev.status === "rejected" || ev.status === "failed";
   const agent = ev.actor === "investigation_agent" || ev.actor === "response_agent";
@@ -41,7 +50,7 @@ function FeedItem({ ev, open, onToggle }: { ev: WorkflowEvent; open: boolean; on
           </span>
         </div>
         <p className={cn("mt-1 text-[13px] leading-snug", bad && "text-fault")}>{ev.title}</p>
-        {ev.detail && <p className="mt-0.5 text-[12px] leading-snug text-ink-2">{ev.detail}</p>}
+        {addsDetail(ev.title, ev.detail) && <p className="mt-0.5 text-[12px] leading-snug text-ink-2">{ev.detail}</p>}
       </button>
       {open && (
         <div className="border-t border-line bg-paper px-4 py-3">
@@ -504,7 +513,7 @@ export default function WorkflowWorkspace() {
             </div>
             <div
               ref={feed}
-              className="scroll-quiet min-h-0 flex-1 overflow-y-auto"
+              className="scroll-quiet relative min-h-0 flex-1 overflow-y-auto"
               onScroll={(e) => {
                 const el = e.currentTarget;
                 pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
@@ -530,7 +539,7 @@ export default function WorkflowWorkspace() {
             </div>
           </>
         ) : (
-          <div className="scroll-quiet min-h-0 flex-1 overflow-y-auto">
+          <div className="scroll-quiet relative min-h-0 flex-1 overflow-y-auto">
             {selected ? (
               <Details node={selected} events={shown} agents={agents} incident={incident} />
             ) : (

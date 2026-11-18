@@ -86,8 +86,15 @@ export interface NodeState {
   last: WorkflowEvent | null;
 }
 
+/** Tool use by one agent, across every node it called. */
+export interface AgentWork {
+  calls: number;
+  ms: number;
+}
+
 export interface GraphState {
   nodes: Record<string, NodeState>;
+  agents: Record<string, AgentWork>;
   activeEdge: string | null;
   doneEdges: Set<string>;
   current: WorkflowEvent | null;
@@ -98,8 +105,14 @@ const blank = (): NodeState => ({ visited: false, active: false, status: "idle",
 /** Everything the diagram shows is folded from the recorded events, nothing else. */
 export function deriveGraph(events: WorkflowEvent[]): GraphState {
   const nodes: Record<string, NodeState> = Object.fromEntries(NODES.map((n) => [n.id, blank()]));
+  const agents: Record<string, AgentWork> = {};
   const doneEdges = new Set<string>();
   for (const ev of events) {
+    if (ev.type === "tool_call" || ev.type === "tool_result") {
+      const work = (agents[ev.actor] ??= { calls: 0, ms: 0 });
+      if (ev.type === "tool_call") work.calls++;
+      else if (ev.duration_ms) work.ms += ev.duration_ms;
+    }
     const s = nodes[ev.node];
     if (!s) continue;
     s.visited = true;
@@ -122,7 +135,7 @@ export function deriveGraph(events: WorkflowEvent[]): GraphState {
   if (current && nodes[current.node]) nodes[current.node].active = true;
   // a tool node rests once its result is in; only the node of the latest event stays lit
   for (const [id, s] of Object.entries(nodes)) if (s.status === "running" && current?.node !== id) s.status = "ok";
-  return { nodes, activeEdge: edgeIdFor(current?.edge ?? null), doneEdges, current };
+  return { nodes, agents, activeEdge: edgeIdFor(current?.edge ?? null), doneEdges, current };
 }
 
 export const ACTOR_LABEL: Record<WorkflowEvent["actor"], string> = {

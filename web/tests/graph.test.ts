@@ -73,6 +73,20 @@ test("only the node of the latest event stays active", () => {
   assert.equal(g.nodes.evidence_selection.active, true);
 });
 
+test("an agent's tool use is tallied across every node it called", () => {
+  const g = deriveGraph([
+    ev({ node: "hypothesis_simulator", type: "tool_call", status: "running" }),
+    ev({ node: "hypothesis_simulator", type: "tool_result", duration_ms: 40 }),
+    ev({ node: "evidence_selection", type: "tool_call", status: "running" }),
+    ev({ node: "evidence_selection", type: "tool_result", duration_ms: 2.5 }),
+    ev({ node: "optimizer", actor: "response_agent", type: "tool_call", status: "running" }),
+    ev({ node: "investigation_agent", type: "decision" }),
+  ] as never);
+  assert.deepEqual(g.agents.investigation_agent, { calls: 2, ms: 42.5 });
+  assert.deepEqual(g.agents.response_agent, { calls: 1, ms: 0 });
+  assert.equal(g.agents.operator, undefined);
+});
+
 test("unknown node pairs map to no edge", () => {
   assert.equal(edgeIdFor(["sensor_monitoring", "verification"]), null);
   assert.equal(edgeIdFor(null), null);
