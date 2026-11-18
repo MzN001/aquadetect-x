@@ -6,6 +6,8 @@ import network from "../../public/data/network.json";
 
 export default function Home() {
   const c = network.meta.counts;
+  // only isolation valves can be opened or closed; pressure-reducing valves hold a setting
+  const isolation = network.valves.filter((v) => v.type === "isolation").length;
   return (
     <>
       <Hero
@@ -18,7 +20,7 @@ export default function Home() {
         }}
       />
       <Problem />
-      <Solution counts={{ pipes: c.pipes, valves: c.valves, points: c.sensors, telemetry: c.telemetry_sensors }} />
+      <Solution counts={{ pipes: c.pipes, valves: isolation, points: c.sensors, telemetry: c.telemetry_sensors }} />
       <HowItWorks />
       <Agents />
       <FinalCta />

@@ -70,7 +70,7 @@ export function Problem() {
 export function Solution({ counts }: { counts: { pipes: number; valves: number; points: number; telemetry: number } }) {
   const spec = [
     [String(counts.pipes), "pipes, each one a real element of the hydraulic model"],
-    [String(counts.valves), "valves the planner can open or close in simulation"],
+    [String(counts.valves), "isolation valves the planner can open or close in simulation"],
     [String(counts.points), "measurement points, " + counts.telemetry + " of them live"],
     ["1", "variable-speed booster pump, with a modelled power curve"],
   ];

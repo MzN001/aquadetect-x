@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { useAqx } from "@/lib/store";
 import type { Network } from "@/lib/types";
 import { Pipes, type PipeVisual } from "./Pipes";
-import { createLens, Tower, type LensUniforms } from "./Tower";
+import { applyLens, createLens, Tower, type LensUniforms } from "./Tower";
 
 const TARGET = new THREE.Vector3(-8, 24.5, 6);
 const CAMERA = new THREE.Vector3(-93, 15, 124);
@@ -36,6 +36,24 @@ function LeakHint({ network }: { network: Network }) {
         <meshBasicMaterial color="#f26257" transparent opacity={0.7} toneMapped={false} depthWrite={false} />
       </mesh>
     </group>
+  );
+}
+
+/**
+ * The basement plant sits below street level, where no facade hides it. This depth-only sheet
+ * stands in for the ground: it draws nothing, hides what is under it, and opens inside the lens.
+ */
+function Ground({ lens }: { lens: LensUniforms }) {
+  const material = useMemo(() => {
+    const m = new THREE.MeshBasicMaterial({ colorWrite: false });
+    applyLens(m, lens);
+    return m;
+  }, [lens]);
+  useEffect(() => () => material.dispose(), [material]);
+  return (
+    <mesh rotation-x={-Math.PI / 2} position={[18, -0.5, 4]} renderOrder={-1} material={material}>
+      <planeGeometry args={[260, 200]} />
+    </mesh>
   );
 }
 
@@ -204,6 +222,7 @@ export default function HeroScene() {
             {/* a pale horizon in front of the street facade, so the glazing carries a soft gradient */}
             <Lightformer form="rect" intensity={1.05} color="#d3dadd" position={[-40, 34, 240]} rotation-y={Math.PI} scale={[620, 150, 1]} />
           </Environment>
+          <Ground lens={lens} />
           <Tower xray={false} lens={lens} structureAlways night shadows={false} />
           {network && <Pipes network={network} state={state} colorMode="pressure" radiusScale={1.75} glow={glow} />}
           {network && <LeakHint network={network} />}

@@ -53,7 +53,7 @@ export function createLens(): LensUniforms {
 }
 
 /** Cuts a circular window through a material in screen space (the landing-page lens). */
-function applyLens(mat: THREE.Material, lens: LensUniforms) {
+export function applyLens(mat: THREE.Material, lens: LensUniforms) {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uLens = lens.uLens;
     shader.uniforms.uLensR = lens.uLensR;

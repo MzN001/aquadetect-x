@@ -56,7 +56,7 @@ export function Nav() {
     <header
       data-theme={night ? "night" : undefined}
       className={cn(
-        "fixed inset-x-0 top-0 z-50 h-(--nav-h) border-b border-line bg-bg/80 text-fg backdrop-blur-md transition-colors duration-500",
+        "fixed inset-x-0 top-0 z-50 h-(--nav-h) border-b border-line bg-bg/92 text-fg backdrop-blur-md transition-colors duration-500",
       )}
     >
       <a

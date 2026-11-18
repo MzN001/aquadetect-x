@@ -27,7 +27,7 @@ export function Hero({ facts }: { facts: HeroFacts }) {
   return (
     <section className="relative overflow-hidden pt-(--nav-h)">
       {/* The building. Sits behind the type on wide screens, below it on narrow ones. */}
-      <div className="absolute inset-x-0 bottom-0 top-[46%] lg:inset-y-0 lg:left-[34%] lg:right-0">
+      <div className="absolute inset-x-0 bottom-[10.5rem] top-[46%] lg:inset-y-0 lg:left-[34%] lg:right-0">
         <SceneBoundary>
           <HeroScene />
         </SceneBoundary>
@@ -63,7 +63,7 @@ export function Hero({ facts }: { facts: HeroFacts }) {
           </div>
         </div>
 
-        <dl className="relative grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line bg-bg/70 py-5 backdrop-blur-sm max-lg:mt-[44svh] lg:max-w-[46%] lg:grid-cols-4 lg:bg-transparent lg:backdrop-blur-none">
+        <dl className="relative grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line bg-bg py-5 max-lg:mt-[44svh] max-lg:min-h-[10.5rem] lg:max-w-[46%] lg:grid-cols-4 lg:bg-transparent">
           {meta.map(([k, v]) => (
             <div key={k}>
               <dt className="eyebrow">{k}</dt>
