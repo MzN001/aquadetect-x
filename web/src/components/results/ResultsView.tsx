@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, Check as CheckIcon, Download, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   CartesianGrid,
   Line,
@@ -16,7 +16,7 @@ import {
 } from "recharts";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Controls";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { cn, num, pct, phaseLabel, prose, signed } from "@/lib/format";
 import { useAqx } from "@/lib/store";
 import type { Evaluation, Incident, Intervention, MethodResult, SessionRecord, SessionSummary } from "@/lib/types";
@@ -613,21 +613,34 @@ export default function ResultsView() {
   const [id, setId] = useState<string | null>(null);
   const [record, setRecord] = useState<SessionRecord | null>(null);
   const [loaded, setStatus] = useState<"loading" | "ready" | "empty" | "offline">("loading");
+  const [recheck, setRecheck] = useState(0);
+  /** Sessions the backend no longer has (the store was cleared, or a stale link was opened). */
+  const gone = useRef(new Set<string>());
   const status = conn === "offline" ? "offline" : loaded;
 
   useEffect(() => {
     if (conn !== "online") return;
+    let alive = true;
     api
       .sessions()
-      .then((list) => {
+      .then((all) => {
+        if (!alive) return;
+        const list = all.filter((s) => !gone.current.has(s.id));
         setSessions(list);
         const wanted = new URLSearchParams(window.location.search).get("session");
         const pick = list.find((s) => s.id === wanted)?.id ?? list[0]?.id ?? null;
-        setId((cur) => cur ?? pick);
-        if (!pick) setStatus("empty");
+        // keep the current choice only while the backend still has it
+        setId((cur) => (cur && list.some((s) => s.id === cur) ? cur : pick));
+        if (!pick) {
+          setRecord(null);
+          setStatus("empty");
+        }
       })
-      .catch(() => setStatus("offline"));
-  }, [conn, liveIncident?.phase]);
+      .catch(() => alive && setStatus("offline"));
+    return () => {
+      alive = false;
+    };
+  }, [conn, liveIncident?.phase, recheck]);
 
   useEffect(() => {
     if (!id) return;
@@ -635,7 +648,15 @@ export default function ResultsView() {
     api
       .session(id)
       .then((r) => alive && (setRecord(r), setStatus("ready")))
-      .catch(() => alive && setStatus("offline"));
+      .catch((err) => {
+        if (!alive) return;
+        if (err instanceof ApiError && err.status === 404) {
+          // the session is gone, the backend is not: drop it and show the newest one that exists
+          gone.current.add(id);
+          setRecord(null);
+          setRecheck((n) => n + 1);
+        } else setStatus("offline");
+      });
     return () => {
       alive = false;
     };

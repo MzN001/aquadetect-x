@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Chip, Segmented } from "@/components/ui/Controls";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { cn, duration, num, pct, phaseLabel, prose, simClock, wallTime } from "@/lib/format";
 import { useAqx } from "@/lib/store";
 import type { AgentDescriptor, Incident, SessionSummary, WorkflowEvent, WorkflowNodeId } from "@/lib/types";
@@ -270,11 +270,19 @@ export default function WorkflowWorkspace() {
         setRecorded(evs);
         setRecordedIncident(rec.incident);
       })
-      .catch(() => alive && setRecorded([]));
+      .catch((err) => {
+        if (!alive) return;
+        setRecorded([]);
+        // a recorded session the backend no longer has: go back to the live view and re-read the list
+        if (err instanceof ApiError && err.status === 404) {
+          setPicked(null);
+          refreshSessions();
+        }
+      });
     return () => {
       alive = false;
     };
-  }, [source]);
+  }, [source, refreshSessions]);
 
   const base = source === "live" ? live : recorded;
   const shown = useMemo(() => (replaying ? base.slice(0, cursor) : base), [replaying, base, cursor]);
