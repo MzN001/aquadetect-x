@@ -40,7 +40,7 @@ const TOWER_CENTRE = new THREE.Vector3(6, 22, 0);
  * Dissolves whatever stands between the camera and the tower, with an ordered dither so no blending
  * or sorting is needed. The neighbours stay where they really are; they just never hide the subject.
  */
-function applyCutaway(mat: THREE.MeshStandardMaterial) {
+function applyCutaway(mat: THREE.MeshLambertMaterial) {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uAqxTarget = { value: TOWER_CENTRE };
     shader.vertexShader = shader.vertexShader
@@ -123,7 +123,8 @@ export function CityContext({ night, visible = true }: { night: boolean; visible
   const shadow = useRef<THREE.ShadowMaterial>(null);
   // Built by hand so the cutaway is in place before the shader is first compiled.
   const blockMaterial = useMemo(() => {
-    const m = new THREE.MeshStandardMaterial({ color: C.blockDay, roughness: 1, metalness: 0 });
+    // Lambert on purpose: no specular or image-based term, so the massing can sink to near black in X-ray.
+    const m = new THREE.MeshLambertMaterial({ color: C.blockDay });
     applyCutaway(m);
     return m;
   }, []);

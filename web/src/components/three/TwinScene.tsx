@@ -339,7 +339,7 @@ function SceneContent({ pose }: { pose: "arrival" | "home" }) {
                     data-theme="night"
                     onClick={() => setLevel(level === lv.id ? null : lv.id)}
                     aria-pressed={level === lv.id}
-                    aria-label={`Focus ${lv.name}`}
+                    aria-label={`${lv.id}, focus ${lv.name}`}
                     className={`-translate-x-full -translate-y-1/2 px-1.5 py-0.5 font-mono text-[10px] leading-none tracking-[0.06em] transition-colors ${
                       level === lv.id ? "bg-invert text-on-invert" : "text-fg-2 hover:text-fg"
                     }`}
@@ -402,7 +402,7 @@ export default function TwinScene({ pose }: { pose: "arrival" | "home" }) {
       camera={{ fov: 38, near: 1, far: 2400, position: pose === "arrival" ? ARRIVAL.pos : HOME.pos }}
       onPointerMissed={() => select(null)}
       aria-label="Interactive 3D digital twin of Baniyas Tower B. Use the panels beside it for the same information as text."
-      role="img"
+      role="group"
     >
       <Suspense fallback={null}>
         <SceneContent pose={pose} />
