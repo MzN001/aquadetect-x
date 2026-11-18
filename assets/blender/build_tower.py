@@ -1,0 +1,306 @@
+"""Build the Baniyas Towers block (Liwa University Abu Dhabi campus) and export a GLB.
+
+A reference-based architectural approximation, NOT a survey. Dimensions come from
+shared/building.json (OpenStreetMap footprint, 12 documented levels). The facade
+composition follows the university's own exterior photograph: a gently bowed street
+front with ribbon glazing between stone spandrels, stone end walls with punched
+windows, and a dark glazed core joining the two wings.
+
+Geometry is authored in the twin's scene frame (X along the block, Y up, Z towards
+the street) and converted to Blender's Z-up frame, so the exported glTF lines up
+with shared/network.json without any further transform.
+
+Run headless:
+    blender --background --python assets/blender/build_tower.py -- --out web/public/models/baniyas-tower.glb
+or from a live Blender session (this is how it is driven through the Blender MCP):
+    runpy.run_path(".../build_tower.py", init_globals={"AQX_ARGS": {...}})
+"""
+import json
+import math
+import sys
+from pathlib import Path
+
+import bmesh
+import bpy
+
+# --------------------------------------------------------------------------- args
+ARGS = dict(globals().get("AQX_ARGS", {}))
+if "--" in sys.argv:
+    extra = sys.argv[sys.argv.index("--") + 1:]
+    for i in range(0, len(extra) - 1, 2):
+        ARGS[extra[i].lstrip("-")] = extra[i + 1]
+
+ROOT = Path(ARGS.get("root") or Path(__file__).resolve().parents[2])
+OUT = Path(ARGS.get("out") or ROOT / "web" / "public" / "models" / "baniyas-tower.glb")
+SCENE_NAME = ARGS.get("scene", "AquaDetect_Tower")
+
+B = json.loads((ROOT / "shared" / "building.json").read_text(encoding="utf-8"))
+LEVELS = B["levels"]
+ROOF_Y = B["roof_elevation"]
+X0, X1 = B["wing"]["x_min"], B["wing"]["x_max"]          # Tower B plate
+XA1 = B["tower_a"]["x_max"]                               # far end of Tower A
+ZB = B["wing"]["z_min"]                                   # back line
+
+# --------------------------------------------------------------------- parameters
+CORE_HALF = 1.6            # half width of the glazed core between the wings
+Z_END = 10.6               # front line at the ends of each wing
+BOW = 1.4                  # how far the street front bows out at mid-span
+PANELS = 22                # curtain-wall panels per wing front
+SPANDREL_BELOW = 0.55      # spandrel reaches this far below the floor level
+SILL = 0.95                # ... and this far above it
+BAND_T = 0.30              # stone band thickness
+GLASS_SET = 0.20           # glass sits this far behind the stone face
+PARAPET = 1.1
+GROUND_Y = -0.45           # street level; the building stands on a low plinth
+
+WINGS = {
+    "TowerB": (X0, X1 - CORE_HALF),
+    "TowerA": (X1 + CORE_HALF, XA1),
+}
+
+MATERIALS = {
+    "Stone": (0.86, 0.81, 0.72, 1.0, 0.85, 0.0),
+    "Glass": (0.09, 0.12, 0.14, 1.0, 0.12, 0.55),
+    "Metal": (0.12, 0.12, 0.12, 1.0, 0.45, 0.6),
+    "Slab": (0.80, 0.77, 0.70, 1.0, 0.90, 0.0),
+    "CoreGlass": (0.05, 0.06, 0.07, 1.0, 0.10, 0.7),
+    "Paving": (0.78, 0.74, 0.67, 1.0, 0.95, 0.0),
+    "Hedge": (0.42, 0.43, 0.36, 1.0, 1.0, 0.0),
+}
+
+
+# ------------------------------------------------------------------------ helpers
+def material(name):
+    mat = bpy.data.materials.get(name)
+    if mat is None:
+        mat = bpy.data.materials.new(name)
+    r, g, b, a, rough, metal = MATERIALS[name]
+    mat.diffuse_color = (r, g, b, a)
+    mat.use_nodes = True
+    bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if bsdf:
+        bsdf.inputs["Base Color"].default_value = (r, g, b, a)
+        bsdf.inputs["Roughness"].default_value = rough
+        bsdf.inputs["Metallic"].default_value = metal
+    return mat
+
+
+class Part:
+    """One exported mesh. Collects prisms authored in the scene frame."""
+
+    def __init__(self, name, mat):
+        self.name, self.mat, self.bm = name, mat, bmesh.new()
+
+    def prism(self, poly, y0, y1, top=True, bottom=True):
+        """Extrude a footprint polygon [(x, z), ...] between two heights."""
+        pts = [(x, -z) for x, z in poly]                     # scene XZ -> Blender XY
+        n = len(pts)
+        area = sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n))
+        if area < 0:
+            pts.reverse()
+        lo = [self.bm.verts.new((x, y, y0)) for x, y in pts]
+        hi = [self.bm.verts.new((x, y, y1)) for x, y in pts]
+        if top:
+            self.bm.faces.new(hi)
+        if bottom:
+            self.bm.faces.new(list(reversed(lo)))
+        for i in range(n):
+            j = (i + 1) % n
+            self.bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
+
+    def box(self, xa, xb, za, zb, y0, y1, **kw):
+        self.prism([(xa, za), (xb, za), (xb, zb), (xa, zb)], y0, y1, **kw)
+
+    def finish(self, collection):
+        bmesh.ops.remove_doubles(self.bm, verts=self.bm.verts, dist=1e-4)
+        mesh = bpy.data.meshes.new(self.name)
+        self.bm.to_mesh(mesh)
+        self.bm.free()
+        mesh.materials.append(material(self.mat))
+        obj = bpy.data.objects.new(self.name, mesh)
+        collection.objects.link(obj)
+        return obj
+
+
+def front_z(x, xa, xb):
+    """Street-front line of a wing: a shallow convex arc between its two ends."""
+    c, h = (xa + xb) / 2, (xb - xa) / 2
+    return Z_END + BOW * (1 - ((x - c) / h) ** 2)
+
+
+def front_points(xa, xb, n=PANELS):
+    return [(xa + (xb - xa) * i / n, front_z(xa + (xb - xa) * i / n, xa, xb)) for i in range(n + 1)]
+
+
+def bands():
+    """(y0, y1) of every stone band and glass ribbon, bottom to top."""
+    stone, glass = [(0.0, 0.25)], []
+    for i, lv in enumerate(LEVELS):
+        top = lv["elevation"] + lv["height"]
+        g0 = 0.25 if i == 0 else lv["elevation"] + SILL
+        g1 = top - SPANDREL_BELOW
+        glass.append((g0, g1, lv["id"]))
+        s1 = top + SILL if i < len(LEVELS) - 1 else ROOF_Y + PARAPET
+        stone.append((g1, s1))
+    return stone, glass
+
+
+# -------------------------------------------------------------------------- build
+def build_wing(parts, name, xa, xb, end_wall_at):
+    stone, glass, metal = parts[f"{name}_Stone"], parts[f"{name}_Glass"], parts[f"{name}_Mullions"]
+    s_bands, g_bands = bands()
+    fp = front_points(xa, xb)
+    pier = 0.9
+
+    # ---- street front: stone spandrels following the arc, ribbon glazing between
+    for y0, y1 in s_bands:
+        for (xa_, za_), (xb_, zb_) in zip(fp, fp[1:]):
+            stone.prism([(xa_, za_), (xb_, zb_), (xb_, zb_ - BAND_T), (xa_, za_ - BAND_T)], y0, y1)
+        # a slim ledge at the head of each band gives the horizontal shadow line
+        for (xa_, za_), (xb_, zb_) in zip(fp, fp[1:]):
+            stone.prism([(xa_, za_ + 0.09), (xb_, zb_ + 0.09), (xb_, zb_), (xa_, za_)], y1 - 0.07, y1,
+                        bottom=True)
+    for g0, g1, _ in g_bands:
+        for (xa_, za_), (xb_, zb_) in zip(fp, fp[1:]):
+            glass.prism([(xa_, za_ - GLASS_SET), (xb_, zb_ - GLASS_SET),
+                         (xb_, zb_ - GLASS_SET - 0.06), (xa_, za_ - GLASS_SET - 0.06)], g0, g1)
+        for x, z in fp[1:-1]:
+            metal.box(x - 0.035, x + 0.035, z - GLASS_SET - 0.02, z - 0.04, g0, g1)
+    # solid corner piers close the front at both ends
+    for x in (xa, xb - pier):
+        zf = min(front_z(x, xa, xb), front_z(x + pier, xa, xb))
+        stone.box(x, x + pier, zf - 0.5, zf + 0.02, 0.0, ROOF_Y + PARAPET)
+
+    # ---- rear elevation: the same ribbon system on a flat plane
+    n = PANELS
+    xs = [xa + (xb - xa) * i / n for i in range(n + 1)]
+    for y0, y1 in s_bands:
+        stone.box(xa, xb, ZB, ZB + BAND_T, y0, y1)
+    for g0, g1, _ in g_bands:
+        glass.box(xa, xb, ZB + GLASS_SET, ZB + GLASS_SET + 0.06, g0, g1)
+        for x in xs[1:-1]:
+            metal.box(x - 0.035, x + 0.035, ZB + 0.04, ZB + GLASS_SET + 0.02, g0, g1)
+    for x in (xa, xb - pier):
+        stone.box(x, x + pier, ZB - 0.02, ZB + 0.5, 0.0, ROOF_Y + PARAPET)
+
+    # ---- free end: stone wall with three punched windows per level
+    xe = xa if end_wall_at == "low" else xb
+    inner = xe + BAND_T if end_wall_at == "low" else xe - BAND_T
+    lo, hi = min(xe, inner), max(xe, inner)
+    zf = front_z(xe, xa, xb)
+    windows = [(-7.4, -5.6), (-1.25, 0.55), (4.9, 6.7)]
+    piers = [(ZB, windows[0][0]), (windows[0][1], windows[1][0]), (windows[1][1], windows[2][0]), (windows[2][1], zf)]
+    for y0, y1 in s_bands:
+        stone.box(lo, hi, ZB, zf, y0, y1)
+    for g0, g1, _ in g_bands:
+        for za_, zb_ in piers:
+            stone.box(lo, hi, za_, zb_, g0, g1)
+        gx = xe + GLASS_SET if end_wall_at == "low" else xe - GLASS_SET - 0.06
+        for za_, zb_ in windows:
+            glass.box(gx, gx + 0.06, za_, zb_, g0 + 0.25, g1 - 0.15)
+            stone.box(lo, hi, za_, zb_, g0, g0 + 0.25)
+            stone.box(lo, hi, za_, zb_, g1 - 0.15, g1)
+
+    # ---- roof: slab, parapet return, projecting visor over the street front
+    roof = parts[f"{name}_Roof"]
+    outline = fp + [(xb, ZB), (xa, ZB)]
+    roof.prism(outline, ROOF_Y - 0.3, ROOF_Y)
+    for i in range(len(fp) - 1):
+        (xa_, za_), (xb_, zb_) = fp[i], fp[i + 1]
+        roof.prism([(xa_, za_ + 1.5), (xb_, zb_ + 1.5), (xb_, zb_ - 0.9), (xa_, za_ - 0.9)],
+                   ROOF_Y + PARAPET + 0.25, ROOF_Y + PARAPET + 0.5)
+    cx = (xa + xb) / 2
+    plant = parts[f"{name}_RoofPlant"]
+    plant.box(cx - 8.0, cx + 8.0, -7.5, 2.5, ROOF_Y, ROOF_Y + 2.9)
+    for k in range(1, 6):                                   # louvre lines
+        plant.box(cx - 8.06, cx + 8.06, -7.56, 2.56, ROOF_Y + k * 0.48, ROOF_Y + k * 0.48 + 0.06)
+
+    # ---- structure visible in X-ray: floor plates and a column grid
+    inset = [(x, z - 0.45) for x, z in fp] + [(xb - 0.3, ZB + 0.45), (xa + 0.3, ZB + 0.45)]
+    inset[0] = (xa + 0.3, inset[0][1])
+    inset[len(fp) - 1] = (xb - 0.3, inset[len(fp) - 1][1])
+    for lv in LEVELS:
+        slab = parts[f"{name}_Slab_{lv['id']}"]
+        slab.prism(inset, lv["elevation"] - 0.3, lv["elevation"])
+    cols = parts[f"{name}_Columns"]
+    for k in range(5):
+        x = cx - 14.3 + k * 7.15
+        for z in (-5.5, 5.5):
+            cols.box(x - 0.3, x + 0.3, z - 0.3, z + 0.3, 0.0, ROOF_Y - 0.3)
+
+
+def build_core(parts):
+    core, fin, metal = parts["Core_Glass"], parts["Core_Fin"], parts["Core_Bands"]
+    xa, xb = X1 - CORE_HALF, X1 + CORE_HALF
+    top = ROOF_Y + 3.2
+    core.box(xa, xb, ZB + 1.6, Z_END - 2.2, 0.0, top)
+    for lv in LEVELS[1:]:
+        metal.box(xa - 0.03, xb + 0.03, ZB + 1.57, Z_END - 2.17, lv["elevation"] - 0.12, lv["elevation"] + 0.12)
+    metal.box(xa - 0.03, xb + 0.03, ZB + 1.57, Z_END - 2.17, top - 0.25, top)
+    # the tall blade beside the core, lit warm in the official night photograph
+    fin.box(xb - 0.02, xb + 0.38, Z_END - 2.4, Z_END + 1.3, 0.0, top + 0.8)
+
+
+def build_ground(parts):
+    paving, metal = parts["Podium"], parts["Canopy"]
+    stone, hedge = parts["Planters_Stone"], parts["Planters_Hedge"]
+    xa, xb = X0 - 1.6, XA1 + 1.6
+    paving.box(xa, xb, ZB - 1.4, Z_END + BOW + 4.6, GROUND_Y, 0.0)
+    for k in range(1, 3):                                   # two steps down to the street
+        paving.box(xa - 0.35 * k, xb + 0.35 * k, ZB - 1.4, Z_END + BOW + 4.6 + 0.4 * k,
+                   GROUND_Y, 0.0 - 0.15 * k)
+    # entrance canopy at the core
+    z0, z1 = Z_END - 2.0, Z_END + BOW + 3.0
+    metal.box(X1 - 7.0, X1 + 7.0, z0, z1, 4.3, 4.55)
+    metal.box(X1 - 7.0, X1 + 7.0, z1 - 0.12, z1, 4.05, 4.3)
+    for x in (X1 - 6.6, X1 - 2.2, X1 + 2.2, X1 + 6.6):
+        metal.box(x - 0.11, x + 0.11, z1 - 0.5, z1 - 0.28, 0.0, 4.3)
+    # planters along the street front
+    for xc in (-12.0, -3.5, 5.0, 30.0, 38.5, 47.0):
+        z = Z_END + BOW + 2.2
+        stone.box(xc - 2.6, xc + 2.6, z, z + 1.3, 0.0, 0.55)
+        hedge.box(xc - 2.4, xc + 2.4, z + 0.15, z + 1.15, 0.55, 1.25)
+
+
+def main():
+    scene = bpy.data.scenes.get(SCENE_NAME) or bpy.data.scenes.new(SCENE_NAME)
+    for obj in list(scene.collection.all_objects):
+        bpy.data.objects.remove(obj, do_unlink=True)
+    scene.unit_settings.system = "METRIC"
+
+    names = {"Core_Glass": "CoreGlass", "Core_Fin": "Stone", "Core_Bands": "Metal", "Podium": "Paving",
+             "Canopy": "Metal", "Planters_Stone": "Stone", "Planters_Hedge": "Hedge"}
+    for wing in WINGS:
+        names.update({f"{wing}_Stone": "Stone", f"{wing}_Glass": "Glass", f"{wing}_Mullions": "Metal",
+                      f"{wing}_Roof": "Stone", f"{wing}_RoofPlant": "Metal", f"{wing}_Columns": "Slab"})
+        names.update({f"{wing}_Slab_{lv['id']}": "Slab" for lv in LEVELS})
+    parts = {n: Part(n, m) for n, m in names.items()}
+
+    build_wing(parts, "TowerB", *WINGS["TowerB"], end_wall_at="low")
+    build_wing(parts, "TowerA", *WINGS["TowerA"], end_wall_at="high")
+    build_core(parts)
+    build_ground(parts)
+
+    objs = [p.finish(scene.collection) for p in parts.values()]
+    tris = sum(sum(len(poly.vertices) - 2 for poly in o.data.polygons) for o in objs)
+
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    # Export this scene only, whatever else is open in the session.
+    window = bpy.context.window
+    if window:
+        window.scene = scene
+    override = {"scene": scene, "view_layer": scene.view_layers[0]}
+    if window:
+        override["window"] = window
+    with bpy.context.temp_override(**override):
+        bpy.ops.export_scene.gltf(
+            filepath=str(OUT), export_format="GLB", use_active_scene=True, use_selection=False,
+            export_apply=True, export_yup=True, export_cameras=False, export_lights=False,
+            export_texcoords=False, export_animations=False,
+        )
+    return {"objects": len(objs), "triangles": tris, "out": str(OUT), "bytes": OUT.stat().st_size,
+            "scene": scene.name}
+
+
+RESULT = main()
+print("AQX_TOWER", json.dumps(RESULT))

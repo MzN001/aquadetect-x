@@ -1,0 +1,11565 @@
+{
+ "schema": "aquadetect.network/1",
+ "meta": {
+  "name": "Baniyas Tower B \u2014 representative boosted cold-water network",
+  "disclaimer": "Simulated hydraulic network \u2014 not actual campus engineering drawings.",
+  "units": {
+   "length": "m",
+   "diameter": "mm",
+   "flow": "L/s",
+   "pressure": "m (head)",
+   "elevation": "m above ground",
+   "power": "kW",
+   "energy": "kWh"
+  },
+  "counts": {
+   "nodes": 105,
+   "pipes": 116,
+   "valves": 106,
+   "sensors": 150,
+   "leak_candidates": 112,
+   "demand_nodes": 49,
+   "telemetry_sensors": 11,
+   "on_demand_points": 139
+  },
+  "mean_demand_lps": 0.528,
+  "total_pipe_length_m": 1193.6
+ },
+ "levels": [
+  {
+   "id": "L00",
+   "name": "Ground",
+   "elevation": 0.0,
+   "height": 5.4,
+   "use": "Lobby, admissions and cafeteria",
+   "documented": false,
+   "pipe_y": 4.8
+  },
+  {
+   "id": "L01",
+   "name": "Level 1",
+   "elevation": 5.4,
+   "height": 3.8,
+   "use": "Library",
+   "documented": false,
+   "pipe_y": 8.6
+  },
+  {
+   "id": "L02",
+   "name": "Level 2",
+   "elevation": 9.2,
+   "height": 3.8,
+   "use": "Student recreation and lounge",
+   "documented": false,
+   "pipe_y": 12.4
+  },
+  {
+   "id": "L03",
+   "name": "Level 3",
+   "elevation": 13.0,
+   "height": 3.8,
+   "use": "Classrooms and language rooms",
+   "documented": false,
+   "pipe_y": 16.2
+  },
+  {
+   "id": "L04",
+   "name": "Level 4",
+   "elevation": 16.8,
+   "height": 3.8,
+   "use": "Prayer rooms and classrooms",
+   "documented": true,
+   "pipe_y": 20.0
+  },
+  {
+   "id": "L05",
+   "name": "Level 5",
+   "elevation": 20.6,
+   "height": 3.8,
+   "use": "Computer labs",
+   "documented": false,
+   "pipe_y": 23.8
+  },
+  {
+   "id": "L06",
+   "name": "Level 6",
+   "elevation": 24.4,
+   "height": 3.8,
+   "use": "Computer labs",
+   "documented": false,
+   "pipe_y": 27.6
+  },
+  {
+   "id": "L07",
+   "name": "Level 7",
+   "elevation": 28.2,
+   "height": 3.8,
+   "use": "Engineering labs",
+   "documented": false,
+   "pipe_y": 31.4
+  },
+  {
+   "id": "L08",
+   "name": "Level 8",
+   "elevation": 32.0,
+   "height": 3.8,
+   "use": "Health sciences labs",
+   "documented": false,
+   "pipe_y": 35.2
+  },
+  {
+   "id": "L09",
+   "name": "Level 9",
+   "elevation": 35.8,
+   "height": 3.8,
+   "use": "Health sciences labs",
+   "documented": false,
+   "pipe_y": 39.0
+  },
+  {
+   "id": "L10",
+   "name": "Level 10",
+   "elevation": 39.6,
+   "height": 3.8,
+   "use": "Media studios",
+   "documented": false,
+   "pipe_y": 42.8
+  },
+  {
+   "id": "L11",
+   "name": "Level 11",
+   "elevation": 43.4,
+   "height": 3.8,
+   "use": "Faculty and administration",
+   "documented": false,
+   "pipe_y": 46.6
+  }
+ ],
+ "hydraulics": {
+  "solver": "EPANET 2.2 (via WNTR)",
+  "headloss": "D-W",
+  "flow_units": "LPS",
+  "demand_model": "PDA",
+  "pda": {
+   "minimum_pressure_m": 0.0,
+   "required_pressure_m": 10.0,
+   "exponent": 0.5
+  },
+  "reservoir_head_m": -1.8,
+  "leak_model": {
+   "type": "emitter",
+   "equation": "q = C * p^0.5",
+   "exponent": 0.5,
+   "location": "junction at the pipe midpoint in the investigation model"
+  },
+  "constraints": {
+   "min_service_pressure_m": 10.0,
+   "max_pressure_m": 80.0,
+   "max_velocity_mps": 2.5,
+   "pump_speed_min": 0.78,
+   "pump_speed_max": 1.0
+  },
+  "tick_minutes": 5,
+  "water": {
+   "density_kg_m3": 998.2,
+   "g_m_s2": 9.80665
+  }
+ },
+ "demand_patterns": {
+  "washroom": [
+   0.0459,
+   0.0367,
+   0.0367,
+   0.0367,
+   0.0459,
+   0.0918,
+   0.3212,
+   0.826,
+   1.4685,
+   1.9273,
+   2.2027,
+   2.2945,
+   2.1109,
+   1.8356,
+   1.5602,
+   1.4685,
+   1.5602,
+   1.7438,
+   1.652,
+   1.2849,
+   0.826,
+   0.413,
+   0.1377,
+   0.0734
+  ],
+  "pantry": [
+   0.0285,
+   0.0285,
+   0.0285,
+   0.0285,
+   0.0285,
+   0.0759,
+   0.3794,
+   1.1383,
+   1.7075,
+   1.8024,
+   1.8972,
+   2.4664,
+   2.8458,
+   2.2767,
+   1.5178,
+   1.4229,
+   1.5178,
+   1.6126,
+   1.3281,
+   0.9486,
+   0.5692,
+   0.2372,
+   0.0759,
+   0.0379
+  ],
+  "lab": [
+   0.0201,
+   0.0201,
+   0.0201,
+   0.0201,
+   0.0201,
+   0.0201,
+   0.1004,
+   0.6025,
+   1.8075,
+   2.6109,
+   2.8117,
+   2.7113,
+   2.0084,
+   2.41,
+   2.6109,
+   2.3096,
+   1.8075,
+   1.0042,
+   0.6025,
+   0.3013,
+   0.1004,
+   0.0402,
+   0.0201,
+   0.0201
+  ],
+  "ablution": [
+   0.028,
+   0.028,
+   0.028,
+   0.028,
+   0.1399,
+   0.373,
+   0.1399,
+   0.1865,
+   0.373,
+   0.4662,
+   0.6527,
+   1.4918,
+   3.9161,
+   2.0513,
+   0.8392,
+   3.3566,
+   1.3054,
+   2.9837,
+   1.4918,
+   2.7972,
+   0.9324,
+   0.2797,
+   0.0746,
+   0.0373
+  ],
+  "kitchen": [
+   0.0449,
+   0.0449,
+   0.0449,
+   0.0449,
+   0.0718,
+   0.2693,
+   1.077,
+   1.9746,
+   2.1541,
+   1.7951,
+   1.9746,
+   2.5131,
+   2.6926,
+   2.1541,
+   1.4361,
+   1.077,
+   0.9873,
+   1.077,
+   0.9873,
+   0.718,
+   0.4488,
+   0.2693,
+   0.0898,
+   0.0539
+  ],
+  "safety": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "roof": [
+   0.7119,
+   0.7119,
+   0.7119,
+   0.7119,
+   0.7119,
+   0.8136,
+   0.9153,
+   1.0169,
+   1.1186,
+   1.2203,
+   1.322,
+   1.322,
+   1.322,
+   1.322,
+   1.322,
+   1.2203,
+   1.2203,
+   1.1186,
+   1.0169,
+   0.9153,
+   0.9153,
+   0.8136,
+   0.8136,
+   0.7119
+  ]
+ },
+ "nodes": [
+  {
+   "id": "RES",
+   "kind": "reservoir",
+   "pos": [
+    4.0,
+    -1.8,
+    -5.5
+   ],
+   "elevation": -1.8,
+   "level": null,
+   "zone": "PLANT",
+   "label": "Break tank",
+   "head": -1.8
+  },
+  {
+   "id": "J-PIN",
+   "kind": "junction",
+   "pos": [
+    9.0,
+    -3.0,
+    -5.5
+   ],
+   "elevation": -3.0,
+   "level": null,
+   "zone": "PLANT",
+   "label": "Pump suction"
+  },
+  {
+   "id": "J-POUT",
+   "kind": "junction",
+   "pos": [
+    10.6,
+    -3.0,
+    -5.5
+   ],
+   "elevation": -3.0,
+   "level": null,
+   "zone": "PLANT",
+   "label": "Pump discharge"
+  },
+  {
+   "id": "J-HDR",
+   "kind": "junction",
+   "pos": [
+    15.2,
+    -3.0,
+    -3.0
+   ],
+   "elevation": -3.0,
+   "level": null,
+   "zone": "PLANT",
+   "label": "Header tee"
+  },
+  {
+   "id": "J-A-BASE",
+   "kind": "junction",
+   "pos": [
+    15.2,
+    -3.0,
+    0.0
+   ],
+   "elevation": -3.0,
+   "level": null,
+   "zone": "RA-S0",
+   "label": "Riser A base"
+  },
+  {
+   "id": "J-B-BASE",
+   "kind": "junction",
+   "pos": [
+    -15.2,
+    -3.0,
+    0.0
+   ],
+   "elevation": -3.0,
+   "level": null,
+   "zone": "RB-S0",
+   "label": "Riser B base"
+  },
+  {
+   "id": "J-A-00",
+   "kind": "junction",
+   "pos": [
+    15.2,
+    4.8,
+    0.0
+   ],
+   "elevation": 4.8,
+   "level": "L00",
+   "zone": "RA-S0",
+   "label": "Riser A tee, Ground"
+  },
+  {
+   "id": "J-A-01",
+   "kind": "junction",
+   "pos": [
+    15.2,
+    8.6,
+    0.0
+   ],
+   "elevation": 8.6,
+   "level": "L01",
+   "zone": "RA-S0",
+   "label": "Riser A tee, Level 1"
+  },
+  {
+   "id": "J-A-02",
+   "kind": "junction",
+   "pos": [
+    15.2,
+    12.4,
+    0.0
+   ],
+   "elevation": 12.4,
+   "level": "L02",
+   "zone": "RA-S0",
+   "label": "Riser A tee, Level 2"
+  },
+  {
+   "id": "J-A-03",
+   "kind": "junction",
+   "pos": [
+    15.2,
+    16.2,
+    0.0
+   ],
+   "elevation": 16.2,
+   "level": "L03",
+   "zone": "RA-S1",
+   "label": "Riser A tee, Level 3"
+  },
+  {
+   "id": "J-A-04",
+   "kind": "junction",
+   "pos": [
+    15.2,
+    20.0,
+    0.0
+   ],
+   "elevation": 20.0,
+   "level": "L04",
+   "zone": "RA-S1",
+   "label": "Riser A tee, Level 4"
+  },
+  {
+   "id": "J-A-05",
+   "kind": "junction",
+   "pos": [
+    15.2,
+    23.8,
+    0.0
+   ],
+   "elevation": 23.8,
+   "level": "L05",
+   "zone": "RA-S1",
+   "label": "Riser A tee, Level 5"
+  },
+  {
+   "id": "J-A-06",
+   "kind": "junction",
+   "pos": [
+    15.2,
+    27.6,
+    0.0
+   ],
+   "elevation": 27.6,
+   "level": "L06",
+   "zone": "RA-S2",
+   "label": "Riser A tee, Level 6"
+  },
+  {
+   "id": "J-A-07",
+   "kind": "junction",
+   "pos": [
+    15.2,
+    31.4,
+    0.0
+   ],
+   "elevation": 31.4,
+   "level": "L07",
+   "zone": "RA-S2",
+   "label": "Riser A tee, Level 7"
+  },
+  {
+   "id": "J-A-08",
+   "kind": "junction",
+   "pos": [
+    15.2,
+    35.2,
+    0.0
+   ],
+   "elevation": 35.2,
+   "level": "L08",
+   "zone": "RA-S2",
+   "label": "Riser A tee, Level 8"
+  },
+  {
+   "id": "J-A-09",
+   "kind": "junction",
+   "pos": [
+    15.2,
+    39.0,
+    0.0
+   ],
+   "elevation": 39.0,
+   "level": "L09",
+   "zone": "RA-S3",
+   "label": "Riser A tee, Level 9"
+  },
+  {
+   "id": "J-A-10",
+   "kind": "junction",
+   "pos": [
+    15.2,
+    42.8,
+    0.0
+   ],
+   "elevation": 42.8,
+   "level": "L10",
+   "zone": "RA-S3",
+   "label": "Riser A tee, Level 10"
+  },
+  {
+   "id": "J-A-11",
+   "kind": "junction",
+   "pos": [
+    15.2,
+    46.6,
+    0.0
+   ],
+   "elevation": 46.6,
+   "level": "L11",
+   "zone": "RA-S3",
+   "label": "Riser A tee, Level 11"
+  },
+  {
+   "id": "J-A-RF",
+   "kind": "junction",
+   "pos": [
+    15.2,
+    47.9,
+    0.0
+   ],
+   "elevation": 47.9,
+   "level": "ROOF",
+   "zone": "RA-S3",
+   "label": "Riser A head"
+  },
+  {
+   "id": "J-B-00",
+   "kind": "junction",
+   "pos": [
+    -15.2,
+    4.8,
+    0.0
+   ],
+   "elevation": 4.8,
+   "level": "L00",
+   "zone": "RB-S0",
+   "label": "Riser B tee, Ground"
+  },
+  {
+   "id": "J-B-01",
+   "kind": "junction",
+   "pos": [
+    -15.2,
+    8.6,
+    0.0
+   ],
+   "elevation": 8.6,
+   "level": "L01",
+   "zone": "RB-S0",
+   "label": "Riser B tee, Level 1"
+  },
+  {
+   "id": "J-B-02",
+   "kind": "junction",
+   "pos": [
+    -15.2,
+    12.4,
+    0.0
+   ],
+   "elevation": 12.4,
+   "level": "L02",
+   "zone": "RB-S0",
+   "label": "Riser B tee, Level 2"
+  },
+  {
+   "id": "J-B-03",
+   "kind": "junction",
+   "pos": [
+    -15.2,
+    16.2,
+    0.0
+   ],
+   "elevation": 16.2,
+   "level": "L03",
+   "zone": "RB-S1",
+   "label": "Riser B tee, Level 3"
+  },
+  {
+   "id": "J-B-04",
+   "kind": "junction",
+   "pos": [
+    -15.2,
+    20.0,
+    0.0
+   ],
+   "elevation": 20.0,
+   "level": "L04",
+   "zone": "RB-S1",
+   "label": "Riser B tee, Level 4"
+  },
+  {
+   "id": "J-B-05",
+   "kind": "junction",
+   "pos": [
+    -15.2,
+    23.8,
+    0.0
+   ],
+   "elevation": 23.8,
+   "level": "L05",
+   "zone": "RB-S1",
+   "label": "Riser B tee, Level 5"
+  },
+  {
+   "id": "J-B-06",
+   "kind": "junction",
+   "pos": [
+    -15.2,
+    27.6,
+    0.0
+   ],
+   "elevation": 27.6,
+   "level": "L06",
+   "zone": "RB-S2",
+   "label": "Riser B tee, Level 6"
+  },
+  {
+   "id": "J-B-07",
+   "kind": "junction",
+   "pos": [
+    -15.2,
+    31.4,
+    0.0
+   ],
+   "elevation": 31.4,
+   "level": "L07",
+   "zone": "RB-S2",
+   "label": "Riser B tee, Level 7"
+  },
+  {
+   "id": "J-B-08",
+   "kind": "junction",
+   "pos": [
+    -15.2,
+    35.2,
+    0.0
+   ],
+   "elevation": 35.2,
+   "level": "L08",
+   "zone": "RB-S2",
+   "label": "Riser B tee, Level 8"
+  },
+  {
+   "id": "J-B-09",
+   "kind": "junction",
+   "pos": [
+    -15.2,
+    39.0,
+    0.0
+   ],
+   "elevation": 39.0,
+   "level": "L09",
+   "zone": "RB-S3",
+   "label": "Riser B tee, Level 9"
+  },
+  {
+   "id": "J-B-10",
+   "kind": "junction",
+   "pos": [
+    -15.2,
+    42.8,
+    0.0
+   ],
+   "elevation": 42.8,
+   "level": "L10",
+   "zone": "RB-S3",
+   "label": "Riser B tee, Level 10"
+  },
+  {
+   "id": "J-B-11",
+   "kind": "junction",
+   "pos": [
+    -15.2,
+    46.6,
+    0.0
+   ],
+   "elevation": 46.6,
+   "level": "L11",
+   "zone": "RB-S3",
+   "label": "Riser B tee, Level 11"
+  },
+  {
+   "id": "J-B-RF",
+   "kind": "junction",
+   "pos": [
+    -15.2,
+    47.9,
+    0.0
+   ],
+   "elevation": 47.9,
+   "level": "ROOF",
+   "zone": "RB-S3",
+   "label": "Riser B head"
+  },
+  {
+   "id": "D-RF",
+   "kind": "demand",
+   "pos": [
+    0.0,
+    47.9,
+    0.0
+   ],
+   "elevation": 47.9,
+   "level": "ROOF",
+   "zone": "ROOF",
+   "label": "Roof services",
+   "demand": {
+    "base_lps": 0.015,
+    "category": "roof",
+    "protected": false
+   }
+  },
+  {
+   "id": "N-00-A",
+   "kind": "junction",
+   "pos": [
+    12.0,
+    4.8,
+    0.0
+   ],
+   "elevation": 4.8,
+   "level": "L00",
+   "zone": "L00-A",
+   "label": "L00 tee A"
+  },
+  {
+   "id": "D-00-1",
+   "kind": "demand",
+   "pos": [
+    14.6,
+    1.0,
+    -8.6
+   ],
+   "elevation": 1.0,
+   "level": "L00",
+   "zone": "L00-A",
+   "label": "L00 Washrooms, core side",
+   "demand": {
+    "base_lps": 0.014,
+    "category": "washroom",
+    "protected": false
+   }
+  },
+  {
+   "id": "D-00-4",
+   "kind": "demand",
+   "pos": [
+    14.6,
+    1.0,
+    8.6
+   ],
+   "elevation": 1.0,
+   "level": "L00",
+   "zone": "L00-A",
+   "label": "L00 Cafeteria kitchen",
+   "demand": {
+    "base_lps": 0.03,
+    "category": "kitchen",
+    "protected": true
+   }
+  },
+  {
+   "id": "N-00-B",
+   "kind": "junction",
+   "pos": [
+    -12.0,
+    4.8,
+    0.0
+   ],
+   "elevation": 4.8,
+   "level": "L00",
+   "zone": "L00-B",
+   "label": "L00 tee B"
+  },
+  {
+   "id": "D-00-2",
+   "kind": "demand",
+   "pos": [
+    -14.6,
+    1.0,
+    -8.6
+   ],
+   "elevation": 1.0,
+   "level": "L00",
+   "zone": "L00-B",
+   "label": "L00 Washrooms, far end",
+   "demand": {
+    "base_lps": 0.014,
+    "category": "washroom",
+    "protected": false
+   }
+  },
+  {
+   "id": "D-00-3",
+   "kind": "demand",
+   "pos": [
+    -14.6,
+    1.0,
+    8.6
+   ],
+   "elevation": 1.0,
+   "level": "L00",
+   "zone": "L00-B",
+   "label": "L00 Coffee kiosk",
+   "demand": {
+    "base_lps": 0.005,
+    "category": "pantry",
+    "protected": false
+   }
+  },
+  {
+   "id": "N-01-A",
+   "kind": "junction",
+   "pos": [
+    12.0,
+    8.6,
+    0.0
+   ],
+   "elevation": 8.6,
+   "level": "L01",
+   "zone": "L01-A",
+   "label": "L01 tee A"
+  },
+  {
+   "id": "D-01-1",
+   "kind": "demand",
+   "pos": [
+    14.6,
+    6.4,
+    -8.6
+   ],
+   "elevation": 6.4,
+   "level": "L01",
+   "zone": "L01-A",
+   "label": "L01 Washrooms, core side",
+   "demand": {
+    "base_lps": 0.014,
+    "category": "washroom",
+    "protected": false
+   }
+  },
+  {
+   "id": "D-01-4",
+   "kind": "demand",
+   "pos": [
+    14.6,
+    6.4,
+    8.6
+   ],
+   "elevation": 6.4,
+   "level": "L01",
+   "zone": "L01-A",
+   "label": "L01 Pantry",
+   "demand": {
+    "base_lps": 0.005,
+    "category": "pantry",
+    "protected": false
+   }
+  },
+  {
+   "id": "N-01-B",
+   "kind": "junction",
+   "pos": [
+    -12.0,
+    8.6,
+    0.0
+   ],
+   "elevation": 8.6,
+   "level": "L01",
+   "zone": "L01-B",
+   "label": "L01 tee B"
+  },
+  {
+   "id": "D-01-2",
+   "kind": "demand",
+   "pos": [
+    -14.6,
+    6.4,
+    -8.6
+   ],
+   "elevation": 6.4,
+   "level": "L01",
+   "zone": "L01-B",
+   "label": "L01 Washrooms, far end",
+   "demand": {
+    "base_lps": 0.014,
+    "category": "washroom",
+    "protected": false
+   }
+  },
+  {
+   "id": "D-01-3",
+   "kind": "demand",
+   "pos": [
+    -14.6,
+    6.4,
+    8.6
+   ],
+   "elevation": 6.4,
+   "level": "L01",
+   "zone": "L01-B",
+   "label": "L01 Drinking fountains",
+   "demand": {
+    "base_lps": 0.005,
+    "category": "pantry",
+    "protected": false
+   }
+  },
+  {
+   "id": "N-02-A",
+   "kind": "junction",
+   "pos": [
+    12.0,
+    12.4,
+    0.0
+   ],
+   "elevation": 12.4,
+   "level": "L02",
+   "zone": "L02-A",
+   "label": "L02 tee A"
+  },
+  {
+   "id": "D-02-1",
+   "kind": "demand",
+   "pos": [
+    14.6,
+    10.2,
+    -8.6
+   ],
+   "elevation": 10.2,
+   "level": "L02",
+   "zone": "L02-A",
+   "label": "L02 Washrooms, core side",
+   "demand": {
+    "base_lps": 0.014,
+    "category": "washroom",
+    "protected": false
+   }
+  },
+  {
+   "id": "D-02-4",
+   "kind": "demand",
+   "pos": [
+    14.6,
+    10.2,
+    8.6
+   ],
+   "elevation": 10.2,
+   "level": "L02",
+   "zone": "L02-A",
+   "label": "L02 Pantry",
+   "demand": {
+    "base_lps": 0.005,
+    "category": "pantry",
+    "protected": false
+   }
+  },
+  {
+   "id": "N-02-B",
+   "kind": "junction",
+   "pos": [
+    -12.0,
+    12.4,
+    0.0
+   ],
+   "elevation": 12.4,
+   "level": "L02",
+   "zone": "L02-B",
+   "label": "L02 tee B"
+  },
+  {
+   "id": "D-02-2",
+   "kind": "demand",
+   "pos": [
+    -14.6,
+    10.2,
+    -8.6
+   ],
+   "elevation": 10.2,
+   "level": "L02",
+   "zone": "L02-B",
+   "label": "L02 Washrooms, far end",
+   "demand": {
+    "base_lps": 0.014,
+    "category": "washroom",
+    "protected": false
+   }
+  },
+  {
+   "id": "D-02-3",
+   "kind": "demand",
+   "pos": [
+    -14.6,
+    10.2,
+    8.6
+   ],
+   "elevation": 10.2,
+   "level": "L02",
+   "zone": "L02-B",
+   "label": "L02 Drinking fountains",
+   "demand": {
+    "base_lps": 0.005,
+    "category": "pantry",
+    "protected": false
+   }
+  },
+  {
+   "id": "N-03-A",
+   "kind": "junction",
+   "pos": [
+    12.0,
+    16.2,
+    0.0
+   ],
+   "elevation": 16.2,
+   "level": "L03",
+   "zone": "L03-A",
+   "label": "L03 tee A"
+  },
+  {
+   "id": "D-03-1",
+   "kind": "demand",
+   "pos": [
+    14.6,
+    14.0,
+    -8.6
+   ],
+   "elevation": 14.0,
+   "level": "L03",
+   "zone": "L03-A",
+   "label": "L03 Washrooms, core side",
+   "demand": {
+    "base_lps": 0.014,
+    "category": "washroom",
+    "protected": false
+   }
+  },
+  {
+   "id": "D-03-4",
+   "kind": "demand",
+   "pos": [
+    14.6,
+    14.0,
+    8.6
+   ],
+   "elevation": 14.0,
+   "level": "L03",
+   "zone": "L03-A",
+   "label": "L03 Pantry",
+   "demand": {
+    "base_lps": 0.005,
+    "category": "pantry",
+    "protected": false
+   }
+  },
+  {
+   "id": "N-03-B",
+   "kind": "junction",
+   "pos": [
+    -12.0,
+    16.2,
+    0.0
+   ],
+   "elevation": 16.2,
+   "level": "L03",
+   "zone": "L03-B",
+   "label": "L03 tee B"
+  },
+  {
+   "id": "D-03-2",
+   "kind": "demand",
+   "pos": [
+    -14.6,
+    14.0,
+    -8.6
+   ],
+   "elevation": 14.0,
+   "level": "L03",
+   "zone": "L03-B",
+   "label": "L03 Washrooms, far end",
+   "demand": {
+    "base_lps": 0.014,
+    "category": "washroom",
+    "protected": false
+   }
+  },
+  {
+   "id": "D-03-3",
+   "kind": "demand",
+   "pos": [
+    -14.6,
+    14.0,
+    8.6
+   ],
+   "elevation": 14.0,
+   "level": "L03",
+   "zone": "L03-B",
+   "label": "L03 Drinking fountains",
+   "demand": {
+    "base_lps": 0.005,
+    "category": "pantry",
+    "protected": false
+   }
+  },
+  {
+   "id": "N-04-A",
+   "kind": "junction",
+   "pos": [
+    12.0,
+    20.0,
+    0.0
+   ],
+   "elevation": 20.0,
+   "level": "L04",
+   "zone": "L04-A",
+   "label": "L04 tee A"
+  },
+  {
+   "id": "D-04-1",
+   "kind": "demand",
+   "pos": [
+    14.6,
+    17.8,
+    -8.6
+   ],
+   "elevation": 17.8,
+   "level": "L04",
+   "zone": "L04-A",
+   "label": "L04 Washrooms, core side",
+   "demand": {
+    "base_lps": 0.014,
+    "category": "washroom",
+    "protected": false
+   }
+  },
+  {
+   "id": "D-04-4",
+   "kind": "demand",
+   "pos": [
+    14.6,
+    17.8,
+    8.6
+   ],
+   "elevation": 17.8,
+   "level": "L04",
+   "zone": "L04-A",
+   "label": "L04 Ablution, men's prayer room",
+   "demand": {
+    "base_lps": 0.016,
+    "category": "ablution",
+    "protected": false
+   }
+  },
+  {
+   "id": "N-04-B",
+   "kind": "junction",
+   "pos": [
+    -12.0,
+    20.0,
+    0.0
+   ],
+   "elevation": 20.0,
+   "level": "L04",
+   "zone": "L04-B",
+   "label": "L04 tee B"
+  },
+  {
+   "id": "D-04-2",
+   "kind": "demand",
+   "pos": [
+    -14.6,
+    17.8,
+    -8.6
+   ],
+   "elevation": 17.8,
+   "level": "L04",
+   "zone": "L04-B",
+   "label": "L04 Washrooms, far end",
+   "demand": {
+    "base_lps": 0.014,
+    "category": "washroom",
+    "protected": false
+   }
+  },
+  {
+   "id": "D-04-3",
+   "kind": "demand",
+   "pos": [
+    -14.6,
+    17.8,
+    8.6
+   ],
+   "elevation": 17.8,
+   "level": "L04",
+   "zone": "L04-B",
+   "label": "L04 Ablution, women's prayer room",
+   "demand": {
+    "base_lps": 0.016,
+    "category": "ablution",
+    "protected": false
+   }
+  },
+  {
+   "id": "N-05-A",
+   "kind": "junction",
+   "pos": [
+    12.0,
+    23.8,
+    0.0
+   ],
+   "elevation": 23.8,
+   "level": "L05",
+   "zone": "L05-A",
+   "label": "L05 tee A"
+  },
+  {
+   "id": "D-05-1",
+   "kind": "demand",
+   "pos": [
+    14.6,
+    21.6,
+    -8.6
+   ],
+   "elevation": 21.6,
+   "level": "L05",
+   "zone": "L05-A",
+   "label": "L05 Washrooms, core side",
+   "demand": {
+    "base_lps": 0.014,
+    "category": "washroom",
+    "protected": false
+   }
+  },
+  {
+   "id": "D-05-4",
+   "kind": "demand",
+   "pos": [
+    14.6,
+    21.6,
+    8.6
+   ],
+   "elevation": 21.6,
+   "level": "L05",
+   "zone": "L05-A",
+   "label": "L05 Pantry",
+   "demand": {
+    "base_lps": 0.005,
+    "category": "pantry",
+    "protected": false
+   }
+  },
+  {
+   "id": "N-05-B",
+   "kind": "junction",
+   "pos": [
+    -12.0,
+    23.8,
+    0.0
+   ],
+   "elevation": 23.8,
+   "level": "L05",
+   "zone": "L05-B",
+   "label": "L05 tee B"
+  },
+  {
+   "id": "D-05-2",
+   "kind": "demand",
+   "pos": [
+    -14.6,
+    21.6,
+    -8.6
+   ],
+   "elevation": 21.6,
+   "level": "L05",
+   "zone": "L05-B",
+   "label": "L05 Washrooms, far end",
+   "demand": {
+    "base_lps": 0.014,
+    "category": "washroom",
+    "protected": false
+   }
+  },
+  {
+   "id": "D-05-3",
+   "kind": "demand",
+   "pos": [
+    -14.6,
+    21.6,
+    8.6
+   ],
+   "elevation": 21.6,
+   "level": "L05",
+   "zone": "L05-B",
+   "label": "L05 Drinking fountains",
+   "demand": {
+    "base_lps": 0.005,
+    "category": "pantry",
+    "protected": false
+   }
+  },
+  {
+   "id": "N-06-A",
+   "kind": "junction",
+   "pos": [
+    12.0,
+    27.6,
+    0.0
+   ],
+   "elevation": 27.6,
+   "level": "L06",
+   "zone": "L06-A",
+   "label": "L06 tee A"
+  },
+  {
+   "id": "D-06-1",
+   "kind": "demand",
+   "pos": [
+    14.6,
+    25.4,
+    -8.6
+   ],
+   "elevation": 25.4,
+   "level": "L06",
+   "zone": "L06-A",
+   "label": "L06 Washrooms, core side",
+   "demand": {
+    "base_lps": 0.014,
+    "category": "washroom",
+    "protected": false
+   }
+  },
+  {
+   "id": "D-06-4",
+   "kind": "demand",
+   "pos": [
+    14.6,
+    25.4,
+    8.6
+   ],
+   "elevation": 25.4,
+   "level": "L06",
+   "zone": "L06-A",
+   "label": "L06 Pantry",
+   "demand": {
+    "base_lps": 0.005,
+    "category": "pantry",
+    "protected": false
+   }
+  },
+  {
+   "id": "N-06-B",
+   "kind": "junction",
+   "pos": [
+    -12.0,
+    27.6,
+    0.0
+   ],
+   "elevation": 27.6,
+   "level": "L06",
+   "zone": "L06-B",
+   "label": "L06 tee B"
+  },
+  {
+   "id": "D-06-2",
+   "kind": "demand",
+   "pos": [
+    -14.6,
+    25.4,
+    -8.6
+   ],
+   "elevation": 25.4,
+   "level": "L06",
+   "zone": "L06-B",
+   "label": "L06 Washrooms, far end",
+   "demand": {
+    "base_lps": 0.014,
+    "category": "washroom",
+    "protected": false
+   }
+  },
+  {
+   "id": "D-06-3",
+   "kind": "demand",
+   "pos": [
+    -14.6,
+    25.4,
+    8.6
+   ],
+   "elevation": 25.4,
+   "level": "L06",
+   "zone": "L06-B",
+   "label": "L06 Drinking fountains",
+   "demand": {
+    "base_lps": 0.005,
+    "category": "pantry",
+    "protected": false
+   }
+  },
+  {
+   "id": "N-07-A",
+   "kind": "junction",
+   "pos": [
+    12.0,
+    31.4,
+    0.0
+   ],
+   "elevation": 31.4,
+   "level": "L07",
+   "zone": "L07-A",
+   "label": "L07 tee A"
+  },
+  {
+   "id": "D-07-1",
+   "kind": "demand",
+   "pos": [
+    14.6,
+    29.2,
+    -8.6
+   ],
+   "elevation": 29.2,
+   "level": "L07",
+   "zone": "L07-A",
+   "label": "L07 Washrooms, core side",
+   "demand": {
+    "base_lps": 0.014,
+    "category": "washroom",
+    "protected": false
+   }
+  },
+  {
+   "id": "D-07-4",
+   "kind": "demand",
+   "pos": [
+    14.6,
+    29.2,
+    8.6
+   ],
+   "elevation": 29.2,
+   "level": "L07",
+   "zone": "L07-A",
+   "label": "L07 Workshop wash-down",
+   "demand": {
+    "base_lps": 0.009,
+    "category": "lab",
+    "protected": false
+   }
+  },
+  {
+   "id": "N-07-B",
+   "kind": "junction",
+   "pos": [
+    -12.0,
+    31.4,
+    0.0
+   ],
+   "elevation": 31.4,
+   "level": "L07",
+   "zone": "L07-B",
+   "label": "L07 tee B"
+  },
+  {
+   "id": "D-07-2",
+   "kind": "demand",
+   "pos": [
+    -14.6,
+    29.2,
+    -8.6
+   ],
+   "elevation": 29.2,
+   "level": "L07",
+   "zone": "L07-B",
+   "label": "L07 Washrooms, far end",
+   "demand": {
+    "base_lps": 0.014,
+    "category": "washroom",
+    "protected": false
+   }
+  },
+  {
+   "id": "D-07-3",
+   "kind": "demand",
+   "pos": [
+    -14.6,
+    29.2,
+    8.6
+   ],
+   "elevation": 29.2,
+   "level": "L07",
+   "zone": "L07-B",
+   "label": "L07 Engineering lab sinks",
+   "demand": {
+    "base_lps": 0.009,
+    "category": "lab",
+    "protected": false
+   }
+  },
+  {
+   "id": "N-08-A",
+   "kind": "junction",
+   "pos": [
+    12.0,
+    35.2,
+    0.0
+   ],
+   "elevation": 35.2,
+   "level": "L08",
+   "zone": "L08-A",
+   "label": "L08 tee A"
+  },
+  {
+   "id": "D-08-1",
+   "kind": "demand",
+   "pos": [
+    14.6,
+    33.0,
+    -8.6
+   ],
+   "elevation": 33.0,
+   "level": "L08",
+   "zone": "L08-A",
+   "label": "L08 Washrooms, core side",
+   "demand": {
+    "base_lps": 0.014,
+    "category": "washroom",
+    "protected": false
+   }
+  },
+  {
+   "id": "D-08-4",
+   "kind": "demand",
+   "pos": [
+    14.6,
+    33.0,
+    8.6
+   ],
+   "elevation": 33.0,
+   "level": "L08",
+   "zone": "L08-A",
+   "label": "L08 Health lab sinks",
+   "demand": {
+    "base_lps": 0.009,
+    "category": "lab",
+    "protected": false
+   }
+  },
+  {
+   "id": "N-08-B",
+   "kind": "junction",
+   "pos": [
+    -12.0,
+    35.2,
+    0.0
+   ],
+   "elevation": 35.2,
+   "level": "L08",
+   "zone": "L08-B",
+   "label": "L08 tee B"
+  },
+  {
+   "id": "D-08-2",
+   "kind": "demand",
+   "pos": [
+    -14.6,
+    33.0,
+    -8.6
+   ],
+   "elevation": 33.0,
+   "level": "L08",
+   "zone": "L08-B",
+   "label": "L08 Washrooms, far end",
+   "demand": {
+    "base_lps": 0.014,
+    "category": "washroom",
+    "protected": false
+   }
+  },
+  {
+   "id": "D-08-3",
+   "kind": "demand",
+   "pos": [
+    -14.6,
+    33.0,
+    8.6
+   ],
+   "elevation": 33.0,
+   "level": "L08",
+   "zone": "L08-B",
+   "label": "L08 Safety showers and eyewash",
+   "demand": {
+    "base_lps": 0.002,
+    "category": "safety",
+    "protected": true
+   }
+  },
+  {
+   "id": "N-09-A",
+   "kind": "junction",
+   "pos": [
+    12.0,
+    39.0,
+    0.0
+   ],
+   "elevation": 39.0,
+   "level": "L09",
+   "zone": "L09-A",
+   "label": "L09 tee A"
+  },
+  {
+   "id": "D-09-1",
+   "kind": "demand",
+   "pos": [
+    14.6,
+    36.8,
+    -8.6
+   ],
+   "elevation": 36.8,
+   "level": "L09",
+   "zone": "L09-A",
+   "label": "L09 Washrooms, core side",
+   "demand": {
+    "base_lps": 0.014,
+    "category": "washroom",
+    "protected": false
+   }
+  },
+  {
+   "id": "D-09-4",
+   "kind": "demand",
+   "pos": [
+    14.6,
+    36.8,
+    8.6
+   ],
+   "elevation": 36.8,
+   "level": "L09",
+   "zone": "L09-A",
+   "label": "L09 Health lab sinks",
+   "demand": {
+    "base_lps": 0.009,
+    "category": "lab",
+    "protected": false
+   }
+  },
+  {
+   "id": "N-09-B",
+   "kind": "junction",
+   "pos": [
+    -12.0,
+    39.0,
+    0.0
+   ],
+   "elevation": 39.0,
+   "level": "L09",
+   "zone": "L09-B",
+   "label": "L09 tee B"
+  },
+  {
+   "id": "D-09-2",
+   "kind": "demand",
+   "pos": [
+    -14.6,
+    36.8,
+    -8.6
+   ],
+   "elevation": 36.8,
+   "level": "L09",
+   "zone": "L09-B",
+   "label": "L09 Washrooms, far end",
+   "demand": {
+    "base_lps": 0.014,
+    "category": "washroom",
+    "protected": false
+   }
+  },
+  {
+   "id": "D-09-3",
+   "kind": "demand",
+   "pos": [
+    -14.6,
+    36.8,
+    8.6
+   ],
+   "elevation": 36.8,
+   "level": "L09",
+   "zone": "L09-B",
+   "label": "L09 Safety showers and eyewash",
+   "demand": {
+    "base_lps": 0.002,
+    "category": "safety",
+    "protected": true
+   }
+  },
+  {
+   "id": "N-10-A",
+   "kind": "junction",
+   "pos": [
+    12.0,
+    42.8,
+    0.0
+   ],
+   "elevation": 42.8,
+   "level": "L10",
+   "zone": "L10-A",
+   "label": "L10 tee A"
+  },
+  {
+   "id": "D-10-1",
+   "kind": "demand",
+   "pos": [
+    14.6,
+    40.6,
+    -8.6
+   ],
+   "elevation": 40.6,
+   "level": "L10",
+   "zone": "L10-A",
+   "label": "L10 Washrooms, core side",
+   "demand": {
+    "base_lps": 0.014,
+    "category": "washroom",
+    "protected": false
+   }
+  },
+  {
+   "id": "D-10-4",
+   "kind": "demand",
+   "pos": [
+    14.6,
+    40.6,
+    8.6
+   ],
+   "elevation": 40.6,
+   "level": "L10",
+   "zone": "L10-A",
+   "label": "L10 Pantry",
+   "demand": {
+    "base_lps": 0.005,
+    "category": "pantry",
+    "protected": false
+   }
+  },
+  {
+   "id": "N-10-B",
+   "kind": "junction",
+   "pos": [
+    -12.0,
+    42.8,
+    0.0
+   ],
+   "elevation": 42.8,
+   "level": "L10",
+   "zone": "L10-B",
+   "label": "L10 tee B"
+  },
+  {
+   "id": "D-10-2",
+   "kind": "demand",
+   "pos": [
+    -14.6,
+    40.6,
+    -8.6
+   ],
+   "elevation": 40.6,
+   "level": "L10",
+   "zone": "L10-B",
+   "label": "L10 Washrooms, far end",
+   "demand": {
+    "base_lps": 0.014,
+    "category": "washroom",
+    "protected": false
+   }
+  },
+  {
+   "id": "D-10-3",
+   "kind": "demand",
+   "pos": [
+    -14.6,
+    40.6,
+    8.6
+   ],
+   "elevation": 40.6,
+   "level": "L10",
+   "zone": "L10-B",
+   "label": "L10 Drinking fountains",
+   "demand": {
+    "base_lps": 0.005,
+    "category": "pantry",
+    "protected": false
+   }
+  },
+  {
+   "id": "N-11-A",
+   "kind": "junction",
+   "pos": [
+    12.0,
+    46.6,
+    0.0
+   ],
+   "elevation": 46.6,
+   "level": "L11",
+   "zone": "L11-A",
+   "label": "L11 tee A"
+  },
+  {
+   "id": "D-11-1",
+   "kind": "demand",
+   "pos": [
+    14.6,
+    44.4,
+    -8.6
+   ],
+   "elevation": 44.4,
+   "level": "L11",
+   "zone": "L11-A",
+   "label": "L11 Washrooms, core side",
+   "demand": {
+    "base_lps": 0.014,
+    "category": "washroom",
+    "protected": false
+   }
+  },
+  {
+   "id": "D-11-4",
+   "kind": "demand",
+   "pos": [
+    14.6,
+    44.4,
+    8.6
+   ],
+   "elevation": 44.4,
+   "level": "L11",
+   "zone": "L11-A",
+   "label": "L11 Pantry",
+   "demand": {
+    "base_lps": 0.005,
+    "category": "pantry",
+    "protected": false
+   }
+  },
+  {
+   "id": "N-11-B",
+   "kind": "junction",
+   "pos": [
+    -12.0,
+    46.6,
+    0.0
+   ],
+   "elevation": 46.6,
+   "level": "L11",
+   "zone": "L11-B",
+   "label": "L11 tee B"
+  },
+  {
+   "id": "D-11-2",
+   "kind": "demand",
+   "pos": [
+    -14.6,
+    44.4,
+    -8.6
+   ],
+   "elevation": 44.4,
+   "level": "L11",
+   "zone": "L11-B",
+   "label": "L11 Washrooms, far end",
+   "demand": {
+    "base_lps": 0.014,
+    "category": "washroom",
+    "protected": false
+   }
+  },
+  {
+   "id": "D-11-3",
+   "kind": "demand",
+   "pos": [
+    -14.6,
+    44.4,
+    8.6
+   ],
+   "elevation": 44.4,
+   "level": "L11",
+   "zone": "L11-B",
+   "label": "L11 Drinking fountains",
+   "demand": {
+    "base_lps": 0.005,
+    "category": "pantry",
+    "protected": false
+   }
+  }
+ ],
+ "pipes": [
+  {
+   "id": "P-SUC",
+   "from": "RES",
+   "to": "J-PIN",
+   "kind": "suction",
+   "path": [
+    [
+     5.5,
+     -3.0,
+     -5.5
+    ],
+    [
+     9.0,
+     -3.0,
+     -5.5
+    ]
+   ],
+   "mid": [
+    7.25,
+    -3.0,
+    -5.5
+   ],
+   "length": 3.5,
+   "diameter_mm": 80.0,
+   "roughness_mm": 0.05,
+   "minor_k": 1.5,
+   "level": null,
+   "zone": "PLANT",
+   "riser": null,
+   "leak_candidate": false,
+   "label": "Pump suction"
+  },
+  {
+   "id": "P-HDR",
+   "from": "J-POUT",
+   "to": "J-HDR",
+   "kind": "header",
+   "path": [
+    [
+     10.6,
+     -3.0,
+     -5.5
+    ],
+    [
+     15.2,
+     -3.0,
+     -5.5
+    ],
+    [
+     15.2,
+     -3.0,
+     -3.0
+    ]
+   ],
+   "mid": [
+    14.15,
+    -3.0,
+    -5.5
+   ],
+   "length": 7.1,
+   "diameter_mm": 80.0,
+   "roughness_mm": 0.05,
+   "minor_k": 2.5,
+   "level": null,
+   "zone": "PLANT",
+   "riser": null,
+   "leak_candidate": false,
+   "label": "Discharge header"
+  },
+  {
+   "id": "P-HA",
+   "from": "J-HDR",
+   "to": "J-A-BASE",
+   "kind": "header",
+   "path": [
+    [
+     15.2,
+     -3.0,
+     -3.0
+    ],
+    [
+     15.2,
+     -3.0,
+     0.0
+    ]
+   ],
+   "mid": [
+    15.2,
+    -3.0,
+    -1.5
+   ],
+   "length": 3.0,
+   "diameter_mm": 65.0,
+   "roughness_mm": 0.05,
+   "minor_k": 1.5,
+   "level": null,
+   "zone": "PLANT",
+   "riser": null,
+   "leak_candidate": false,
+   "label": "Header to riser A"
+  },
+  {
+   "id": "P-HB",
+   "from": "J-HDR",
+   "to": "J-B-BASE",
+   "kind": "header",
+   "path": [
+    [
+     15.2,
+     -3.0,
+     -3.0
+    ],
+    [
+     -15.2,
+     -3.0,
+     -3.0
+    ],
+    [
+     -15.2,
+     -3.0,
+     0.0
+    ]
+   ],
+   "mid": [
+    -1.5,
+    -3.0,
+    -3.0
+   ],
+   "length": 33.4,
+   "diameter_mm": 65.0,
+   "roughness_mm": 0.05,
+   "minor_k": 1.5,
+   "level": null,
+   "zone": "PLANT",
+   "riser": null,
+   "leak_candidate": false,
+   "label": "Header to riser B"
+  },
+  {
+   "id": "P-RA-00",
+   "from": "J-A-BASE",
+   "to": "J-A-00",
+   "kind": "riser",
+   "path": [
+    [
+     15.2,
+     -3.0,
+     0.0
+    ],
+    [
+     15.2,
+     4.8,
+     0.0
+    ]
+   ],
+   "mid": [
+    15.2,
+    0.9,
+    0.0
+   ],
+   "length": 7.8,
+   "diameter_mm": 65.0,
+   "roughness_mm": 0.05,
+   "minor_k": 0.6,
+   "level": "L00",
+   "zone": "RA-S0",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "Riser A, basement to L00"
+  },
+  {
+   "id": "P-RA-01",
+   "from": "J-A-00",
+   "to": "J-A-01",
+   "kind": "riser",
+   "path": [
+    [
+     15.2,
+     4.8,
+     0.0
+    ],
+    [
+     15.2,
+     8.6,
+     0.0
+    ]
+   ],
+   "mid": [
+    15.2,
+    6.7,
+    0.0
+   ],
+   "length": 3.8,
+   "diameter_mm": 65.0,
+   "roughness_mm": 0.05,
+   "minor_k": 0.6,
+   "level": "L01",
+   "zone": "RA-S0",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "Riser A, L00 to L01"
+  },
+  {
+   "id": "P-RA-02",
+   "from": "J-A-01",
+   "to": "J-A-02",
+   "kind": "riser",
+   "path": [
+    [
+     15.2,
+     8.6,
+     0.0
+    ],
+    [
+     15.2,
+     12.4,
+     0.0
+    ]
+   ],
+   "mid": [
+    15.2,
+    10.5,
+    0.0
+   ],
+   "length": 3.8,
+   "diameter_mm": 65.0,
+   "roughness_mm": 0.05,
+   "minor_k": 0.6,
+   "level": "L02",
+   "zone": "RA-S0",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "Riser A, L01 to L02"
+  },
+  {
+   "id": "P-RA-03",
+   "from": "J-A-02",
+   "to": "J-A-03",
+   "kind": "riser",
+   "path": [
+    [
+     15.2,
+     12.4,
+     0.0
+    ],
+    [
+     15.2,
+     16.2,
+     0.0
+    ]
+   ],
+   "mid": [
+    15.2,
+    14.3,
+    0.0
+   ],
+   "length": 3.8,
+   "diameter_mm": 65.0,
+   "roughness_mm": 0.05,
+   "minor_k": 0.6,
+   "level": "L03",
+   "zone": "RA-S1",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "Riser A, L02 to L03"
+  },
+  {
+   "id": "P-RA-04",
+   "from": "J-A-03",
+   "to": "J-A-04",
+   "kind": "riser",
+   "path": [
+    [
+     15.2,
+     16.2,
+     0.0
+    ],
+    [
+     15.2,
+     20.0,
+     0.0
+    ]
+   ],
+   "mid": [
+    15.2,
+    18.1,
+    0.0
+   ],
+   "length": 3.8,
+   "diameter_mm": 65.0,
+   "roughness_mm": 0.05,
+   "minor_k": 0.6,
+   "level": "L04",
+   "zone": "RA-S1",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "Riser A, L03 to L04"
+  },
+  {
+   "id": "P-RA-05",
+   "from": "J-A-04",
+   "to": "J-A-05",
+   "kind": "riser",
+   "path": [
+    [
+     15.2,
+     20.0,
+     0.0
+    ],
+    [
+     15.2,
+     23.8,
+     0.0
+    ]
+   ],
+   "mid": [
+    15.2,
+    21.9,
+    0.0
+   ],
+   "length": 3.8,
+   "diameter_mm": 65.0,
+   "roughness_mm": 0.05,
+   "minor_k": 0.6,
+   "level": "L05",
+   "zone": "RA-S1",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "Riser A, L04 to L05"
+  },
+  {
+   "id": "P-RA-06",
+   "from": "J-A-05",
+   "to": "J-A-06",
+   "kind": "riser",
+   "path": [
+    [
+     15.2,
+     23.8,
+     0.0
+    ],
+    [
+     15.2,
+     27.6,
+     0.0
+    ]
+   ],
+   "mid": [
+    15.2,
+    25.7,
+    0.0
+   ],
+   "length": 3.8,
+   "diameter_mm": 50.0,
+   "roughness_mm": 0.05,
+   "minor_k": 0.6,
+   "level": "L06",
+   "zone": "RA-S2",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "Riser A, L05 to L06"
+  },
+  {
+   "id": "P-RA-07",
+   "from": "J-A-06",
+   "to": "J-A-07",
+   "kind": "riser",
+   "path": [
+    [
+     15.2,
+     27.6,
+     0.0
+    ],
+    [
+     15.2,
+     31.4,
+     0.0
+    ]
+   ],
+   "mid": [
+    15.2,
+    29.5,
+    0.0
+   ],
+   "length": 3.8,
+   "diameter_mm": 50.0,
+   "roughness_mm": 0.05,
+   "minor_k": 0.6,
+   "level": "L07",
+   "zone": "RA-S2",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "Riser A, L06 to L07"
+  },
+  {
+   "id": "P-RA-08",
+   "from": "J-A-07",
+   "to": "J-A-08",
+   "kind": "riser",
+   "path": [
+    [
+     15.2,
+     31.4,
+     0.0
+    ],
+    [
+     15.2,
+     35.2,
+     0.0
+    ]
+   ],
+   "mid": [
+    15.2,
+    33.3,
+    0.0
+   ],
+   "length": 3.8,
+   "diameter_mm": 50.0,
+   "roughness_mm": 0.05,
+   "minor_k": 0.6,
+   "level": "L08",
+   "zone": "RA-S2",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "Riser A, L07 to L08"
+  },
+  {
+   "id": "P-RA-09",
+   "from": "J-A-08",
+   "to": "J-A-09",
+   "kind": "riser",
+   "path": [
+    [
+     15.2,
+     35.2,
+     0.0
+    ],
+    [
+     15.2,
+     39.0,
+     0.0
+    ]
+   ],
+   "mid": [
+    15.2,
+    37.1,
+    0.0
+   ],
+   "length": 3.8,
+   "diameter_mm": 50.0,
+   "roughness_mm": 0.05,
+   "minor_k": 0.6,
+   "level": "L09",
+   "zone": "RA-S3",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "Riser A, L08 to L09"
+  },
+  {
+   "id": "P-RA-10",
+   "from": "J-A-09",
+   "to": "J-A-10",
+   "kind": "riser",
+   "path": [
+    [
+     15.2,
+     39.0,
+     0.0
+    ],
+    [
+     15.2,
+     42.8,
+     0.0
+    ]
+   ],
+   "mid": [
+    15.2,
+    40.9,
+    0.0
+   ],
+   "length": 3.8,
+   "diameter_mm": 50.0,
+   "roughness_mm": 0.05,
+   "minor_k": 0.6,
+   "level": "L10",
+   "zone": "RA-S3",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "Riser A, L09 to L10"
+  },
+  {
+   "id": "P-RA-11",
+   "from": "J-A-10",
+   "to": "J-A-11",
+   "kind": "riser",
+   "path": [
+    [
+     15.2,
+     42.8,
+     0.0
+    ],
+    [
+     15.2,
+     46.6,
+     0.0
+    ]
+   ],
+   "mid": [
+    15.2,
+    44.7,
+    0.0
+   ],
+   "length": 3.8,
+   "diameter_mm": 50.0,
+   "roughness_mm": 0.05,
+   "minor_k": 0.6,
+   "level": "L11",
+   "zone": "RA-S3",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "Riser A, L10 to L11"
+  },
+  {
+   "id": "P-RA-RF",
+   "from": "J-A-11",
+   "to": "J-A-RF",
+   "kind": "riser",
+   "path": [
+    [
+     15.2,
+     46.6,
+     0.0
+    ],
+    [
+     15.2,
+     47.9,
+     0.0
+    ]
+   ],
+   "mid": [
+    15.2,
+    47.25,
+    0.0
+   ],
+   "length": 1.3,
+   "diameter_mm": 50.0,
+   "roughness_mm": 0.05,
+   "minor_k": 0.6,
+   "level": "ROOF",
+   "zone": "RA-S3",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "Riser A, L11 to roof"
+  },
+  {
+   "id": "P-RB-00",
+   "from": "J-B-BASE",
+   "to": "J-B-00",
+   "kind": "riser",
+   "path": [
+    [
+     -15.2,
+     -3.0,
+     0.0
+    ],
+    [
+     -15.2,
+     4.8,
+     0.0
+    ]
+   ],
+   "mid": [
+    -15.2,
+    0.9,
+    0.0
+   ],
+   "length": 7.8,
+   "diameter_mm": 65.0,
+   "roughness_mm": 0.05,
+   "minor_k": 0.6,
+   "level": "L00",
+   "zone": "RB-S0",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "Riser B, basement to L00"
+  },
+  {
+   "id": "P-RB-01",
+   "from": "J-B-00",
+   "to": "J-B-01",
+   "kind": "riser",
+   "path": [
+    [
+     -15.2,
+     4.8,
+     0.0
+    ],
+    [
+     -15.2,
+     8.6,
+     0.0
+    ]
+   ],
+   "mid": [
+    -15.2,
+    6.7,
+    0.0
+   ],
+   "length": 3.8,
+   "diameter_mm": 65.0,
+   "roughness_mm": 0.05,
+   "minor_k": 0.6,
+   "level": "L01",
+   "zone": "RB-S0",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "Riser B, L00 to L01"
+  },
+  {
+   "id": "P-RB-02",
+   "from": "J-B-01",
+   "to": "J-B-02",
+   "kind": "riser",
+   "path": [
+    [
+     -15.2,
+     8.6,
+     0.0
+    ],
+    [
+     -15.2,
+     12.4,
+     0.0
+    ]
+   ],
+   "mid": [
+    -15.2,
+    10.5,
+    0.0
+   ],
+   "length": 3.8,
+   "diameter_mm": 65.0,
+   "roughness_mm": 0.05,
+   "minor_k": 0.6,
+   "level": "L02",
+   "zone": "RB-S0",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "Riser B, L01 to L02"
+  },
+  {
+   "id": "P-RB-03",
+   "from": "J-B-02",
+   "to": "J-B-03",
+   "kind": "riser",
+   "path": [
+    [
+     -15.2,
+     12.4,
+     0.0
+    ],
+    [
+     -15.2,
+     16.2,
+     0.0
+    ]
+   ],
+   "mid": [
+    -15.2,
+    14.3,
+    0.0
+   ],
+   "length": 3.8,
+   "diameter_mm": 65.0,
+   "roughness_mm": 0.05,
+   "minor_k": 0.6,
+   "level": "L03",
+   "zone": "RB-S1",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "Riser B, L02 to L03"
+  },
+  {
+   "id": "P-RB-04",
+   "from": "J-B-03",
+   "to": "J-B-04",
+   "kind": "riser",
+   "path": [
+    [
+     -15.2,
+     16.2,
+     0.0
+    ],
+    [
+     -15.2,
+     20.0,
+     0.0
+    ]
+   ],
+   "mid": [
+    -15.2,
+    18.1,
+    0.0
+   ],
+   "length": 3.8,
+   "diameter_mm": 65.0,
+   "roughness_mm": 0.05,
+   "minor_k": 0.6,
+   "level": "L04",
+   "zone": "RB-S1",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "Riser B, L03 to L04"
+  },
+  {
+   "id": "P-RB-05",
+   "from": "J-B-04",
+   "to": "J-B-05",
+   "kind": "riser",
+   "path": [
+    [
+     -15.2,
+     20.0,
+     0.0
+    ],
+    [
+     -15.2,
+     23.8,
+     0.0
+    ]
+   ],
+   "mid": [
+    -15.2,
+    21.9,
+    0.0
+   ],
+   "length": 3.8,
+   "diameter_mm": 65.0,
+   "roughness_mm": 0.05,
+   "minor_k": 0.6,
+   "level": "L05",
+   "zone": "RB-S1",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "Riser B, L04 to L05"
+  },
+  {
+   "id": "P-RB-06",
+   "from": "J-B-05",
+   "to": "J-B-06",
+   "kind": "riser",
+   "path": [
+    [
+     -15.2,
+     23.8,
+     0.0
+    ],
+    [
+     -15.2,
+     27.6,
+     0.0
+    ]
+   ],
+   "mid": [
+    -15.2,
+    25.7,
+    0.0
+   ],
+   "length": 3.8,
+   "diameter_mm": 50.0,
+   "roughness_mm": 0.05,
+   "minor_k": 0.6,
+   "level": "L06",
+   "zone": "RB-S2",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "Riser B, L05 to L06"
+  },
+  {
+   "id": "P-RB-07",
+   "from": "J-B-06",
+   "to": "J-B-07",
+   "kind": "riser",
+   "path": [
+    [
+     -15.2,
+     27.6,
+     0.0
+    ],
+    [
+     -15.2,
+     31.4,
+     0.0
+    ]
+   ],
+   "mid": [
+    -15.2,
+    29.5,
+    0.0
+   ],
+   "length": 3.8,
+   "diameter_mm": 50.0,
+   "roughness_mm": 0.05,
+   "minor_k": 0.6,
+   "level": "L07",
+   "zone": "RB-S2",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "Riser B, L06 to L07"
+  },
+  {
+   "id": "P-RB-08",
+   "from": "J-B-07",
+   "to": "J-B-08",
+   "kind": "riser",
+   "path": [
+    [
+     -15.2,
+     31.4,
+     0.0
+    ],
+    [
+     -15.2,
+     35.2,
+     0.0
+    ]
+   ],
+   "mid": [
+    -15.2,
+    33.3,
+    0.0
+   ],
+   "length": 3.8,
+   "diameter_mm": 50.0,
+   "roughness_mm": 0.05,
+   "minor_k": 0.6,
+   "level": "L08",
+   "zone": "RB-S2",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "Riser B, L07 to L08"
+  },
+  {
+   "id": "P-RB-09",
+   "from": "J-B-08",
+   "to": "J-B-09",
+   "kind": "riser",
+   "path": [
+    [
+     -15.2,
+     35.2,
+     0.0
+    ],
+    [
+     -15.2,
+     39.0,
+     0.0
+    ]
+   ],
+   "mid": [
+    -15.2,
+    37.1,
+    0.0
+   ],
+   "length": 3.8,
+   "diameter_mm": 50.0,
+   "roughness_mm": 0.05,
+   "minor_k": 0.6,
+   "level": "L09",
+   "zone": "RB-S3",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "Riser B, L08 to L09"
+  },
+  {
+   "id": "P-RB-10",
+   "from": "J-B-09",
+   "to": "J-B-10",
+   "kind": "riser",
+   "path": [
+    [
+     -15.2,
+     39.0,
+     0.0
+    ],
+    [
+     -15.2,
+     42.8,
+     0.0
+    ]
+   ],
+   "mid": [
+    -15.2,
+    40.9,
+    0.0
+   ],
+   "length": 3.8,
+   "diameter_mm": 50.0,
+   "roughness_mm": 0.05,
+   "minor_k": 0.6,
+   "level": "L10",
+   "zone": "RB-S3",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "Riser B, L09 to L10"
+  },
+  {
+   "id": "P-RB-11",
+   "from": "J-B-10",
+   "to": "J-B-11",
+   "kind": "riser",
+   "path": [
+    [
+     -15.2,
+     42.8,
+     0.0
+    ],
+    [
+     -15.2,
+     46.6,
+     0.0
+    ]
+   ],
+   "mid": [
+    -15.2,
+    44.7,
+    0.0
+   ],
+   "length": 3.8,
+   "diameter_mm": 50.0,
+   "roughness_mm": 0.05,
+   "minor_k": 0.6,
+   "level": "L11",
+   "zone": "RB-S3",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "Riser B, L10 to L11"
+  },
+  {
+   "id": "P-RB-RF",
+   "from": "J-B-11",
+   "to": "J-B-RF",
+   "kind": "riser",
+   "path": [
+    [
+     -15.2,
+     46.6,
+     0.0
+    ],
+    [
+     -15.2,
+     47.9,
+     0.0
+    ]
+   ],
+   "mid": [
+    -15.2,
+    47.25,
+    0.0
+   ],
+   "length": 1.3,
+   "diameter_mm": 50.0,
+   "roughness_mm": 0.05,
+   "minor_k": 0.6,
+   "level": "ROOF",
+   "zone": "RB-S3",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "Riser B, L11 to roof"
+  },
+  {
+   "id": "P-XT-A",
+   "from": "J-A-RF",
+   "to": "D-RF",
+   "kind": "roof",
+   "path": [
+    [
+     15.2,
+     47.9,
+     0.0
+    ],
+    [
+     0.0,
+     47.9,
+     0.0
+    ]
+   ],
+   "mid": [
+    7.6,
+    47.9,
+    0.0
+   ],
+   "length": 15.2,
+   "diameter_mm": 40.0,
+   "roughness_mm": 0.05,
+   "minor_k": 1.5,
+   "level": "ROOF",
+   "zone": "ROOF",
+   "riser": null,
+   "leak_candidate": true,
+   "label": "Roof tie, riser A side"
+  },
+  {
+   "id": "P-XT-B",
+   "from": "J-B-RF",
+   "to": "D-RF",
+   "kind": "roof",
+   "path": [
+    [
+     -15.2,
+     47.9,
+     0.0
+    ],
+    [
+     0.0,
+     47.9,
+     0.0
+    ]
+   ],
+   "mid": [
+    -7.6,
+    47.9,
+    0.0
+   ],
+   "length": 15.2,
+   "diameter_mm": 40.0,
+   "roughness_mm": 0.05,
+   "minor_k": 1.5,
+   "level": "ROOF",
+   "zone": "ROOF",
+   "riser": null,
+   "leak_candidate": true,
+   "label": "Roof tie, riser B side"
+  },
+  {
+   "id": "P-00-CA",
+   "from": "J-A-00",
+   "to": "N-00-A",
+   "kind": "feed",
+   "path": [
+    [
+     15.2,
+     4.8,
+     0.0
+    ],
+    [
+     12.0,
+     4.8,
+     0.0
+    ]
+   ],
+   "mid": [
+    13.6,
+    4.8,
+    0.0
+   ],
+   "length": 3.2,
+   "diameter_mm": 40.0,
+   "roughness_mm": 0.05,
+   "minor_k": 3.0,
+   "level": "L00",
+   "zone": "L00-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L00 feed A"
+  },
+  {
+   "id": "P-00-D1",
+   "from": "N-00-A",
+   "to": "D-00-1",
+   "kind": "branch",
+   "path": [
+    [
+     12.0,
+     4.8,
+     0.0
+    ],
+    [
+     12.0,
+     4.8,
+     -8.6
+    ],
+    [
+     14.6,
+     4.8,
+     -8.6
+    ],
+    [
+     14.6,
+     1.0,
+     -8.6
+    ]
+   ],
+   "mid": [
+    12.0,
+    4.8,
+    -7.5
+   ],
+   "length": 15.0,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L00",
+   "zone": "L00-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L00 branch to washrooms, core side"
+  },
+  {
+   "id": "P-00-D4",
+   "from": "N-00-A",
+   "to": "D-00-4",
+   "kind": "branch",
+   "path": [
+    [
+     12.0,
+     4.8,
+     0.0
+    ],
+    [
+     12.0,
+     4.8,
+     8.6
+    ],
+    [
+     14.6,
+     4.8,
+     8.6
+    ],
+    [
+     14.6,
+     1.0,
+     8.6
+    ]
+   ],
+   "mid": [
+    12.0,
+    4.8,
+    7.5
+   ],
+   "length": 15.0,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L00",
+   "zone": "L00-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L00 branch to cafeteria kitchen"
+  },
+  {
+   "id": "P-00-CB",
+   "from": "J-B-00",
+   "to": "N-00-B",
+   "kind": "feed",
+   "path": [
+    [
+     -15.2,
+     4.8,
+     0.0
+    ],
+    [
+     -12.0,
+     4.8,
+     0.0
+    ]
+   ],
+   "mid": [
+    -13.6,
+    4.8,
+    0.0
+   ],
+   "length": 3.2,
+   "diameter_mm": 40.0,
+   "roughness_mm": 0.05,
+   "minor_k": 3.0,
+   "level": "L00",
+   "zone": "L00-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L00 feed B"
+  },
+  {
+   "id": "P-00-D2",
+   "from": "N-00-B",
+   "to": "D-00-2",
+   "kind": "branch",
+   "path": [
+    [
+     -12.0,
+     4.8,
+     0.0
+    ],
+    [
+     -12.0,
+     4.8,
+     -8.6
+    ],
+    [
+     -14.6,
+     4.8,
+     -8.6
+    ],
+    [
+     -14.6,
+     1.0,
+     -8.6
+    ]
+   ],
+   "mid": [
+    -12.0,
+    4.8,
+    -7.5
+   ],
+   "length": 15.0,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L00",
+   "zone": "L00-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L00 branch to washrooms, far end"
+  },
+  {
+   "id": "P-00-D3",
+   "from": "N-00-B",
+   "to": "D-00-3",
+   "kind": "branch",
+   "path": [
+    [
+     -12.0,
+     4.8,
+     0.0
+    ],
+    [
+     -12.0,
+     4.8,
+     8.6
+    ],
+    [
+     -14.6,
+     4.8,
+     8.6
+    ],
+    [
+     -14.6,
+     1.0,
+     8.6
+    ]
+   ],
+   "mid": [
+    -12.0,
+    4.8,
+    7.5
+   ],
+   "length": 15.0,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L00",
+   "zone": "L00-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L00 branch to coffee kiosk"
+  },
+  {
+   "id": "P-00-XC",
+   "from": "N-00-A",
+   "to": "N-00-B",
+   "kind": "cross",
+   "path": [
+    [
+     12.0,
+     4.8,
+     0.0
+    ],
+    [
+     -12.0,
+     4.8,
+     0.0
+    ]
+   ],
+   "mid": [
+    0.0,
+    4.8,
+    0.0
+   ],
+   "length": 24.0,
+   "diameter_mm": 32.0,
+   "roughness_mm": 0.05,
+   "minor_k": 2.0,
+   "level": "L00",
+   "zone": "L00-A",
+   "riser": null,
+   "leak_candidate": true,
+   "label": "L00 cross-connection"
+  },
+  {
+   "id": "P-01-CA",
+   "from": "J-A-01",
+   "to": "N-01-A",
+   "kind": "feed",
+   "path": [
+    [
+     15.2,
+     8.6,
+     0.0
+    ],
+    [
+     12.0,
+     8.6,
+     0.0
+    ]
+   ],
+   "mid": [
+    13.6,
+    8.6,
+    0.0
+   ],
+   "length": 3.2,
+   "diameter_mm": 40.0,
+   "roughness_mm": 0.05,
+   "minor_k": 3.0,
+   "level": "L01",
+   "zone": "L01-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L01 feed A"
+  },
+  {
+   "id": "P-01-D1",
+   "from": "N-01-A",
+   "to": "D-01-1",
+   "kind": "branch",
+   "path": [
+    [
+     12.0,
+     8.6,
+     0.0
+    ],
+    [
+     12.0,
+     8.6,
+     -8.6
+    ],
+    [
+     14.6,
+     8.6,
+     -8.6
+    ],
+    [
+     14.6,
+     6.4,
+     -8.6
+    ]
+   ],
+   "mid": [
+    12.0,
+    8.6,
+    -6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L01",
+   "zone": "L01-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L01 branch to washrooms, core side"
+  },
+  {
+   "id": "P-01-D4",
+   "from": "N-01-A",
+   "to": "D-01-4",
+   "kind": "branch",
+   "path": [
+    [
+     12.0,
+     8.6,
+     0.0
+    ],
+    [
+     12.0,
+     8.6,
+     8.6
+    ],
+    [
+     14.6,
+     8.6,
+     8.6
+    ],
+    [
+     14.6,
+     6.4,
+     8.6
+    ]
+   ],
+   "mid": [
+    12.0,
+    8.6,
+    6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L01",
+   "zone": "L01-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L01 branch to pantry"
+  },
+  {
+   "id": "P-01-CB",
+   "from": "J-B-01",
+   "to": "N-01-B",
+   "kind": "feed",
+   "path": [
+    [
+     -15.2,
+     8.6,
+     0.0
+    ],
+    [
+     -12.0,
+     8.6,
+     0.0
+    ]
+   ],
+   "mid": [
+    -13.6,
+    8.6,
+    0.0
+   ],
+   "length": 3.2,
+   "diameter_mm": 40.0,
+   "roughness_mm": 0.05,
+   "minor_k": 3.0,
+   "level": "L01",
+   "zone": "L01-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L01 feed B"
+  },
+  {
+   "id": "P-01-D2",
+   "from": "N-01-B",
+   "to": "D-01-2",
+   "kind": "branch",
+   "path": [
+    [
+     -12.0,
+     8.6,
+     0.0
+    ],
+    [
+     -12.0,
+     8.6,
+     -8.6
+    ],
+    [
+     -14.6,
+     8.6,
+     -8.6
+    ],
+    [
+     -14.6,
+     6.4,
+     -8.6
+    ]
+   ],
+   "mid": [
+    -12.0,
+    8.6,
+    -6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L01",
+   "zone": "L01-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L01 branch to washrooms, far end"
+  },
+  {
+   "id": "P-01-D3",
+   "from": "N-01-B",
+   "to": "D-01-3",
+   "kind": "branch",
+   "path": [
+    [
+     -12.0,
+     8.6,
+     0.0
+    ],
+    [
+     -12.0,
+     8.6,
+     8.6
+    ],
+    [
+     -14.6,
+     8.6,
+     8.6
+    ],
+    [
+     -14.6,
+     6.4,
+     8.6
+    ]
+   ],
+   "mid": [
+    -12.0,
+    8.6,
+    6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L01",
+   "zone": "L01-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L01 branch to drinking fountains"
+  },
+  {
+   "id": "P-01-XC",
+   "from": "N-01-A",
+   "to": "N-01-B",
+   "kind": "cross",
+   "path": [
+    [
+     12.0,
+     8.6,
+     0.0
+    ],
+    [
+     -12.0,
+     8.6,
+     0.0
+    ]
+   ],
+   "mid": [
+    0.0,
+    8.6,
+    0.0
+   ],
+   "length": 24.0,
+   "diameter_mm": 32.0,
+   "roughness_mm": 0.05,
+   "minor_k": 2.0,
+   "level": "L01",
+   "zone": "L01-A",
+   "riser": null,
+   "leak_candidate": true,
+   "label": "L01 cross-connection"
+  },
+  {
+   "id": "P-02-CA",
+   "from": "J-A-02",
+   "to": "N-02-A",
+   "kind": "feed",
+   "path": [
+    [
+     15.2,
+     12.4,
+     0.0
+    ],
+    [
+     12.0,
+     12.4,
+     0.0
+    ]
+   ],
+   "mid": [
+    13.6,
+    12.4,
+    0.0
+   ],
+   "length": 3.2,
+   "diameter_mm": 40.0,
+   "roughness_mm": 0.05,
+   "minor_k": 3.0,
+   "level": "L02",
+   "zone": "L02-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L02 feed A"
+  },
+  {
+   "id": "P-02-D1",
+   "from": "N-02-A",
+   "to": "D-02-1",
+   "kind": "branch",
+   "path": [
+    [
+     12.0,
+     12.4,
+     0.0
+    ],
+    [
+     12.0,
+     12.4,
+     -8.6
+    ],
+    [
+     14.6,
+     12.4,
+     -8.6
+    ],
+    [
+     14.6,
+     10.2,
+     -8.6
+    ]
+   ],
+   "mid": [
+    12.0,
+    12.4,
+    -6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L02",
+   "zone": "L02-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L02 branch to washrooms, core side"
+  },
+  {
+   "id": "P-02-D4",
+   "from": "N-02-A",
+   "to": "D-02-4",
+   "kind": "branch",
+   "path": [
+    [
+     12.0,
+     12.4,
+     0.0
+    ],
+    [
+     12.0,
+     12.4,
+     8.6
+    ],
+    [
+     14.6,
+     12.4,
+     8.6
+    ],
+    [
+     14.6,
+     10.2,
+     8.6
+    ]
+   ],
+   "mid": [
+    12.0,
+    12.4,
+    6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L02",
+   "zone": "L02-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L02 branch to pantry"
+  },
+  {
+   "id": "P-02-CB",
+   "from": "J-B-02",
+   "to": "N-02-B",
+   "kind": "feed",
+   "path": [
+    [
+     -15.2,
+     12.4,
+     0.0
+    ],
+    [
+     -12.0,
+     12.4,
+     0.0
+    ]
+   ],
+   "mid": [
+    -13.6,
+    12.4,
+    0.0
+   ],
+   "length": 3.2,
+   "diameter_mm": 40.0,
+   "roughness_mm": 0.05,
+   "minor_k": 3.0,
+   "level": "L02",
+   "zone": "L02-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L02 feed B"
+  },
+  {
+   "id": "P-02-D2",
+   "from": "N-02-B",
+   "to": "D-02-2",
+   "kind": "branch",
+   "path": [
+    [
+     -12.0,
+     12.4,
+     0.0
+    ],
+    [
+     -12.0,
+     12.4,
+     -8.6
+    ],
+    [
+     -14.6,
+     12.4,
+     -8.6
+    ],
+    [
+     -14.6,
+     10.2,
+     -8.6
+    ]
+   ],
+   "mid": [
+    -12.0,
+    12.4,
+    -6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L02",
+   "zone": "L02-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L02 branch to washrooms, far end"
+  },
+  {
+   "id": "P-02-D3",
+   "from": "N-02-B",
+   "to": "D-02-3",
+   "kind": "branch",
+   "path": [
+    [
+     -12.0,
+     12.4,
+     0.0
+    ],
+    [
+     -12.0,
+     12.4,
+     8.6
+    ],
+    [
+     -14.6,
+     12.4,
+     8.6
+    ],
+    [
+     -14.6,
+     10.2,
+     8.6
+    ]
+   ],
+   "mid": [
+    -12.0,
+    12.4,
+    6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L02",
+   "zone": "L02-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L02 branch to drinking fountains"
+  },
+  {
+   "id": "P-02-XC",
+   "from": "N-02-A",
+   "to": "N-02-B",
+   "kind": "cross",
+   "path": [
+    [
+     12.0,
+     12.4,
+     0.0
+    ],
+    [
+     -12.0,
+     12.4,
+     0.0
+    ]
+   ],
+   "mid": [
+    0.0,
+    12.4,
+    0.0
+   ],
+   "length": 24.0,
+   "diameter_mm": 32.0,
+   "roughness_mm": 0.05,
+   "minor_k": 2.0,
+   "level": "L02",
+   "zone": "L02-A",
+   "riser": null,
+   "leak_candidate": true,
+   "label": "L02 cross-connection"
+  },
+  {
+   "id": "P-03-CA",
+   "from": "J-A-03",
+   "to": "N-03-A",
+   "kind": "feed",
+   "path": [
+    [
+     15.2,
+     16.2,
+     0.0
+    ],
+    [
+     12.0,
+     16.2,
+     0.0
+    ]
+   ],
+   "mid": [
+    13.6,
+    16.2,
+    0.0
+   ],
+   "length": 3.2,
+   "diameter_mm": 40.0,
+   "roughness_mm": 0.05,
+   "minor_k": 3.0,
+   "level": "L03",
+   "zone": "L03-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L03 feed A"
+  },
+  {
+   "id": "P-03-D1",
+   "from": "N-03-A",
+   "to": "D-03-1",
+   "kind": "branch",
+   "path": [
+    [
+     12.0,
+     16.2,
+     0.0
+    ],
+    [
+     12.0,
+     16.2,
+     -8.6
+    ],
+    [
+     14.6,
+     16.2,
+     -8.6
+    ],
+    [
+     14.6,
+     14.0,
+     -8.6
+    ]
+   ],
+   "mid": [
+    12.0,
+    16.2,
+    -6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L03",
+   "zone": "L03-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L03 branch to washrooms, core side"
+  },
+  {
+   "id": "P-03-D4",
+   "from": "N-03-A",
+   "to": "D-03-4",
+   "kind": "branch",
+   "path": [
+    [
+     12.0,
+     16.2,
+     0.0
+    ],
+    [
+     12.0,
+     16.2,
+     8.6
+    ],
+    [
+     14.6,
+     16.2,
+     8.6
+    ],
+    [
+     14.6,
+     14.0,
+     8.6
+    ]
+   ],
+   "mid": [
+    12.0,
+    16.2,
+    6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L03",
+   "zone": "L03-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L03 branch to pantry"
+  },
+  {
+   "id": "P-03-CB",
+   "from": "J-B-03",
+   "to": "N-03-B",
+   "kind": "feed",
+   "path": [
+    [
+     -15.2,
+     16.2,
+     0.0
+    ],
+    [
+     -12.0,
+     16.2,
+     0.0
+    ]
+   ],
+   "mid": [
+    -13.6,
+    16.2,
+    0.0
+   ],
+   "length": 3.2,
+   "diameter_mm": 40.0,
+   "roughness_mm": 0.05,
+   "minor_k": 3.0,
+   "level": "L03",
+   "zone": "L03-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L03 feed B"
+  },
+  {
+   "id": "P-03-D2",
+   "from": "N-03-B",
+   "to": "D-03-2",
+   "kind": "branch",
+   "path": [
+    [
+     -12.0,
+     16.2,
+     0.0
+    ],
+    [
+     -12.0,
+     16.2,
+     -8.6
+    ],
+    [
+     -14.6,
+     16.2,
+     -8.6
+    ],
+    [
+     -14.6,
+     14.0,
+     -8.6
+    ]
+   ],
+   "mid": [
+    -12.0,
+    16.2,
+    -6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L03",
+   "zone": "L03-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L03 branch to washrooms, far end"
+  },
+  {
+   "id": "P-03-D3",
+   "from": "N-03-B",
+   "to": "D-03-3",
+   "kind": "branch",
+   "path": [
+    [
+     -12.0,
+     16.2,
+     0.0
+    ],
+    [
+     -12.0,
+     16.2,
+     8.6
+    ],
+    [
+     -14.6,
+     16.2,
+     8.6
+    ],
+    [
+     -14.6,
+     14.0,
+     8.6
+    ]
+   ],
+   "mid": [
+    -12.0,
+    16.2,
+    6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L03",
+   "zone": "L03-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L03 branch to drinking fountains"
+  },
+  {
+   "id": "P-03-XC",
+   "from": "N-03-A",
+   "to": "N-03-B",
+   "kind": "cross",
+   "path": [
+    [
+     12.0,
+     16.2,
+     0.0
+    ],
+    [
+     -12.0,
+     16.2,
+     0.0
+    ]
+   ],
+   "mid": [
+    0.0,
+    16.2,
+    0.0
+   ],
+   "length": 24.0,
+   "diameter_mm": 32.0,
+   "roughness_mm": 0.05,
+   "minor_k": 2.0,
+   "level": "L03",
+   "zone": "L03-A",
+   "riser": null,
+   "leak_candidate": true,
+   "label": "L03 cross-connection"
+  },
+  {
+   "id": "P-04-CA",
+   "from": "J-A-04",
+   "to": "N-04-A",
+   "kind": "feed",
+   "path": [
+    [
+     15.2,
+     20.0,
+     0.0
+    ],
+    [
+     12.0,
+     20.0,
+     0.0
+    ]
+   ],
+   "mid": [
+    13.6,
+    20.0,
+    0.0
+   ],
+   "length": 3.2,
+   "diameter_mm": 40.0,
+   "roughness_mm": 0.05,
+   "minor_k": 3.0,
+   "level": "L04",
+   "zone": "L04-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L04 feed A"
+  },
+  {
+   "id": "P-04-D1",
+   "from": "N-04-A",
+   "to": "D-04-1",
+   "kind": "branch",
+   "path": [
+    [
+     12.0,
+     20.0,
+     0.0
+    ],
+    [
+     12.0,
+     20.0,
+     -8.6
+    ],
+    [
+     14.6,
+     20.0,
+     -8.6
+    ],
+    [
+     14.6,
+     17.8,
+     -8.6
+    ]
+   ],
+   "mid": [
+    12.0,
+    20.0,
+    -6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L04",
+   "zone": "L04-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L04 branch to washrooms, core side"
+  },
+  {
+   "id": "P-04-D4",
+   "from": "N-04-A",
+   "to": "D-04-4",
+   "kind": "branch",
+   "path": [
+    [
+     12.0,
+     20.0,
+     0.0
+    ],
+    [
+     12.0,
+     20.0,
+     8.6
+    ],
+    [
+     14.6,
+     20.0,
+     8.6
+    ],
+    [
+     14.6,
+     17.8,
+     8.6
+    ]
+   ],
+   "mid": [
+    12.0,
+    20.0,
+    6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L04",
+   "zone": "L04-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L04 branch to ablution, men's prayer room"
+  },
+  {
+   "id": "P-04-CB",
+   "from": "J-B-04",
+   "to": "N-04-B",
+   "kind": "feed",
+   "path": [
+    [
+     -15.2,
+     20.0,
+     0.0
+    ],
+    [
+     -12.0,
+     20.0,
+     0.0
+    ]
+   ],
+   "mid": [
+    -13.6,
+    20.0,
+    0.0
+   ],
+   "length": 3.2,
+   "diameter_mm": 40.0,
+   "roughness_mm": 0.05,
+   "minor_k": 3.0,
+   "level": "L04",
+   "zone": "L04-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L04 feed B"
+  },
+  {
+   "id": "P-04-D2",
+   "from": "N-04-B",
+   "to": "D-04-2",
+   "kind": "branch",
+   "path": [
+    [
+     -12.0,
+     20.0,
+     0.0
+    ],
+    [
+     -12.0,
+     20.0,
+     -8.6
+    ],
+    [
+     -14.6,
+     20.0,
+     -8.6
+    ],
+    [
+     -14.6,
+     17.8,
+     -8.6
+    ]
+   ],
+   "mid": [
+    -12.0,
+    20.0,
+    -6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L04",
+   "zone": "L04-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L04 branch to washrooms, far end"
+  },
+  {
+   "id": "P-04-D3",
+   "from": "N-04-B",
+   "to": "D-04-3",
+   "kind": "branch",
+   "path": [
+    [
+     -12.0,
+     20.0,
+     0.0
+    ],
+    [
+     -12.0,
+     20.0,
+     8.6
+    ],
+    [
+     -14.6,
+     20.0,
+     8.6
+    ],
+    [
+     -14.6,
+     17.8,
+     8.6
+    ]
+   ],
+   "mid": [
+    -12.0,
+    20.0,
+    6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L04",
+   "zone": "L04-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L04 branch to ablution, women's prayer room"
+  },
+  {
+   "id": "P-04-XC",
+   "from": "N-04-A",
+   "to": "N-04-B",
+   "kind": "cross",
+   "path": [
+    [
+     12.0,
+     20.0,
+     0.0
+    ],
+    [
+     -12.0,
+     20.0,
+     0.0
+    ]
+   ],
+   "mid": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "length": 24.0,
+   "diameter_mm": 32.0,
+   "roughness_mm": 0.05,
+   "minor_k": 2.0,
+   "level": "L04",
+   "zone": "L04-A",
+   "riser": null,
+   "leak_candidate": true,
+   "label": "L04 cross-connection"
+  },
+  {
+   "id": "P-05-CA",
+   "from": "J-A-05",
+   "to": "N-05-A",
+   "kind": "feed",
+   "path": [
+    [
+     15.2,
+     23.8,
+     0.0
+    ],
+    [
+     12.0,
+     23.8,
+     0.0
+    ]
+   ],
+   "mid": [
+    13.6,
+    23.8,
+    0.0
+   ],
+   "length": 3.2,
+   "diameter_mm": 40.0,
+   "roughness_mm": 0.05,
+   "minor_k": 3.0,
+   "level": "L05",
+   "zone": "L05-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L05 feed A"
+  },
+  {
+   "id": "P-05-D1",
+   "from": "N-05-A",
+   "to": "D-05-1",
+   "kind": "branch",
+   "path": [
+    [
+     12.0,
+     23.8,
+     0.0
+    ],
+    [
+     12.0,
+     23.8,
+     -8.6
+    ],
+    [
+     14.6,
+     23.8,
+     -8.6
+    ],
+    [
+     14.6,
+     21.6,
+     -8.6
+    ]
+   ],
+   "mid": [
+    12.0,
+    23.8,
+    -6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L05",
+   "zone": "L05-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L05 branch to washrooms, core side"
+  },
+  {
+   "id": "P-05-D4",
+   "from": "N-05-A",
+   "to": "D-05-4",
+   "kind": "branch",
+   "path": [
+    [
+     12.0,
+     23.8,
+     0.0
+    ],
+    [
+     12.0,
+     23.8,
+     8.6
+    ],
+    [
+     14.6,
+     23.8,
+     8.6
+    ],
+    [
+     14.6,
+     21.6,
+     8.6
+    ]
+   ],
+   "mid": [
+    12.0,
+    23.8,
+    6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L05",
+   "zone": "L05-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L05 branch to pantry"
+  },
+  {
+   "id": "P-05-CB",
+   "from": "J-B-05",
+   "to": "N-05-B",
+   "kind": "feed",
+   "path": [
+    [
+     -15.2,
+     23.8,
+     0.0
+    ],
+    [
+     -12.0,
+     23.8,
+     0.0
+    ]
+   ],
+   "mid": [
+    -13.6,
+    23.8,
+    0.0
+   ],
+   "length": 3.2,
+   "diameter_mm": 40.0,
+   "roughness_mm": 0.05,
+   "minor_k": 3.0,
+   "level": "L05",
+   "zone": "L05-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L05 feed B"
+  },
+  {
+   "id": "P-05-D2",
+   "from": "N-05-B",
+   "to": "D-05-2",
+   "kind": "branch",
+   "path": [
+    [
+     -12.0,
+     23.8,
+     0.0
+    ],
+    [
+     -12.0,
+     23.8,
+     -8.6
+    ],
+    [
+     -14.6,
+     23.8,
+     -8.6
+    ],
+    [
+     -14.6,
+     21.6,
+     -8.6
+    ]
+   ],
+   "mid": [
+    -12.0,
+    23.8,
+    -6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L05",
+   "zone": "L05-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L05 branch to washrooms, far end"
+  },
+  {
+   "id": "P-05-D3",
+   "from": "N-05-B",
+   "to": "D-05-3",
+   "kind": "branch",
+   "path": [
+    [
+     -12.0,
+     23.8,
+     0.0
+    ],
+    [
+     -12.0,
+     23.8,
+     8.6
+    ],
+    [
+     -14.6,
+     23.8,
+     8.6
+    ],
+    [
+     -14.6,
+     21.6,
+     8.6
+    ]
+   ],
+   "mid": [
+    -12.0,
+    23.8,
+    6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L05",
+   "zone": "L05-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L05 branch to drinking fountains"
+  },
+  {
+   "id": "P-05-XC",
+   "from": "N-05-A",
+   "to": "N-05-B",
+   "kind": "cross",
+   "path": [
+    [
+     12.0,
+     23.8,
+     0.0
+    ],
+    [
+     -12.0,
+     23.8,
+     0.0
+    ]
+   ],
+   "mid": [
+    0.0,
+    23.8,
+    0.0
+   ],
+   "length": 24.0,
+   "diameter_mm": 32.0,
+   "roughness_mm": 0.05,
+   "minor_k": 2.0,
+   "level": "L05",
+   "zone": "L05-A",
+   "riser": null,
+   "leak_candidate": true,
+   "label": "L05 cross-connection"
+  },
+  {
+   "id": "P-06-CA",
+   "from": "J-A-06",
+   "to": "N-06-A",
+   "kind": "feed",
+   "path": [
+    [
+     15.2,
+     27.6,
+     0.0
+    ],
+    [
+     12.0,
+     27.6,
+     0.0
+    ]
+   ],
+   "mid": [
+    13.6,
+    27.6,
+    0.0
+   ],
+   "length": 3.2,
+   "diameter_mm": 40.0,
+   "roughness_mm": 0.05,
+   "minor_k": 3.0,
+   "level": "L06",
+   "zone": "L06-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L06 feed A"
+  },
+  {
+   "id": "P-06-D1",
+   "from": "N-06-A",
+   "to": "D-06-1",
+   "kind": "branch",
+   "path": [
+    [
+     12.0,
+     27.6,
+     0.0
+    ],
+    [
+     12.0,
+     27.6,
+     -8.6
+    ],
+    [
+     14.6,
+     27.6,
+     -8.6
+    ],
+    [
+     14.6,
+     25.4,
+     -8.6
+    ]
+   ],
+   "mid": [
+    12.0,
+    27.6,
+    -6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L06",
+   "zone": "L06-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L06 branch to washrooms, core side"
+  },
+  {
+   "id": "P-06-D4",
+   "from": "N-06-A",
+   "to": "D-06-4",
+   "kind": "branch",
+   "path": [
+    [
+     12.0,
+     27.6,
+     0.0
+    ],
+    [
+     12.0,
+     27.6,
+     8.6
+    ],
+    [
+     14.6,
+     27.6,
+     8.6
+    ],
+    [
+     14.6,
+     25.4,
+     8.6
+    ]
+   ],
+   "mid": [
+    12.0,
+    27.6,
+    6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L06",
+   "zone": "L06-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L06 branch to pantry"
+  },
+  {
+   "id": "P-06-CB",
+   "from": "J-B-06",
+   "to": "N-06-B",
+   "kind": "feed",
+   "path": [
+    [
+     -15.2,
+     27.6,
+     0.0
+    ],
+    [
+     -12.0,
+     27.6,
+     0.0
+    ]
+   ],
+   "mid": [
+    -13.6,
+    27.6,
+    0.0
+   ],
+   "length": 3.2,
+   "diameter_mm": 40.0,
+   "roughness_mm": 0.05,
+   "minor_k": 3.0,
+   "level": "L06",
+   "zone": "L06-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L06 feed B"
+  },
+  {
+   "id": "P-06-D2",
+   "from": "N-06-B",
+   "to": "D-06-2",
+   "kind": "branch",
+   "path": [
+    [
+     -12.0,
+     27.6,
+     0.0
+    ],
+    [
+     -12.0,
+     27.6,
+     -8.6
+    ],
+    [
+     -14.6,
+     27.6,
+     -8.6
+    ],
+    [
+     -14.6,
+     25.4,
+     -8.6
+    ]
+   ],
+   "mid": [
+    -12.0,
+    27.6,
+    -6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L06",
+   "zone": "L06-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L06 branch to washrooms, far end"
+  },
+  {
+   "id": "P-06-D3",
+   "from": "N-06-B",
+   "to": "D-06-3",
+   "kind": "branch",
+   "path": [
+    [
+     -12.0,
+     27.6,
+     0.0
+    ],
+    [
+     -12.0,
+     27.6,
+     8.6
+    ],
+    [
+     -14.6,
+     27.6,
+     8.6
+    ],
+    [
+     -14.6,
+     25.4,
+     8.6
+    ]
+   ],
+   "mid": [
+    -12.0,
+    27.6,
+    6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L06",
+   "zone": "L06-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L06 branch to drinking fountains"
+  },
+  {
+   "id": "P-06-XC",
+   "from": "N-06-A",
+   "to": "N-06-B",
+   "kind": "cross",
+   "path": [
+    [
+     12.0,
+     27.6,
+     0.0
+    ],
+    [
+     -12.0,
+     27.6,
+     0.0
+    ]
+   ],
+   "mid": [
+    0.0,
+    27.6,
+    0.0
+   ],
+   "length": 24.0,
+   "diameter_mm": 32.0,
+   "roughness_mm": 0.05,
+   "minor_k": 2.0,
+   "level": "L06",
+   "zone": "L06-A",
+   "riser": null,
+   "leak_candidate": true,
+   "label": "L06 cross-connection"
+  },
+  {
+   "id": "P-07-CA",
+   "from": "J-A-07",
+   "to": "N-07-A",
+   "kind": "feed",
+   "path": [
+    [
+     15.2,
+     31.4,
+     0.0
+    ],
+    [
+     12.0,
+     31.4,
+     0.0
+    ]
+   ],
+   "mid": [
+    13.6,
+    31.4,
+    0.0
+   ],
+   "length": 3.2,
+   "diameter_mm": 40.0,
+   "roughness_mm": 0.05,
+   "minor_k": 3.0,
+   "level": "L07",
+   "zone": "L07-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L07 feed A"
+  },
+  {
+   "id": "P-07-D1",
+   "from": "N-07-A",
+   "to": "D-07-1",
+   "kind": "branch",
+   "path": [
+    [
+     12.0,
+     31.4,
+     0.0
+    ],
+    [
+     12.0,
+     31.4,
+     -8.6
+    ],
+    [
+     14.6,
+     31.4,
+     -8.6
+    ],
+    [
+     14.6,
+     29.2,
+     -8.6
+    ]
+   ],
+   "mid": [
+    12.0,
+    31.4,
+    -6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L07",
+   "zone": "L07-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L07 branch to washrooms, core side"
+  },
+  {
+   "id": "P-07-D4",
+   "from": "N-07-A",
+   "to": "D-07-4",
+   "kind": "branch",
+   "path": [
+    [
+     12.0,
+     31.4,
+     0.0
+    ],
+    [
+     12.0,
+     31.4,
+     8.6
+    ],
+    [
+     14.6,
+     31.4,
+     8.6
+    ],
+    [
+     14.6,
+     29.2,
+     8.6
+    ]
+   ],
+   "mid": [
+    12.0,
+    31.4,
+    6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L07",
+   "zone": "L07-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L07 branch to workshop wash-down"
+  },
+  {
+   "id": "P-07-CB",
+   "from": "J-B-07",
+   "to": "N-07-B",
+   "kind": "feed",
+   "path": [
+    [
+     -15.2,
+     31.4,
+     0.0
+    ],
+    [
+     -12.0,
+     31.4,
+     0.0
+    ]
+   ],
+   "mid": [
+    -13.6,
+    31.4,
+    0.0
+   ],
+   "length": 3.2,
+   "diameter_mm": 40.0,
+   "roughness_mm": 0.05,
+   "minor_k": 3.0,
+   "level": "L07",
+   "zone": "L07-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L07 feed B"
+  },
+  {
+   "id": "P-07-D2",
+   "from": "N-07-B",
+   "to": "D-07-2",
+   "kind": "branch",
+   "path": [
+    [
+     -12.0,
+     31.4,
+     0.0
+    ],
+    [
+     -12.0,
+     31.4,
+     -8.6
+    ],
+    [
+     -14.6,
+     31.4,
+     -8.6
+    ],
+    [
+     -14.6,
+     29.2,
+     -8.6
+    ]
+   ],
+   "mid": [
+    -12.0,
+    31.4,
+    -6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L07",
+   "zone": "L07-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L07 branch to washrooms, far end"
+  },
+  {
+   "id": "P-07-D3",
+   "from": "N-07-B",
+   "to": "D-07-3",
+   "kind": "branch",
+   "path": [
+    [
+     -12.0,
+     31.4,
+     0.0
+    ],
+    [
+     -12.0,
+     31.4,
+     8.6
+    ],
+    [
+     -14.6,
+     31.4,
+     8.6
+    ],
+    [
+     -14.6,
+     29.2,
+     8.6
+    ]
+   ],
+   "mid": [
+    -12.0,
+    31.4,
+    6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L07",
+   "zone": "L07-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L07 branch to engineering lab sinks"
+  },
+  {
+   "id": "P-07-XC",
+   "from": "N-07-A",
+   "to": "N-07-B",
+   "kind": "cross",
+   "path": [
+    [
+     12.0,
+     31.4,
+     0.0
+    ],
+    [
+     -12.0,
+     31.4,
+     0.0
+    ]
+   ],
+   "mid": [
+    0.0,
+    31.4,
+    0.0
+   ],
+   "length": 24.0,
+   "diameter_mm": 32.0,
+   "roughness_mm": 0.05,
+   "minor_k": 2.0,
+   "level": "L07",
+   "zone": "L07-A",
+   "riser": null,
+   "leak_candidate": true,
+   "label": "L07 cross-connection"
+  },
+  {
+   "id": "P-08-CA",
+   "from": "J-A-08",
+   "to": "N-08-A",
+   "kind": "feed",
+   "path": [
+    [
+     15.2,
+     35.2,
+     0.0
+    ],
+    [
+     12.0,
+     35.2,
+     0.0
+    ]
+   ],
+   "mid": [
+    13.6,
+    35.2,
+    0.0
+   ],
+   "length": 3.2,
+   "diameter_mm": 40.0,
+   "roughness_mm": 0.05,
+   "minor_k": 3.0,
+   "level": "L08",
+   "zone": "L08-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L08 feed A"
+  },
+  {
+   "id": "P-08-D1",
+   "from": "N-08-A",
+   "to": "D-08-1",
+   "kind": "branch",
+   "path": [
+    [
+     12.0,
+     35.2,
+     0.0
+    ],
+    [
+     12.0,
+     35.2,
+     -8.6
+    ],
+    [
+     14.6,
+     35.2,
+     -8.6
+    ],
+    [
+     14.6,
+     33.0,
+     -8.6
+    ]
+   ],
+   "mid": [
+    12.0,
+    35.2,
+    -6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L08",
+   "zone": "L08-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L08 branch to washrooms, core side"
+  },
+  {
+   "id": "P-08-D4",
+   "from": "N-08-A",
+   "to": "D-08-4",
+   "kind": "branch",
+   "path": [
+    [
+     12.0,
+     35.2,
+     0.0
+    ],
+    [
+     12.0,
+     35.2,
+     8.6
+    ],
+    [
+     14.6,
+     35.2,
+     8.6
+    ],
+    [
+     14.6,
+     33.0,
+     8.6
+    ]
+   ],
+   "mid": [
+    12.0,
+    35.2,
+    6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L08",
+   "zone": "L08-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L08 branch to health lab sinks"
+  },
+  {
+   "id": "P-08-CB",
+   "from": "J-B-08",
+   "to": "N-08-B",
+   "kind": "feed",
+   "path": [
+    [
+     -15.2,
+     35.2,
+     0.0
+    ],
+    [
+     -12.0,
+     35.2,
+     0.0
+    ]
+   ],
+   "mid": [
+    -13.6,
+    35.2,
+    0.0
+   ],
+   "length": 3.2,
+   "diameter_mm": 40.0,
+   "roughness_mm": 0.05,
+   "minor_k": 3.0,
+   "level": "L08",
+   "zone": "L08-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L08 feed B"
+  },
+  {
+   "id": "P-08-D2",
+   "from": "N-08-B",
+   "to": "D-08-2",
+   "kind": "branch",
+   "path": [
+    [
+     -12.0,
+     35.2,
+     0.0
+    ],
+    [
+     -12.0,
+     35.2,
+     -8.6
+    ],
+    [
+     -14.6,
+     35.2,
+     -8.6
+    ],
+    [
+     -14.6,
+     33.0,
+     -8.6
+    ]
+   ],
+   "mid": [
+    -12.0,
+    35.2,
+    -6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L08",
+   "zone": "L08-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L08 branch to washrooms, far end"
+  },
+  {
+   "id": "P-08-D3",
+   "from": "N-08-B",
+   "to": "D-08-3",
+   "kind": "branch",
+   "path": [
+    [
+     -12.0,
+     35.2,
+     0.0
+    ],
+    [
+     -12.0,
+     35.2,
+     8.6
+    ],
+    [
+     -14.6,
+     35.2,
+     8.6
+    ],
+    [
+     -14.6,
+     33.0,
+     8.6
+    ]
+   ],
+   "mid": [
+    -12.0,
+    35.2,
+    6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L08",
+   "zone": "L08-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L08 branch to safety showers and eyewash"
+  },
+  {
+   "id": "P-08-XC",
+   "from": "N-08-A",
+   "to": "N-08-B",
+   "kind": "cross",
+   "path": [
+    [
+     12.0,
+     35.2,
+     0.0
+    ],
+    [
+     -12.0,
+     35.2,
+     0.0
+    ]
+   ],
+   "mid": [
+    0.0,
+    35.2,
+    0.0
+   ],
+   "length": 24.0,
+   "diameter_mm": 32.0,
+   "roughness_mm": 0.05,
+   "minor_k": 2.0,
+   "level": "L08",
+   "zone": "L08-A",
+   "riser": null,
+   "leak_candidate": true,
+   "label": "L08 cross-connection"
+  },
+  {
+   "id": "P-09-CA",
+   "from": "J-A-09",
+   "to": "N-09-A",
+   "kind": "feed",
+   "path": [
+    [
+     15.2,
+     39.0,
+     0.0
+    ],
+    [
+     12.0,
+     39.0,
+     0.0
+    ]
+   ],
+   "mid": [
+    13.6,
+    39.0,
+    0.0
+   ],
+   "length": 3.2,
+   "diameter_mm": 40.0,
+   "roughness_mm": 0.05,
+   "minor_k": 3.0,
+   "level": "L09",
+   "zone": "L09-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L09 feed A"
+  },
+  {
+   "id": "P-09-D1",
+   "from": "N-09-A",
+   "to": "D-09-1",
+   "kind": "branch",
+   "path": [
+    [
+     12.0,
+     39.0,
+     0.0
+    ],
+    [
+     12.0,
+     39.0,
+     -8.6
+    ],
+    [
+     14.6,
+     39.0,
+     -8.6
+    ],
+    [
+     14.6,
+     36.8,
+     -8.6
+    ]
+   ],
+   "mid": [
+    12.0,
+    39.0,
+    -6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L09",
+   "zone": "L09-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L09 branch to washrooms, core side"
+  },
+  {
+   "id": "P-09-D4",
+   "from": "N-09-A",
+   "to": "D-09-4",
+   "kind": "branch",
+   "path": [
+    [
+     12.0,
+     39.0,
+     0.0
+    ],
+    [
+     12.0,
+     39.0,
+     8.6
+    ],
+    [
+     14.6,
+     39.0,
+     8.6
+    ],
+    [
+     14.6,
+     36.8,
+     8.6
+    ]
+   ],
+   "mid": [
+    12.0,
+    39.0,
+    6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L09",
+   "zone": "L09-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L09 branch to health lab sinks"
+  },
+  {
+   "id": "P-09-CB",
+   "from": "J-B-09",
+   "to": "N-09-B",
+   "kind": "feed",
+   "path": [
+    [
+     -15.2,
+     39.0,
+     0.0
+    ],
+    [
+     -12.0,
+     39.0,
+     0.0
+    ]
+   ],
+   "mid": [
+    -13.6,
+    39.0,
+    0.0
+   ],
+   "length": 3.2,
+   "diameter_mm": 40.0,
+   "roughness_mm": 0.05,
+   "minor_k": 3.0,
+   "level": "L09",
+   "zone": "L09-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L09 feed B"
+  },
+  {
+   "id": "P-09-D2",
+   "from": "N-09-B",
+   "to": "D-09-2",
+   "kind": "branch",
+   "path": [
+    [
+     -12.0,
+     39.0,
+     0.0
+    ],
+    [
+     -12.0,
+     39.0,
+     -8.6
+    ],
+    [
+     -14.6,
+     39.0,
+     -8.6
+    ],
+    [
+     -14.6,
+     36.8,
+     -8.6
+    ]
+   ],
+   "mid": [
+    -12.0,
+    39.0,
+    -6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L09",
+   "zone": "L09-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L09 branch to washrooms, far end"
+  },
+  {
+   "id": "P-09-D3",
+   "from": "N-09-B",
+   "to": "D-09-3",
+   "kind": "branch",
+   "path": [
+    [
+     -12.0,
+     39.0,
+     0.0
+    ],
+    [
+     -12.0,
+     39.0,
+     8.6
+    ],
+    [
+     -14.6,
+     39.0,
+     8.6
+    ],
+    [
+     -14.6,
+     36.8,
+     8.6
+    ]
+   ],
+   "mid": [
+    -12.0,
+    39.0,
+    6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L09",
+   "zone": "L09-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L09 branch to safety showers and eyewash"
+  },
+  {
+   "id": "P-09-XC",
+   "from": "N-09-A",
+   "to": "N-09-B",
+   "kind": "cross",
+   "path": [
+    [
+     12.0,
+     39.0,
+     0.0
+    ],
+    [
+     -12.0,
+     39.0,
+     0.0
+    ]
+   ],
+   "mid": [
+    0.0,
+    39.0,
+    0.0
+   ],
+   "length": 24.0,
+   "diameter_mm": 32.0,
+   "roughness_mm": 0.05,
+   "minor_k": 2.0,
+   "level": "L09",
+   "zone": "L09-A",
+   "riser": null,
+   "leak_candidate": true,
+   "label": "L09 cross-connection"
+  },
+  {
+   "id": "P-10-CA",
+   "from": "J-A-10",
+   "to": "N-10-A",
+   "kind": "feed",
+   "path": [
+    [
+     15.2,
+     42.8,
+     0.0
+    ],
+    [
+     12.0,
+     42.8,
+     0.0
+    ]
+   ],
+   "mid": [
+    13.6,
+    42.8,
+    0.0
+   ],
+   "length": 3.2,
+   "diameter_mm": 40.0,
+   "roughness_mm": 0.05,
+   "minor_k": 3.0,
+   "level": "L10",
+   "zone": "L10-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L10 feed A"
+  },
+  {
+   "id": "P-10-D1",
+   "from": "N-10-A",
+   "to": "D-10-1",
+   "kind": "branch",
+   "path": [
+    [
+     12.0,
+     42.8,
+     0.0
+    ],
+    [
+     12.0,
+     42.8,
+     -8.6
+    ],
+    [
+     14.6,
+     42.8,
+     -8.6
+    ],
+    [
+     14.6,
+     40.6,
+     -8.6
+    ]
+   ],
+   "mid": [
+    12.0,
+    42.8,
+    -6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L10",
+   "zone": "L10-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L10 branch to washrooms, core side"
+  },
+  {
+   "id": "P-10-D4",
+   "from": "N-10-A",
+   "to": "D-10-4",
+   "kind": "branch",
+   "path": [
+    [
+     12.0,
+     42.8,
+     0.0
+    ],
+    [
+     12.0,
+     42.8,
+     8.6
+    ],
+    [
+     14.6,
+     42.8,
+     8.6
+    ],
+    [
+     14.6,
+     40.6,
+     8.6
+    ]
+   ],
+   "mid": [
+    12.0,
+    42.8,
+    6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L10",
+   "zone": "L10-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L10 branch to pantry"
+  },
+  {
+   "id": "P-10-CB",
+   "from": "J-B-10",
+   "to": "N-10-B",
+   "kind": "feed",
+   "path": [
+    [
+     -15.2,
+     42.8,
+     0.0
+    ],
+    [
+     -12.0,
+     42.8,
+     0.0
+    ]
+   ],
+   "mid": [
+    -13.6,
+    42.8,
+    0.0
+   ],
+   "length": 3.2,
+   "diameter_mm": 40.0,
+   "roughness_mm": 0.05,
+   "minor_k": 3.0,
+   "level": "L10",
+   "zone": "L10-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L10 feed B"
+  },
+  {
+   "id": "P-10-D2",
+   "from": "N-10-B",
+   "to": "D-10-2",
+   "kind": "branch",
+   "path": [
+    [
+     -12.0,
+     42.8,
+     0.0
+    ],
+    [
+     -12.0,
+     42.8,
+     -8.6
+    ],
+    [
+     -14.6,
+     42.8,
+     -8.6
+    ],
+    [
+     -14.6,
+     40.6,
+     -8.6
+    ]
+   ],
+   "mid": [
+    -12.0,
+    42.8,
+    -6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L10",
+   "zone": "L10-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L10 branch to washrooms, far end"
+  },
+  {
+   "id": "P-10-D3",
+   "from": "N-10-B",
+   "to": "D-10-3",
+   "kind": "branch",
+   "path": [
+    [
+     -12.0,
+     42.8,
+     0.0
+    ],
+    [
+     -12.0,
+     42.8,
+     8.6
+    ],
+    [
+     -14.6,
+     42.8,
+     8.6
+    ],
+    [
+     -14.6,
+     40.6,
+     8.6
+    ]
+   ],
+   "mid": [
+    -12.0,
+    42.8,
+    6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L10",
+   "zone": "L10-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L10 branch to drinking fountains"
+  },
+  {
+   "id": "P-10-XC",
+   "from": "N-10-A",
+   "to": "N-10-B",
+   "kind": "cross",
+   "path": [
+    [
+     12.0,
+     42.8,
+     0.0
+    ],
+    [
+     -12.0,
+     42.8,
+     0.0
+    ]
+   ],
+   "mid": [
+    0.0,
+    42.8,
+    0.0
+   ],
+   "length": 24.0,
+   "diameter_mm": 32.0,
+   "roughness_mm": 0.05,
+   "minor_k": 2.0,
+   "level": "L10",
+   "zone": "L10-A",
+   "riser": null,
+   "leak_candidate": true,
+   "label": "L10 cross-connection"
+  },
+  {
+   "id": "P-11-CA",
+   "from": "J-A-11",
+   "to": "N-11-A",
+   "kind": "feed",
+   "path": [
+    [
+     15.2,
+     46.6,
+     0.0
+    ],
+    [
+     12.0,
+     46.6,
+     0.0
+    ]
+   ],
+   "mid": [
+    13.6,
+    46.6,
+    0.0
+   ],
+   "length": 3.2,
+   "diameter_mm": 40.0,
+   "roughness_mm": 0.05,
+   "minor_k": 3.0,
+   "level": "L11",
+   "zone": "L11-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L11 feed A"
+  },
+  {
+   "id": "P-11-D1",
+   "from": "N-11-A",
+   "to": "D-11-1",
+   "kind": "branch",
+   "path": [
+    [
+     12.0,
+     46.6,
+     0.0
+    ],
+    [
+     12.0,
+     46.6,
+     -8.6
+    ],
+    [
+     14.6,
+     46.6,
+     -8.6
+    ],
+    [
+     14.6,
+     44.4,
+     -8.6
+    ]
+   ],
+   "mid": [
+    12.0,
+    46.6,
+    -6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L11",
+   "zone": "L11-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L11 branch to washrooms, core side"
+  },
+  {
+   "id": "P-11-D4",
+   "from": "N-11-A",
+   "to": "D-11-4",
+   "kind": "branch",
+   "path": [
+    [
+     12.0,
+     46.6,
+     0.0
+    ],
+    [
+     12.0,
+     46.6,
+     8.6
+    ],
+    [
+     14.6,
+     46.6,
+     8.6
+    ],
+    [
+     14.6,
+     44.4,
+     8.6
+    ]
+   ],
+   "mid": [
+    12.0,
+    46.6,
+    6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L11",
+   "zone": "L11-A",
+   "riser": "A",
+   "leak_candidate": true,
+   "label": "L11 branch to pantry"
+  },
+  {
+   "id": "P-11-CB",
+   "from": "J-B-11",
+   "to": "N-11-B",
+   "kind": "feed",
+   "path": [
+    [
+     -15.2,
+     46.6,
+     0.0
+    ],
+    [
+     -12.0,
+     46.6,
+     0.0
+    ]
+   ],
+   "mid": [
+    -13.6,
+    46.6,
+    0.0
+   ],
+   "length": 3.2,
+   "diameter_mm": 40.0,
+   "roughness_mm": 0.05,
+   "minor_k": 3.0,
+   "level": "L11",
+   "zone": "L11-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L11 feed B"
+  },
+  {
+   "id": "P-11-D2",
+   "from": "N-11-B",
+   "to": "D-11-2",
+   "kind": "branch",
+   "path": [
+    [
+     -12.0,
+     46.6,
+     0.0
+    ],
+    [
+     -12.0,
+     46.6,
+     -8.6
+    ],
+    [
+     -14.6,
+     46.6,
+     -8.6
+    ],
+    [
+     -14.6,
+     44.4,
+     -8.6
+    ]
+   ],
+   "mid": [
+    -12.0,
+    46.6,
+    -6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L11",
+   "zone": "L11-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L11 branch to washrooms, far end"
+  },
+  {
+   "id": "P-11-D3",
+   "from": "N-11-B",
+   "to": "D-11-3",
+   "kind": "branch",
+   "path": [
+    [
+     -12.0,
+     46.6,
+     0.0
+    ],
+    [
+     -12.0,
+     46.6,
+     8.6
+    ],
+    [
+     -14.6,
+     46.6,
+     8.6
+    ],
+    [
+     -14.6,
+     44.4,
+     8.6
+    ]
+   ],
+   "mid": [
+    -12.0,
+    46.6,
+    6.7
+   ],
+   "length": 13.4,
+   "diameter_mm": 25.0,
+   "roughness_mm": 0.05,
+   "minor_k": 4.0,
+   "level": "L11",
+   "zone": "L11-B",
+   "riser": "B",
+   "leak_candidate": true,
+   "label": "L11 branch to drinking fountains"
+  },
+  {
+   "id": "P-11-XC",
+   "from": "N-11-A",
+   "to": "N-11-B",
+   "kind": "cross",
+   "path": [
+    [
+     12.0,
+     46.6,
+     0.0
+    ],
+    [
+     -12.0,
+     46.6,
+     0.0
+    ]
+   ],
+   "mid": [
+    0.0,
+    46.6,
+    0.0
+   ],
+   "length": 24.0,
+   "diameter_mm": 32.0,
+   "roughness_mm": 0.05,
+   "minor_k": 2.0,
+   "level": "L11",
+   "zone": "L11-A",
+   "riser": null,
+   "leak_candidate": true,
+   "label": "L11 cross-connection"
+  }
+ ],
+ "pumps": [
+  {
+   "id": "PU-1",
+   "from": "J-PIN",
+   "to": "J-POUT",
+   "pos": [
+    9.8,
+    -3.0,
+    -5.5
+   ],
+   "zone": "PLANT",
+   "label": "Booster pump (variable speed)",
+   "curve": [
+    [
+     0.0,
+     88.0
+    ],
+    [
+     3.0,
+     76.0
+    ],
+    [
+     6.0,
+     52.0
+    ]
+   ],
+   "speed": {
+    "default": 0.92,
+    "min": 0.78,
+    "max": 1.0
+   },
+   "efficiency": {
+    "bep_flow_lps": 3.2,
+    "bep_efficiency": 0.66,
+    "min_efficiency": 0.08,
+    "model": "eta(Q, w) = eta_bep * (1 - ((Q / w - Q_bep) / Q_bep)^2), clipped to [min, eta_bep]"
+   },
+   "motor_drive_efficiency": 0.9
+  }
+ ],
+ "valves": [
+  {
+   "id": "V-RA-0",
+   "type": "isolation",
+   "pipe": "P-HA",
+   "at": "end",
+   "normal": "open",
+   "pos": [
+    15.2,
+    -3.0,
+    -0.7
+   ],
+   "level": null,
+   "zone": "PLANT",
+   "label": "Riser A base valve"
+  },
+  {
+   "id": "V-RB-0",
+   "type": "isolation",
+   "pipe": "P-HB",
+   "at": "end",
+   "normal": "open",
+   "pos": [
+    -15.2,
+    -3.0,
+    -0.7
+   ],
+   "level": null,
+   "zone": "PLANT",
+   "label": "Riser B base valve"
+  },
+  {
+   "id": "V-RA-1",
+   "type": "isolation",
+   "pipe": "P-RA-03",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    15.2,
+    13.1,
+    0.0
+   ],
+   "level": "L03",
+   "zone": "RA-S1",
+   "label": "Riser A sectional valve 1"
+  },
+  {
+   "id": "V-RA-2",
+   "type": "isolation",
+   "pipe": "P-RA-06",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    15.2,
+    24.5,
+    0.0
+   ],
+   "level": "L06",
+   "zone": "RA-S2",
+   "label": "Riser A sectional valve 2"
+  },
+  {
+   "id": "V-RA-3",
+   "type": "isolation",
+   "pipe": "P-RA-09",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    15.2,
+    35.9,
+    0.0
+   ],
+   "level": "L09",
+   "zone": "RA-S3",
+   "label": "Riser A sectional valve 3"
+  },
+  {
+   "id": "V-RB-1",
+   "type": "isolation",
+   "pipe": "P-RB-03",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -15.2,
+    13.1,
+    0.0
+   ],
+   "level": "L03",
+   "zone": "RB-S1",
+   "label": "Riser B sectional valve 1"
+  },
+  {
+   "id": "V-RB-2",
+   "type": "isolation",
+   "pipe": "P-RB-06",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -15.2,
+    24.5,
+    0.0
+   ],
+   "level": "L06",
+   "zone": "RB-S2",
+   "label": "Riser B sectional valve 2"
+  },
+  {
+   "id": "V-RB-3",
+   "type": "isolation",
+   "pipe": "P-RB-09",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -15.2,
+    35.9,
+    0.0
+   ],
+   "level": "L09",
+   "zone": "RB-S3",
+   "label": "Riser B sectional valve 3"
+  },
+  {
+   "id": "V-XT-A",
+   "type": "isolation",
+   "pipe": "P-XT-A",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    14.5,
+    47.9,
+    0.0
+   ],
+   "level": "ROOF",
+   "zone": "ROOF",
+   "label": "Roof tie valve A"
+  },
+  {
+   "id": "V-XT-B",
+   "type": "isolation",
+   "pipe": "P-XT-B",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -14.5,
+    47.9,
+    0.0
+   ],
+   "level": "ROOF",
+   "zone": "ROOF",
+   "label": "Roof tie valve B"
+  },
+  {
+   "id": "V-00-CA",
+   "type": "isolation",
+   "pipe": "P-00-CA",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    14.5,
+    4.8,
+    0.0
+   ],
+   "level": "L00",
+   "zone": "L00-A",
+   "label": "L00 feed valve A"
+  },
+  {
+   "id": "PRV-00-A",
+   "type": "prv",
+   "pipe": "P-00-CA",
+   "at": "end",
+   "normal": "active",
+   "pos": [
+    12.9,
+    4.8,
+    0.0
+   ],
+   "level": "L00",
+   "zone": "L00-A",
+   "label": "L00 pressure-reducing valve A",
+   "setting_m": 28.0
+  },
+  {
+   "id": "V-00-D1",
+   "type": "isolation",
+   "pipe": "P-00-D1",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    12.0,
+    4.8,
+    -1.2
+   ],
+   "level": "L00",
+   "zone": "L00-A",
+   "label": "L00 branch valve 1"
+  },
+  {
+   "id": "V-00-D4",
+   "type": "isolation",
+   "pipe": "P-00-D4",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    12.0,
+    4.8,
+    1.2
+   ],
+   "level": "L00",
+   "zone": "L00-A",
+   "label": "L00 branch valve 4"
+  },
+  {
+   "id": "V-00-CB",
+   "type": "isolation",
+   "pipe": "P-00-CB",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -14.5,
+    4.8,
+    0.0
+   ],
+   "level": "L00",
+   "zone": "L00-B",
+   "label": "L00 feed valve B"
+  },
+  {
+   "id": "PRV-00-B",
+   "type": "prv",
+   "pipe": "P-00-CB",
+   "at": "end",
+   "normal": "active",
+   "pos": [
+    -12.9,
+    4.8,
+    0.0
+   ],
+   "level": "L00",
+   "zone": "L00-B",
+   "label": "L00 pressure-reducing valve B",
+   "setting_m": 28.0
+  },
+  {
+   "id": "V-00-D2",
+   "type": "isolation",
+   "pipe": "P-00-D2",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -12.0,
+    4.8,
+    -1.2
+   ],
+   "level": "L00",
+   "zone": "L00-B",
+   "label": "L00 branch valve 2"
+  },
+  {
+   "id": "V-00-D3",
+   "type": "isolation",
+   "pipe": "P-00-D3",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -12.0,
+    4.8,
+    1.2
+   ],
+   "level": "L00",
+   "zone": "L00-B",
+   "label": "L00 branch valve 3"
+  },
+  {
+   "id": "V-00-XC",
+   "type": "isolation",
+   "pipe": "P-00-XC",
+   "at": "end",
+   "normal": "closed",
+   "pos": [
+    -11.0,
+    4.8,
+    0.0
+   ],
+   "level": "L00",
+   "zone": "L00-A",
+   "label": "L00 cross-connection valve"
+  },
+  {
+   "id": "V-01-CA",
+   "type": "isolation",
+   "pipe": "P-01-CA",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    14.5,
+    8.6,
+    0.0
+   ],
+   "level": "L01",
+   "zone": "L01-A",
+   "label": "L01 feed valve A"
+  },
+  {
+   "id": "PRV-01-A",
+   "type": "prv",
+   "pipe": "P-01-CA",
+   "at": "end",
+   "normal": "active",
+   "pos": [
+    12.9,
+    8.6,
+    0.0
+   ],
+   "level": "L01",
+   "zone": "L01-A",
+   "label": "L01 pressure-reducing valve A",
+   "setting_m": 28.0
+  },
+  {
+   "id": "V-01-D1",
+   "type": "isolation",
+   "pipe": "P-01-D1",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    12.0,
+    8.6,
+    -1.2
+   ],
+   "level": "L01",
+   "zone": "L01-A",
+   "label": "L01 branch valve 1"
+  },
+  {
+   "id": "V-01-D4",
+   "type": "isolation",
+   "pipe": "P-01-D4",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    12.0,
+    8.6,
+    1.2
+   ],
+   "level": "L01",
+   "zone": "L01-A",
+   "label": "L01 branch valve 4"
+  },
+  {
+   "id": "V-01-CB",
+   "type": "isolation",
+   "pipe": "P-01-CB",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -14.5,
+    8.6,
+    0.0
+   ],
+   "level": "L01",
+   "zone": "L01-B",
+   "label": "L01 feed valve B"
+  },
+  {
+   "id": "PRV-01-B",
+   "type": "prv",
+   "pipe": "P-01-CB",
+   "at": "end",
+   "normal": "active",
+   "pos": [
+    -12.9,
+    8.6,
+    0.0
+   ],
+   "level": "L01",
+   "zone": "L01-B",
+   "label": "L01 pressure-reducing valve B",
+   "setting_m": 28.0
+  },
+  {
+   "id": "V-01-D2",
+   "type": "isolation",
+   "pipe": "P-01-D2",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -12.0,
+    8.6,
+    -1.2
+   ],
+   "level": "L01",
+   "zone": "L01-B",
+   "label": "L01 branch valve 2"
+  },
+  {
+   "id": "V-01-D3",
+   "type": "isolation",
+   "pipe": "P-01-D3",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -12.0,
+    8.6,
+    1.2
+   ],
+   "level": "L01",
+   "zone": "L01-B",
+   "label": "L01 branch valve 3"
+  },
+  {
+   "id": "V-01-XC",
+   "type": "isolation",
+   "pipe": "P-01-XC",
+   "at": "end",
+   "normal": "closed",
+   "pos": [
+    -11.0,
+    8.6,
+    0.0
+   ],
+   "level": "L01",
+   "zone": "L01-A",
+   "label": "L01 cross-connection valve"
+  },
+  {
+   "id": "V-02-CA",
+   "type": "isolation",
+   "pipe": "P-02-CA",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    14.5,
+    12.4,
+    0.0
+   ],
+   "level": "L02",
+   "zone": "L02-A",
+   "label": "L02 feed valve A"
+  },
+  {
+   "id": "PRV-02-A",
+   "type": "prv",
+   "pipe": "P-02-CA",
+   "at": "end",
+   "normal": "active",
+   "pos": [
+    12.9,
+    12.4,
+    0.0
+   ],
+   "level": "L02",
+   "zone": "L02-A",
+   "label": "L02 pressure-reducing valve A",
+   "setting_m": 28.0
+  },
+  {
+   "id": "V-02-D1",
+   "type": "isolation",
+   "pipe": "P-02-D1",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    12.0,
+    12.4,
+    -1.2
+   ],
+   "level": "L02",
+   "zone": "L02-A",
+   "label": "L02 branch valve 1"
+  },
+  {
+   "id": "V-02-D4",
+   "type": "isolation",
+   "pipe": "P-02-D4",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    12.0,
+    12.4,
+    1.2
+   ],
+   "level": "L02",
+   "zone": "L02-A",
+   "label": "L02 branch valve 4"
+  },
+  {
+   "id": "V-02-CB",
+   "type": "isolation",
+   "pipe": "P-02-CB",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -14.5,
+    12.4,
+    0.0
+   ],
+   "level": "L02",
+   "zone": "L02-B",
+   "label": "L02 feed valve B"
+  },
+  {
+   "id": "PRV-02-B",
+   "type": "prv",
+   "pipe": "P-02-CB",
+   "at": "end",
+   "normal": "active",
+   "pos": [
+    -12.9,
+    12.4,
+    0.0
+   ],
+   "level": "L02",
+   "zone": "L02-B",
+   "label": "L02 pressure-reducing valve B",
+   "setting_m": 28.0
+  },
+  {
+   "id": "V-02-D2",
+   "type": "isolation",
+   "pipe": "P-02-D2",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -12.0,
+    12.4,
+    -1.2
+   ],
+   "level": "L02",
+   "zone": "L02-B",
+   "label": "L02 branch valve 2"
+  },
+  {
+   "id": "V-02-D3",
+   "type": "isolation",
+   "pipe": "P-02-D3",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -12.0,
+    12.4,
+    1.2
+   ],
+   "level": "L02",
+   "zone": "L02-B",
+   "label": "L02 branch valve 3"
+  },
+  {
+   "id": "V-02-XC",
+   "type": "isolation",
+   "pipe": "P-02-XC",
+   "at": "end",
+   "normal": "closed",
+   "pos": [
+    -11.0,
+    12.4,
+    0.0
+   ],
+   "level": "L02",
+   "zone": "L02-A",
+   "label": "L02 cross-connection valve"
+  },
+  {
+   "id": "V-03-CA",
+   "type": "isolation",
+   "pipe": "P-03-CA",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    14.5,
+    16.2,
+    0.0
+   ],
+   "level": "L03",
+   "zone": "L03-A",
+   "label": "L03 feed valve A"
+  },
+  {
+   "id": "PRV-03-A",
+   "type": "prv",
+   "pipe": "P-03-CA",
+   "at": "end",
+   "normal": "active",
+   "pos": [
+    12.9,
+    16.2,
+    0.0
+   ],
+   "level": "L03",
+   "zone": "L03-A",
+   "label": "L03 pressure-reducing valve A",
+   "setting_m": 28.0
+  },
+  {
+   "id": "V-03-D1",
+   "type": "isolation",
+   "pipe": "P-03-D1",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    12.0,
+    16.2,
+    -1.2
+   ],
+   "level": "L03",
+   "zone": "L03-A",
+   "label": "L03 branch valve 1"
+  },
+  {
+   "id": "V-03-D4",
+   "type": "isolation",
+   "pipe": "P-03-D4",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    12.0,
+    16.2,
+    1.2
+   ],
+   "level": "L03",
+   "zone": "L03-A",
+   "label": "L03 branch valve 4"
+  },
+  {
+   "id": "V-03-CB",
+   "type": "isolation",
+   "pipe": "P-03-CB",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -14.5,
+    16.2,
+    0.0
+   ],
+   "level": "L03",
+   "zone": "L03-B",
+   "label": "L03 feed valve B"
+  },
+  {
+   "id": "PRV-03-B",
+   "type": "prv",
+   "pipe": "P-03-CB",
+   "at": "end",
+   "normal": "active",
+   "pos": [
+    -12.9,
+    16.2,
+    0.0
+   ],
+   "level": "L03",
+   "zone": "L03-B",
+   "label": "L03 pressure-reducing valve B",
+   "setting_m": 28.0
+  },
+  {
+   "id": "V-03-D2",
+   "type": "isolation",
+   "pipe": "P-03-D2",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -12.0,
+    16.2,
+    -1.2
+   ],
+   "level": "L03",
+   "zone": "L03-B",
+   "label": "L03 branch valve 2"
+  },
+  {
+   "id": "V-03-D3",
+   "type": "isolation",
+   "pipe": "P-03-D3",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -12.0,
+    16.2,
+    1.2
+   ],
+   "level": "L03",
+   "zone": "L03-B",
+   "label": "L03 branch valve 3"
+  },
+  {
+   "id": "V-03-XC",
+   "type": "isolation",
+   "pipe": "P-03-XC",
+   "at": "end",
+   "normal": "closed",
+   "pos": [
+    -11.0,
+    16.2,
+    0.0
+   ],
+   "level": "L03",
+   "zone": "L03-A",
+   "label": "L03 cross-connection valve"
+  },
+  {
+   "id": "V-04-CA",
+   "type": "isolation",
+   "pipe": "P-04-CA",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    14.5,
+    20.0,
+    0.0
+   ],
+   "level": "L04",
+   "zone": "L04-A",
+   "label": "L04 feed valve A"
+  },
+  {
+   "id": "PRV-04-A",
+   "type": "prv",
+   "pipe": "P-04-CA",
+   "at": "end",
+   "normal": "active",
+   "pos": [
+    12.9,
+    20.0,
+    0.0
+   ],
+   "level": "L04",
+   "zone": "L04-A",
+   "label": "L04 pressure-reducing valve A",
+   "setting_m": 28.0
+  },
+  {
+   "id": "V-04-D1",
+   "type": "isolation",
+   "pipe": "P-04-D1",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    12.0,
+    20.0,
+    -1.2
+   ],
+   "level": "L04",
+   "zone": "L04-A",
+   "label": "L04 branch valve 1"
+  },
+  {
+   "id": "V-04-D4",
+   "type": "isolation",
+   "pipe": "P-04-D4",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    12.0,
+    20.0,
+    1.2
+   ],
+   "level": "L04",
+   "zone": "L04-A",
+   "label": "L04 branch valve 4"
+  },
+  {
+   "id": "V-04-CB",
+   "type": "isolation",
+   "pipe": "P-04-CB",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -14.5,
+    20.0,
+    0.0
+   ],
+   "level": "L04",
+   "zone": "L04-B",
+   "label": "L04 feed valve B"
+  },
+  {
+   "id": "PRV-04-B",
+   "type": "prv",
+   "pipe": "P-04-CB",
+   "at": "end",
+   "normal": "active",
+   "pos": [
+    -12.9,
+    20.0,
+    0.0
+   ],
+   "level": "L04",
+   "zone": "L04-B",
+   "label": "L04 pressure-reducing valve B",
+   "setting_m": 28.0
+  },
+  {
+   "id": "V-04-D2",
+   "type": "isolation",
+   "pipe": "P-04-D2",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -12.0,
+    20.0,
+    -1.2
+   ],
+   "level": "L04",
+   "zone": "L04-B",
+   "label": "L04 branch valve 2"
+  },
+  {
+   "id": "V-04-D3",
+   "type": "isolation",
+   "pipe": "P-04-D3",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -12.0,
+    20.0,
+    1.2
+   ],
+   "level": "L04",
+   "zone": "L04-B",
+   "label": "L04 branch valve 3"
+  },
+  {
+   "id": "V-04-XC",
+   "type": "isolation",
+   "pipe": "P-04-XC",
+   "at": "end",
+   "normal": "closed",
+   "pos": [
+    -11.0,
+    20.0,
+    0.0
+   ],
+   "level": "L04",
+   "zone": "L04-A",
+   "label": "L04 cross-connection valve"
+  },
+  {
+   "id": "V-05-CA",
+   "type": "isolation",
+   "pipe": "P-05-CA",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    14.5,
+    23.8,
+    0.0
+   ],
+   "level": "L05",
+   "zone": "L05-A",
+   "label": "L05 feed valve A"
+  },
+  {
+   "id": "PRV-05-A",
+   "type": "prv",
+   "pipe": "P-05-CA",
+   "at": "end",
+   "normal": "active",
+   "pos": [
+    12.9,
+    23.8,
+    0.0
+   ],
+   "level": "L05",
+   "zone": "L05-A",
+   "label": "L05 pressure-reducing valve A",
+   "setting_m": 28.0
+  },
+  {
+   "id": "V-05-D1",
+   "type": "isolation",
+   "pipe": "P-05-D1",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    12.0,
+    23.8,
+    -1.2
+   ],
+   "level": "L05",
+   "zone": "L05-A",
+   "label": "L05 branch valve 1"
+  },
+  {
+   "id": "V-05-D4",
+   "type": "isolation",
+   "pipe": "P-05-D4",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    12.0,
+    23.8,
+    1.2
+   ],
+   "level": "L05",
+   "zone": "L05-A",
+   "label": "L05 branch valve 4"
+  },
+  {
+   "id": "V-05-CB",
+   "type": "isolation",
+   "pipe": "P-05-CB",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -14.5,
+    23.8,
+    0.0
+   ],
+   "level": "L05",
+   "zone": "L05-B",
+   "label": "L05 feed valve B"
+  },
+  {
+   "id": "PRV-05-B",
+   "type": "prv",
+   "pipe": "P-05-CB",
+   "at": "end",
+   "normal": "active",
+   "pos": [
+    -12.9,
+    23.8,
+    0.0
+   ],
+   "level": "L05",
+   "zone": "L05-B",
+   "label": "L05 pressure-reducing valve B",
+   "setting_m": 28.0
+  },
+  {
+   "id": "V-05-D2",
+   "type": "isolation",
+   "pipe": "P-05-D2",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -12.0,
+    23.8,
+    -1.2
+   ],
+   "level": "L05",
+   "zone": "L05-B",
+   "label": "L05 branch valve 2"
+  },
+  {
+   "id": "V-05-D3",
+   "type": "isolation",
+   "pipe": "P-05-D3",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -12.0,
+    23.8,
+    1.2
+   ],
+   "level": "L05",
+   "zone": "L05-B",
+   "label": "L05 branch valve 3"
+  },
+  {
+   "id": "V-05-XC",
+   "type": "isolation",
+   "pipe": "P-05-XC",
+   "at": "end",
+   "normal": "closed",
+   "pos": [
+    -11.0,
+    23.8,
+    0.0
+   ],
+   "level": "L05",
+   "zone": "L05-A",
+   "label": "L05 cross-connection valve"
+  },
+  {
+   "id": "V-06-CA",
+   "type": "isolation",
+   "pipe": "P-06-CA",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    14.5,
+    27.6,
+    0.0
+   ],
+   "level": "L06",
+   "zone": "L06-A",
+   "label": "L06 feed valve A"
+  },
+  {
+   "id": "V-06-D1",
+   "type": "isolation",
+   "pipe": "P-06-D1",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    12.0,
+    27.6,
+    -1.2
+   ],
+   "level": "L06",
+   "zone": "L06-A",
+   "label": "L06 branch valve 1"
+  },
+  {
+   "id": "V-06-D4",
+   "type": "isolation",
+   "pipe": "P-06-D4",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    12.0,
+    27.6,
+    1.2
+   ],
+   "level": "L06",
+   "zone": "L06-A",
+   "label": "L06 branch valve 4"
+  },
+  {
+   "id": "V-06-CB",
+   "type": "isolation",
+   "pipe": "P-06-CB",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -14.5,
+    27.6,
+    0.0
+   ],
+   "level": "L06",
+   "zone": "L06-B",
+   "label": "L06 feed valve B"
+  },
+  {
+   "id": "V-06-D2",
+   "type": "isolation",
+   "pipe": "P-06-D2",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -12.0,
+    27.6,
+    -1.2
+   ],
+   "level": "L06",
+   "zone": "L06-B",
+   "label": "L06 branch valve 2"
+  },
+  {
+   "id": "V-06-D3",
+   "type": "isolation",
+   "pipe": "P-06-D3",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -12.0,
+    27.6,
+    1.2
+   ],
+   "level": "L06",
+   "zone": "L06-B",
+   "label": "L06 branch valve 3"
+  },
+  {
+   "id": "V-06-XC",
+   "type": "isolation",
+   "pipe": "P-06-XC",
+   "at": "end",
+   "normal": "closed",
+   "pos": [
+    -11.0,
+    27.6,
+    0.0
+   ],
+   "level": "L06",
+   "zone": "L06-A",
+   "label": "L06 cross-connection valve"
+  },
+  {
+   "id": "V-07-CA",
+   "type": "isolation",
+   "pipe": "P-07-CA",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    14.5,
+    31.4,
+    0.0
+   ],
+   "level": "L07",
+   "zone": "L07-A",
+   "label": "L07 feed valve A"
+  },
+  {
+   "id": "V-07-D1",
+   "type": "isolation",
+   "pipe": "P-07-D1",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    12.0,
+    31.4,
+    -1.2
+   ],
+   "level": "L07",
+   "zone": "L07-A",
+   "label": "L07 branch valve 1"
+  },
+  {
+   "id": "V-07-D4",
+   "type": "isolation",
+   "pipe": "P-07-D4",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    12.0,
+    31.4,
+    1.2
+   ],
+   "level": "L07",
+   "zone": "L07-A",
+   "label": "L07 branch valve 4"
+  },
+  {
+   "id": "V-07-CB",
+   "type": "isolation",
+   "pipe": "P-07-CB",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -14.5,
+    31.4,
+    0.0
+   ],
+   "level": "L07",
+   "zone": "L07-B",
+   "label": "L07 feed valve B"
+  },
+  {
+   "id": "V-07-D2",
+   "type": "isolation",
+   "pipe": "P-07-D2",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -12.0,
+    31.4,
+    -1.2
+   ],
+   "level": "L07",
+   "zone": "L07-B",
+   "label": "L07 branch valve 2"
+  },
+  {
+   "id": "V-07-D3",
+   "type": "isolation",
+   "pipe": "P-07-D3",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -12.0,
+    31.4,
+    1.2
+   ],
+   "level": "L07",
+   "zone": "L07-B",
+   "label": "L07 branch valve 3"
+  },
+  {
+   "id": "V-07-XC",
+   "type": "isolation",
+   "pipe": "P-07-XC",
+   "at": "end",
+   "normal": "closed",
+   "pos": [
+    -11.0,
+    31.4,
+    0.0
+   ],
+   "level": "L07",
+   "zone": "L07-A",
+   "label": "L07 cross-connection valve"
+  },
+  {
+   "id": "V-08-CA",
+   "type": "isolation",
+   "pipe": "P-08-CA",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    14.5,
+    35.2,
+    0.0
+   ],
+   "level": "L08",
+   "zone": "L08-A",
+   "label": "L08 feed valve A"
+  },
+  {
+   "id": "V-08-D1",
+   "type": "isolation",
+   "pipe": "P-08-D1",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    12.0,
+    35.2,
+    -1.2
+   ],
+   "level": "L08",
+   "zone": "L08-A",
+   "label": "L08 branch valve 1"
+  },
+  {
+   "id": "V-08-D4",
+   "type": "isolation",
+   "pipe": "P-08-D4",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    12.0,
+    35.2,
+    1.2
+   ],
+   "level": "L08",
+   "zone": "L08-A",
+   "label": "L08 branch valve 4"
+  },
+  {
+   "id": "V-08-CB",
+   "type": "isolation",
+   "pipe": "P-08-CB",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -14.5,
+    35.2,
+    0.0
+   ],
+   "level": "L08",
+   "zone": "L08-B",
+   "label": "L08 feed valve B"
+  },
+  {
+   "id": "V-08-D2",
+   "type": "isolation",
+   "pipe": "P-08-D2",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -12.0,
+    35.2,
+    -1.2
+   ],
+   "level": "L08",
+   "zone": "L08-B",
+   "label": "L08 branch valve 2"
+  },
+  {
+   "id": "V-08-D3",
+   "type": "isolation",
+   "pipe": "P-08-D3",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -12.0,
+    35.2,
+    1.2
+   ],
+   "level": "L08",
+   "zone": "L08-B",
+   "label": "L08 branch valve 3"
+  },
+  {
+   "id": "V-08-XC",
+   "type": "isolation",
+   "pipe": "P-08-XC",
+   "at": "end",
+   "normal": "closed",
+   "pos": [
+    -11.0,
+    35.2,
+    0.0
+   ],
+   "level": "L08",
+   "zone": "L08-A",
+   "label": "L08 cross-connection valve"
+  },
+  {
+   "id": "V-09-CA",
+   "type": "isolation",
+   "pipe": "P-09-CA",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    14.5,
+    39.0,
+    0.0
+   ],
+   "level": "L09",
+   "zone": "L09-A",
+   "label": "L09 feed valve A"
+  },
+  {
+   "id": "V-09-D1",
+   "type": "isolation",
+   "pipe": "P-09-D1",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    12.0,
+    39.0,
+    -1.2
+   ],
+   "level": "L09",
+   "zone": "L09-A",
+   "label": "L09 branch valve 1"
+  },
+  {
+   "id": "V-09-D4",
+   "type": "isolation",
+   "pipe": "P-09-D4",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    12.0,
+    39.0,
+    1.2
+   ],
+   "level": "L09",
+   "zone": "L09-A",
+   "label": "L09 branch valve 4"
+  },
+  {
+   "id": "V-09-CB",
+   "type": "isolation",
+   "pipe": "P-09-CB",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -14.5,
+    39.0,
+    0.0
+   ],
+   "level": "L09",
+   "zone": "L09-B",
+   "label": "L09 feed valve B"
+  },
+  {
+   "id": "V-09-D2",
+   "type": "isolation",
+   "pipe": "P-09-D2",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -12.0,
+    39.0,
+    -1.2
+   ],
+   "level": "L09",
+   "zone": "L09-B",
+   "label": "L09 branch valve 2"
+  },
+  {
+   "id": "V-09-D3",
+   "type": "isolation",
+   "pipe": "P-09-D3",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -12.0,
+    39.0,
+    1.2
+   ],
+   "level": "L09",
+   "zone": "L09-B",
+   "label": "L09 branch valve 3"
+  },
+  {
+   "id": "V-09-XC",
+   "type": "isolation",
+   "pipe": "P-09-XC",
+   "at": "end",
+   "normal": "closed",
+   "pos": [
+    -11.0,
+    39.0,
+    0.0
+   ],
+   "level": "L09",
+   "zone": "L09-A",
+   "label": "L09 cross-connection valve"
+  },
+  {
+   "id": "V-10-CA",
+   "type": "isolation",
+   "pipe": "P-10-CA",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    14.5,
+    42.8,
+    0.0
+   ],
+   "level": "L10",
+   "zone": "L10-A",
+   "label": "L10 feed valve A"
+  },
+  {
+   "id": "V-10-D1",
+   "type": "isolation",
+   "pipe": "P-10-D1",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    12.0,
+    42.8,
+    -1.2
+   ],
+   "level": "L10",
+   "zone": "L10-A",
+   "label": "L10 branch valve 1"
+  },
+  {
+   "id": "V-10-D4",
+   "type": "isolation",
+   "pipe": "P-10-D4",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    12.0,
+    42.8,
+    1.2
+   ],
+   "level": "L10",
+   "zone": "L10-A",
+   "label": "L10 branch valve 4"
+  },
+  {
+   "id": "V-10-CB",
+   "type": "isolation",
+   "pipe": "P-10-CB",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -14.5,
+    42.8,
+    0.0
+   ],
+   "level": "L10",
+   "zone": "L10-B",
+   "label": "L10 feed valve B"
+  },
+  {
+   "id": "V-10-D2",
+   "type": "isolation",
+   "pipe": "P-10-D2",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -12.0,
+    42.8,
+    -1.2
+   ],
+   "level": "L10",
+   "zone": "L10-B",
+   "label": "L10 branch valve 2"
+  },
+  {
+   "id": "V-10-D3",
+   "type": "isolation",
+   "pipe": "P-10-D3",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -12.0,
+    42.8,
+    1.2
+   ],
+   "level": "L10",
+   "zone": "L10-B",
+   "label": "L10 branch valve 3"
+  },
+  {
+   "id": "V-10-XC",
+   "type": "isolation",
+   "pipe": "P-10-XC",
+   "at": "end",
+   "normal": "closed",
+   "pos": [
+    -11.0,
+    42.8,
+    0.0
+   ],
+   "level": "L10",
+   "zone": "L10-A",
+   "label": "L10 cross-connection valve"
+  },
+  {
+   "id": "V-11-CA",
+   "type": "isolation",
+   "pipe": "P-11-CA",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    14.5,
+    46.6,
+    0.0
+   ],
+   "level": "L11",
+   "zone": "L11-A",
+   "label": "L11 feed valve A"
+  },
+  {
+   "id": "V-11-D1",
+   "type": "isolation",
+   "pipe": "P-11-D1",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    12.0,
+    46.6,
+    -1.2
+   ],
+   "level": "L11",
+   "zone": "L11-A",
+   "label": "L11 branch valve 1"
+  },
+  {
+   "id": "V-11-D4",
+   "type": "isolation",
+   "pipe": "P-11-D4",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    12.0,
+    46.6,
+    1.2
+   ],
+   "level": "L11",
+   "zone": "L11-A",
+   "label": "L11 branch valve 4"
+  },
+  {
+   "id": "V-11-CB",
+   "type": "isolation",
+   "pipe": "P-11-CB",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -14.5,
+    46.6,
+    0.0
+   ],
+   "level": "L11",
+   "zone": "L11-B",
+   "label": "L11 feed valve B"
+  },
+  {
+   "id": "V-11-D2",
+   "type": "isolation",
+   "pipe": "P-11-D2",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -12.0,
+    46.6,
+    -1.2
+   ],
+   "level": "L11",
+   "zone": "L11-B",
+   "label": "L11 branch valve 2"
+  },
+  {
+   "id": "V-11-D3",
+   "type": "isolation",
+   "pipe": "P-11-D3",
+   "at": "start",
+   "normal": "open",
+   "pos": [
+    -12.0,
+    46.6,
+    1.2
+   ],
+   "level": "L11",
+   "zone": "L11-B",
+   "label": "L11 branch valve 3"
+  },
+  {
+   "id": "V-11-XC",
+   "type": "isolation",
+   "pipe": "P-11-XC",
+   "at": "end",
+   "normal": "closed",
+   "pos": [
+    -11.0,
+    46.6,
+    0.0
+   ],
+   "level": "L11",
+   "zone": "L11-A",
+   "label": "L11 cross-connection valve"
+  }
+ ],
+ "sensors": [
+  {
+   "id": "FQ-00-A",
+   "kind": "flow",
+   "class": "feed_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-00-CA"
+   },
+   "at": "start",
+   "pos": [
+    13.76,
+    4.8,
+    0.0
+   ],
+   "level": "L00",
+   "zone": "L00-A",
+   "label": "L00 feed meter A",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.015
+   },
+   "cost_min": 4.0
+  },
+  {
+   "id": "BQ-00-1",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-00-D1"
+   },
+   "at": "start",
+   "pos": [
+    12.0,
+    4.8,
+    -2.6
+   ],
+   "level": "L00",
+   "zone": "L00-A",
+   "label": "L00 branch 1 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-00-1",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-00-1"
+   },
+   "at": null,
+   "pos": [
+    14.6,
+    1.0,
+    -8.6
+   ],
+   "level": "L00",
+   "zone": "L00-A",
+   "label": "L00 sub-meter, washrooms, core side",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "BQ-00-4",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-00-D4"
+   },
+   "at": "start",
+   "pos": [
+    12.0,
+    4.8,
+    2.6
+   ],
+   "level": "L00",
+   "zone": "L00-A",
+   "label": "L00 branch 4 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-00-4",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-00-4"
+   },
+   "at": null,
+   "pos": [
+    14.6,
+    1.0,
+    8.6
+   ],
+   "level": "L00",
+   "zone": "L00-A",
+   "label": "L00 sub-meter, cafeteria kitchen",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "FQ-00-B",
+   "kind": "flow",
+   "class": "feed_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-00-CB"
+   },
+   "at": "start",
+   "pos": [
+    -13.76,
+    4.8,
+    0.0
+   ],
+   "level": "L00",
+   "zone": "L00-B",
+   "label": "L00 feed meter B",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.015
+   },
+   "cost_min": 4.0
+  },
+  {
+   "id": "BQ-00-2",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-00-D2"
+   },
+   "at": "start",
+   "pos": [
+    -12.0,
+    4.8,
+    -2.6
+   ],
+   "level": "L00",
+   "zone": "L00-B",
+   "label": "L00 branch 2 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-00-2",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-00-2"
+   },
+   "at": null,
+   "pos": [
+    -14.6,
+    1.0,
+    -8.6
+   ],
+   "level": "L00",
+   "zone": "L00-B",
+   "label": "L00 sub-meter, washrooms, far end",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "BQ-00-3",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-00-D3"
+   },
+   "at": "start",
+   "pos": [
+    -12.0,
+    4.8,
+    2.6
+   ],
+   "level": "L00",
+   "zone": "L00-B",
+   "label": "L00 branch 3 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-00-3",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-00-3"
+   },
+   "at": null,
+   "pos": [
+    -14.6,
+    1.0,
+    8.6
+   ],
+   "level": "L00",
+   "zone": "L00-B",
+   "label": "L00 sub-meter, coffee kiosk",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "XQ-00",
+   "kind": "flow",
+   "class": "cross_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-00-XC"
+   },
+   "at": "start",
+   "pos": [
+    10.0,
+    4.8,
+    0.0
+   ],
+   "level": "L00",
+   "zone": "L00-A",
+   "label": "L00 cross-connection clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "FQ-01-A",
+   "kind": "flow",
+   "class": "feed_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-01-CA"
+   },
+   "at": "start",
+   "pos": [
+    13.76,
+    8.6,
+    0.0
+   ],
+   "level": "L01",
+   "zone": "L01-A",
+   "label": "L01 feed meter A",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.015
+   },
+   "cost_min": 4.0
+  },
+  {
+   "id": "BQ-01-1",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-01-D1"
+   },
+   "at": "start",
+   "pos": [
+    12.0,
+    8.6,
+    -2.6
+   ],
+   "level": "L01",
+   "zone": "L01-A",
+   "label": "L01 branch 1 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-01-1",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-01-1"
+   },
+   "at": null,
+   "pos": [
+    14.6,
+    6.4,
+    -8.6
+   ],
+   "level": "L01",
+   "zone": "L01-A",
+   "label": "L01 sub-meter, washrooms, core side",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "BQ-01-4",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-01-D4"
+   },
+   "at": "start",
+   "pos": [
+    12.0,
+    8.6,
+    2.6
+   ],
+   "level": "L01",
+   "zone": "L01-A",
+   "label": "L01 branch 4 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-01-4",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-01-4"
+   },
+   "at": null,
+   "pos": [
+    14.6,
+    6.4,
+    8.6
+   ],
+   "level": "L01",
+   "zone": "L01-A",
+   "label": "L01 sub-meter, pantry",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "FQ-01-B",
+   "kind": "flow",
+   "class": "feed_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-01-CB"
+   },
+   "at": "start",
+   "pos": [
+    -13.76,
+    8.6,
+    0.0
+   ],
+   "level": "L01",
+   "zone": "L01-B",
+   "label": "L01 feed meter B",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.015
+   },
+   "cost_min": 4.0
+  },
+  {
+   "id": "BQ-01-2",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-01-D2"
+   },
+   "at": "start",
+   "pos": [
+    -12.0,
+    8.6,
+    -2.6
+   ],
+   "level": "L01",
+   "zone": "L01-B",
+   "label": "L01 branch 2 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-01-2",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-01-2"
+   },
+   "at": null,
+   "pos": [
+    -14.6,
+    6.4,
+    -8.6
+   ],
+   "level": "L01",
+   "zone": "L01-B",
+   "label": "L01 sub-meter, washrooms, far end",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "BQ-01-3",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-01-D3"
+   },
+   "at": "start",
+   "pos": [
+    -12.0,
+    8.6,
+    2.6
+   ],
+   "level": "L01",
+   "zone": "L01-B",
+   "label": "L01 branch 3 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-01-3",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-01-3"
+   },
+   "at": null,
+   "pos": [
+    -14.6,
+    6.4,
+    8.6
+   ],
+   "level": "L01",
+   "zone": "L01-B",
+   "label": "L01 sub-meter, drinking fountains",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "XQ-01",
+   "kind": "flow",
+   "class": "cross_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-01-XC"
+   },
+   "at": "start",
+   "pos": [
+    10.0,
+    8.6,
+    0.0
+   ],
+   "level": "L01",
+   "zone": "L01-A",
+   "label": "L01 cross-connection clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "FQ-02-A",
+   "kind": "flow",
+   "class": "feed_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-02-CA"
+   },
+   "at": "start",
+   "pos": [
+    13.76,
+    12.4,
+    0.0
+   ],
+   "level": "L02",
+   "zone": "L02-A",
+   "label": "L02 feed meter A",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.015
+   },
+   "cost_min": 4.0
+  },
+  {
+   "id": "BQ-02-1",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-02-D1"
+   },
+   "at": "start",
+   "pos": [
+    12.0,
+    12.4,
+    -2.6
+   ],
+   "level": "L02",
+   "zone": "L02-A",
+   "label": "L02 branch 1 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-02-1",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-02-1"
+   },
+   "at": null,
+   "pos": [
+    14.6,
+    10.2,
+    -8.6
+   ],
+   "level": "L02",
+   "zone": "L02-A",
+   "label": "L02 sub-meter, washrooms, core side",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "BQ-02-4",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-02-D4"
+   },
+   "at": "start",
+   "pos": [
+    12.0,
+    12.4,
+    2.6
+   ],
+   "level": "L02",
+   "zone": "L02-A",
+   "label": "L02 branch 4 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-02-4",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-02-4"
+   },
+   "at": null,
+   "pos": [
+    14.6,
+    10.2,
+    8.6
+   ],
+   "level": "L02",
+   "zone": "L02-A",
+   "label": "L02 sub-meter, pantry",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "FQ-02-B",
+   "kind": "flow",
+   "class": "feed_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-02-CB"
+   },
+   "at": "start",
+   "pos": [
+    -13.76,
+    12.4,
+    0.0
+   ],
+   "level": "L02",
+   "zone": "L02-B",
+   "label": "L02 feed meter B",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.015
+   },
+   "cost_min": 4.0
+  },
+  {
+   "id": "BQ-02-2",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-02-D2"
+   },
+   "at": "start",
+   "pos": [
+    -12.0,
+    12.4,
+    -2.6
+   ],
+   "level": "L02",
+   "zone": "L02-B",
+   "label": "L02 branch 2 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-02-2",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-02-2"
+   },
+   "at": null,
+   "pos": [
+    -14.6,
+    10.2,
+    -8.6
+   ],
+   "level": "L02",
+   "zone": "L02-B",
+   "label": "L02 sub-meter, washrooms, far end",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "BQ-02-3",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-02-D3"
+   },
+   "at": "start",
+   "pos": [
+    -12.0,
+    12.4,
+    2.6
+   ],
+   "level": "L02",
+   "zone": "L02-B",
+   "label": "L02 branch 3 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-02-3",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-02-3"
+   },
+   "at": null,
+   "pos": [
+    -14.6,
+    10.2,
+    8.6
+   ],
+   "level": "L02",
+   "zone": "L02-B",
+   "label": "L02 sub-meter, drinking fountains",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "XQ-02",
+   "kind": "flow",
+   "class": "cross_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-02-XC"
+   },
+   "at": "start",
+   "pos": [
+    10.0,
+    12.4,
+    0.0
+   ],
+   "level": "L02",
+   "zone": "L02-A",
+   "label": "L02 cross-connection clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "FQ-03-A",
+   "kind": "flow",
+   "class": "feed_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-03-CA"
+   },
+   "at": "start",
+   "pos": [
+    13.76,
+    16.2,
+    0.0
+   ],
+   "level": "L03",
+   "zone": "L03-A",
+   "label": "L03 feed meter A",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.015
+   },
+   "cost_min": 4.0
+  },
+  {
+   "id": "BQ-03-1",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-03-D1"
+   },
+   "at": "start",
+   "pos": [
+    12.0,
+    16.2,
+    -2.6
+   ],
+   "level": "L03",
+   "zone": "L03-A",
+   "label": "L03 branch 1 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-03-1",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-03-1"
+   },
+   "at": null,
+   "pos": [
+    14.6,
+    14.0,
+    -8.6
+   ],
+   "level": "L03",
+   "zone": "L03-A",
+   "label": "L03 sub-meter, washrooms, core side",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "BQ-03-4",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-03-D4"
+   },
+   "at": "start",
+   "pos": [
+    12.0,
+    16.2,
+    2.6
+   ],
+   "level": "L03",
+   "zone": "L03-A",
+   "label": "L03 branch 4 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-03-4",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-03-4"
+   },
+   "at": null,
+   "pos": [
+    14.6,
+    14.0,
+    8.6
+   ],
+   "level": "L03",
+   "zone": "L03-A",
+   "label": "L03 sub-meter, pantry",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "FQ-03-B",
+   "kind": "flow",
+   "class": "feed_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-03-CB"
+   },
+   "at": "start",
+   "pos": [
+    -13.76,
+    16.2,
+    0.0
+   ],
+   "level": "L03",
+   "zone": "L03-B",
+   "label": "L03 feed meter B",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.015
+   },
+   "cost_min": 4.0
+  },
+  {
+   "id": "BQ-03-2",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-03-D2"
+   },
+   "at": "start",
+   "pos": [
+    -12.0,
+    16.2,
+    -2.6
+   ],
+   "level": "L03",
+   "zone": "L03-B",
+   "label": "L03 branch 2 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-03-2",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-03-2"
+   },
+   "at": null,
+   "pos": [
+    -14.6,
+    14.0,
+    -8.6
+   ],
+   "level": "L03",
+   "zone": "L03-B",
+   "label": "L03 sub-meter, washrooms, far end",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "BQ-03-3",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-03-D3"
+   },
+   "at": "start",
+   "pos": [
+    -12.0,
+    16.2,
+    2.6
+   ],
+   "level": "L03",
+   "zone": "L03-B",
+   "label": "L03 branch 3 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-03-3",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-03-3"
+   },
+   "at": null,
+   "pos": [
+    -14.6,
+    14.0,
+    8.6
+   ],
+   "level": "L03",
+   "zone": "L03-B",
+   "label": "L03 sub-meter, drinking fountains",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "XQ-03",
+   "kind": "flow",
+   "class": "cross_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-03-XC"
+   },
+   "at": "start",
+   "pos": [
+    10.0,
+    16.2,
+    0.0
+   ],
+   "level": "L03",
+   "zone": "L03-A",
+   "label": "L03 cross-connection clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "FQ-04-A",
+   "kind": "flow",
+   "class": "feed_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-04-CA"
+   },
+   "at": "start",
+   "pos": [
+    13.76,
+    20.0,
+    0.0
+   ],
+   "level": "L04",
+   "zone": "L04-A",
+   "label": "L04 feed meter A",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.015
+   },
+   "cost_min": 4.0
+  },
+  {
+   "id": "BQ-04-1",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-04-D1"
+   },
+   "at": "start",
+   "pos": [
+    12.0,
+    20.0,
+    -2.6
+   ],
+   "level": "L04",
+   "zone": "L04-A",
+   "label": "L04 branch 1 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-04-1",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-04-1"
+   },
+   "at": null,
+   "pos": [
+    14.6,
+    17.8,
+    -8.6
+   ],
+   "level": "L04",
+   "zone": "L04-A",
+   "label": "L04 sub-meter, washrooms, core side",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "BQ-04-4",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-04-D4"
+   },
+   "at": "start",
+   "pos": [
+    12.0,
+    20.0,
+    2.6
+   ],
+   "level": "L04",
+   "zone": "L04-A",
+   "label": "L04 branch 4 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-04-4",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-04-4"
+   },
+   "at": null,
+   "pos": [
+    14.6,
+    17.8,
+    8.6
+   ],
+   "level": "L04",
+   "zone": "L04-A",
+   "label": "L04 sub-meter, ablution, men's prayer room",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "FQ-04-B",
+   "kind": "flow",
+   "class": "feed_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-04-CB"
+   },
+   "at": "start",
+   "pos": [
+    -13.76,
+    20.0,
+    0.0
+   ],
+   "level": "L04",
+   "zone": "L04-B",
+   "label": "L04 feed meter B",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.015
+   },
+   "cost_min": 4.0
+  },
+  {
+   "id": "BQ-04-2",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-04-D2"
+   },
+   "at": "start",
+   "pos": [
+    -12.0,
+    20.0,
+    -2.6
+   ],
+   "level": "L04",
+   "zone": "L04-B",
+   "label": "L04 branch 2 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-04-2",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-04-2"
+   },
+   "at": null,
+   "pos": [
+    -14.6,
+    17.8,
+    -8.6
+   ],
+   "level": "L04",
+   "zone": "L04-B",
+   "label": "L04 sub-meter, washrooms, far end",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "BQ-04-3",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-04-D3"
+   },
+   "at": "start",
+   "pos": [
+    -12.0,
+    20.0,
+    2.6
+   ],
+   "level": "L04",
+   "zone": "L04-B",
+   "label": "L04 branch 3 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-04-3",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-04-3"
+   },
+   "at": null,
+   "pos": [
+    -14.6,
+    17.8,
+    8.6
+   ],
+   "level": "L04",
+   "zone": "L04-B",
+   "label": "L04 sub-meter, ablution, women's prayer room",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "XQ-04",
+   "kind": "flow",
+   "class": "cross_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-04-XC"
+   },
+   "at": "start",
+   "pos": [
+    10.0,
+    20.0,
+    0.0
+   ],
+   "level": "L04",
+   "zone": "L04-A",
+   "label": "L04 cross-connection clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "FQ-05-A",
+   "kind": "flow",
+   "class": "feed_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-05-CA"
+   },
+   "at": "start",
+   "pos": [
+    13.76,
+    23.8,
+    0.0
+   ],
+   "level": "L05",
+   "zone": "L05-A",
+   "label": "L05 feed meter A",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.015
+   },
+   "cost_min": 4.0
+  },
+  {
+   "id": "BQ-05-1",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-05-D1"
+   },
+   "at": "start",
+   "pos": [
+    12.0,
+    23.8,
+    -2.6
+   ],
+   "level": "L05",
+   "zone": "L05-A",
+   "label": "L05 branch 1 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-05-1",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-05-1"
+   },
+   "at": null,
+   "pos": [
+    14.6,
+    21.6,
+    -8.6
+   ],
+   "level": "L05",
+   "zone": "L05-A",
+   "label": "L05 sub-meter, washrooms, core side",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "BQ-05-4",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-05-D4"
+   },
+   "at": "start",
+   "pos": [
+    12.0,
+    23.8,
+    2.6
+   ],
+   "level": "L05",
+   "zone": "L05-A",
+   "label": "L05 branch 4 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-05-4",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-05-4"
+   },
+   "at": null,
+   "pos": [
+    14.6,
+    21.6,
+    8.6
+   ],
+   "level": "L05",
+   "zone": "L05-A",
+   "label": "L05 sub-meter, pantry",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "FQ-05-B",
+   "kind": "flow",
+   "class": "feed_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-05-CB"
+   },
+   "at": "start",
+   "pos": [
+    -13.76,
+    23.8,
+    0.0
+   ],
+   "level": "L05",
+   "zone": "L05-B",
+   "label": "L05 feed meter B",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.015
+   },
+   "cost_min": 4.0
+  },
+  {
+   "id": "BQ-05-2",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-05-D2"
+   },
+   "at": "start",
+   "pos": [
+    -12.0,
+    23.8,
+    -2.6
+   ],
+   "level": "L05",
+   "zone": "L05-B",
+   "label": "L05 branch 2 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-05-2",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-05-2"
+   },
+   "at": null,
+   "pos": [
+    -14.6,
+    21.6,
+    -8.6
+   ],
+   "level": "L05",
+   "zone": "L05-B",
+   "label": "L05 sub-meter, washrooms, far end",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "BQ-05-3",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-05-D3"
+   },
+   "at": "start",
+   "pos": [
+    -12.0,
+    23.8,
+    2.6
+   ],
+   "level": "L05",
+   "zone": "L05-B",
+   "label": "L05 branch 3 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-05-3",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-05-3"
+   },
+   "at": null,
+   "pos": [
+    -14.6,
+    21.6,
+    8.6
+   ],
+   "level": "L05",
+   "zone": "L05-B",
+   "label": "L05 sub-meter, drinking fountains",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "XQ-05",
+   "kind": "flow",
+   "class": "cross_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-05-XC"
+   },
+   "at": "start",
+   "pos": [
+    10.0,
+    23.8,
+    0.0
+   ],
+   "level": "L05",
+   "zone": "L05-A",
+   "label": "L05 cross-connection clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "FQ-06-A",
+   "kind": "flow",
+   "class": "feed_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-06-CA"
+   },
+   "at": "start",
+   "pos": [
+    13.76,
+    27.6,
+    0.0
+   ],
+   "level": "L06",
+   "zone": "L06-A",
+   "label": "L06 feed meter A",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.015
+   },
+   "cost_min": 4.0
+  },
+  {
+   "id": "BQ-06-1",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-06-D1"
+   },
+   "at": "start",
+   "pos": [
+    12.0,
+    27.6,
+    -2.6
+   ],
+   "level": "L06",
+   "zone": "L06-A",
+   "label": "L06 branch 1 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-06-1",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-06-1"
+   },
+   "at": null,
+   "pos": [
+    14.6,
+    25.4,
+    -8.6
+   ],
+   "level": "L06",
+   "zone": "L06-A",
+   "label": "L06 sub-meter, washrooms, core side",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "BQ-06-4",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-06-D4"
+   },
+   "at": "start",
+   "pos": [
+    12.0,
+    27.6,
+    2.6
+   ],
+   "level": "L06",
+   "zone": "L06-A",
+   "label": "L06 branch 4 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-06-4",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-06-4"
+   },
+   "at": null,
+   "pos": [
+    14.6,
+    25.4,
+    8.6
+   ],
+   "level": "L06",
+   "zone": "L06-A",
+   "label": "L06 sub-meter, pantry",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "FQ-06-B",
+   "kind": "flow",
+   "class": "feed_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-06-CB"
+   },
+   "at": "start",
+   "pos": [
+    -13.76,
+    27.6,
+    0.0
+   ],
+   "level": "L06",
+   "zone": "L06-B",
+   "label": "L06 feed meter B",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.015
+   },
+   "cost_min": 4.0
+  },
+  {
+   "id": "BQ-06-2",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-06-D2"
+   },
+   "at": "start",
+   "pos": [
+    -12.0,
+    27.6,
+    -2.6
+   ],
+   "level": "L06",
+   "zone": "L06-B",
+   "label": "L06 branch 2 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-06-2",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-06-2"
+   },
+   "at": null,
+   "pos": [
+    -14.6,
+    25.4,
+    -8.6
+   ],
+   "level": "L06",
+   "zone": "L06-B",
+   "label": "L06 sub-meter, washrooms, far end",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "BQ-06-3",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-06-D3"
+   },
+   "at": "start",
+   "pos": [
+    -12.0,
+    27.6,
+    2.6
+   ],
+   "level": "L06",
+   "zone": "L06-B",
+   "label": "L06 branch 3 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-06-3",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-06-3"
+   },
+   "at": null,
+   "pos": [
+    -14.6,
+    25.4,
+    8.6
+   ],
+   "level": "L06",
+   "zone": "L06-B",
+   "label": "L06 sub-meter, drinking fountains",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "XQ-06",
+   "kind": "flow",
+   "class": "cross_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-06-XC"
+   },
+   "at": "start",
+   "pos": [
+    10.0,
+    27.6,
+    0.0
+   ],
+   "level": "L06",
+   "zone": "L06-A",
+   "label": "L06 cross-connection clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "FQ-07-A",
+   "kind": "flow",
+   "class": "feed_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-07-CA"
+   },
+   "at": "start",
+   "pos": [
+    13.76,
+    31.4,
+    0.0
+   ],
+   "level": "L07",
+   "zone": "L07-A",
+   "label": "L07 feed meter A",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.015
+   },
+   "cost_min": 4.0
+  },
+  {
+   "id": "BQ-07-1",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-07-D1"
+   },
+   "at": "start",
+   "pos": [
+    12.0,
+    31.4,
+    -2.6
+   ],
+   "level": "L07",
+   "zone": "L07-A",
+   "label": "L07 branch 1 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-07-1",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-07-1"
+   },
+   "at": null,
+   "pos": [
+    14.6,
+    29.2,
+    -8.6
+   ],
+   "level": "L07",
+   "zone": "L07-A",
+   "label": "L07 sub-meter, washrooms, core side",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "BQ-07-4",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-07-D4"
+   },
+   "at": "start",
+   "pos": [
+    12.0,
+    31.4,
+    2.6
+   ],
+   "level": "L07",
+   "zone": "L07-A",
+   "label": "L07 branch 4 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-07-4",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-07-4"
+   },
+   "at": null,
+   "pos": [
+    14.6,
+    29.2,
+    8.6
+   ],
+   "level": "L07",
+   "zone": "L07-A",
+   "label": "L07 sub-meter, workshop wash-down",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "FQ-07-B",
+   "kind": "flow",
+   "class": "feed_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-07-CB"
+   },
+   "at": "start",
+   "pos": [
+    -13.76,
+    31.4,
+    0.0
+   ],
+   "level": "L07",
+   "zone": "L07-B",
+   "label": "L07 feed meter B",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.015
+   },
+   "cost_min": 4.0
+  },
+  {
+   "id": "BQ-07-2",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-07-D2"
+   },
+   "at": "start",
+   "pos": [
+    -12.0,
+    31.4,
+    -2.6
+   ],
+   "level": "L07",
+   "zone": "L07-B",
+   "label": "L07 branch 2 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-07-2",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-07-2"
+   },
+   "at": null,
+   "pos": [
+    -14.6,
+    29.2,
+    -8.6
+   ],
+   "level": "L07",
+   "zone": "L07-B",
+   "label": "L07 sub-meter, washrooms, far end",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "BQ-07-3",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-07-D3"
+   },
+   "at": "start",
+   "pos": [
+    -12.0,
+    31.4,
+    2.6
+   ],
+   "level": "L07",
+   "zone": "L07-B",
+   "label": "L07 branch 3 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-07-3",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-07-3"
+   },
+   "at": null,
+   "pos": [
+    -14.6,
+    29.2,
+    8.6
+   ],
+   "level": "L07",
+   "zone": "L07-B",
+   "label": "L07 sub-meter, engineering lab sinks",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "XQ-07",
+   "kind": "flow",
+   "class": "cross_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-07-XC"
+   },
+   "at": "start",
+   "pos": [
+    10.0,
+    31.4,
+    0.0
+   ],
+   "level": "L07",
+   "zone": "L07-A",
+   "label": "L07 cross-connection clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "FQ-08-A",
+   "kind": "flow",
+   "class": "feed_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-08-CA"
+   },
+   "at": "start",
+   "pos": [
+    13.76,
+    35.2,
+    0.0
+   ],
+   "level": "L08",
+   "zone": "L08-A",
+   "label": "L08 feed meter A",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.015
+   },
+   "cost_min": 4.0
+  },
+  {
+   "id": "BQ-08-1",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-08-D1"
+   },
+   "at": "start",
+   "pos": [
+    12.0,
+    35.2,
+    -2.6
+   ],
+   "level": "L08",
+   "zone": "L08-A",
+   "label": "L08 branch 1 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-08-1",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-08-1"
+   },
+   "at": null,
+   "pos": [
+    14.6,
+    33.0,
+    -8.6
+   ],
+   "level": "L08",
+   "zone": "L08-A",
+   "label": "L08 sub-meter, washrooms, core side",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "BQ-08-4",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-08-D4"
+   },
+   "at": "start",
+   "pos": [
+    12.0,
+    35.2,
+    2.6
+   ],
+   "level": "L08",
+   "zone": "L08-A",
+   "label": "L08 branch 4 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-08-4",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-08-4"
+   },
+   "at": null,
+   "pos": [
+    14.6,
+    33.0,
+    8.6
+   ],
+   "level": "L08",
+   "zone": "L08-A",
+   "label": "L08 sub-meter, health lab sinks",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "FQ-08-B",
+   "kind": "flow",
+   "class": "feed_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-08-CB"
+   },
+   "at": "start",
+   "pos": [
+    -13.76,
+    35.2,
+    0.0
+   ],
+   "level": "L08",
+   "zone": "L08-B",
+   "label": "L08 feed meter B",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.015
+   },
+   "cost_min": 4.0
+  },
+  {
+   "id": "BQ-08-2",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-08-D2"
+   },
+   "at": "start",
+   "pos": [
+    -12.0,
+    35.2,
+    -2.6
+   ],
+   "level": "L08",
+   "zone": "L08-B",
+   "label": "L08 branch 2 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-08-2",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-08-2"
+   },
+   "at": null,
+   "pos": [
+    -14.6,
+    33.0,
+    -8.6
+   ],
+   "level": "L08",
+   "zone": "L08-B",
+   "label": "L08 sub-meter, washrooms, far end",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "BQ-08-3",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-08-D3"
+   },
+   "at": "start",
+   "pos": [
+    -12.0,
+    35.2,
+    2.6
+   ],
+   "level": "L08",
+   "zone": "L08-B",
+   "label": "L08 branch 3 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-08-3",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-08-3"
+   },
+   "at": null,
+   "pos": [
+    -14.6,
+    33.0,
+    8.6
+   ],
+   "level": "L08",
+   "zone": "L08-B",
+   "label": "L08 sub-meter, safety showers and eyewash",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "XQ-08",
+   "kind": "flow",
+   "class": "cross_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-08-XC"
+   },
+   "at": "start",
+   "pos": [
+    10.0,
+    35.2,
+    0.0
+   ],
+   "level": "L08",
+   "zone": "L08-A",
+   "label": "L08 cross-connection clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "FQ-09-A",
+   "kind": "flow",
+   "class": "feed_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-09-CA"
+   },
+   "at": "start",
+   "pos": [
+    13.76,
+    39.0,
+    0.0
+   ],
+   "level": "L09",
+   "zone": "L09-A",
+   "label": "L09 feed meter A",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.015
+   },
+   "cost_min": 4.0
+  },
+  {
+   "id": "BQ-09-1",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-09-D1"
+   },
+   "at": "start",
+   "pos": [
+    12.0,
+    39.0,
+    -2.6
+   ],
+   "level": "L09",
+   "zone": "L09-A",
+   "label": "L09 branch 1 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-09-1",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-09-1"
+   },
+   "at": null,
+   "pos": [
+    14.6,
+    36.8,
+    -8.6
+   ],
+   "level": "L09",
+   "zone": "L09-A",
+   "label": "L09 sub-meter, washrooms, core side",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "BQ-09-4",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-09-D4"
+   },
+   "at": "start",
+   "pos": [
+    12.0,
+    39.0,
+    2.6
+   ],
+   "level": "L09",
+   "zone": "L09-A",
+   "label": "L09 branch 4 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-09-4",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-09-4"
+   },
+   "at": null,
+   "pos": [
+    14.6,
+    36.8,
+    8.6
+   ],
+   "level": "L09",
+   "zone": "L09-A",
+   "label": "L09 sub-meter, health lab sinks",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "FQ-09-B",
+   "kind": "flow",
+   "class": "feed_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-09-CB"
+   },
+   "at": "start",
+   "pos": [
+    -13.76,
+    39.0,
+    0.0
+   ],
+   "level": "L09",
+   "zone": "L09-B",
+   "label": "L09 feed meter B",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.015
+   },
+   "cost_min": 4.0
+  },
+  {
+   "id": "BQ-09-2",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-09-D2"
+   },
+   "at": "start",
+   "pos": [
+    -12.0,
+    39.0,
+    -2.6
+   ],
+   "level": "L09",
+   "zone": "L09-B",
+   "label": "L09 branch 2 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-09-2",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-09-2"
+   },
+   "at": null,
+   "pos": [
+    -14.6,
+    36.8,
+    -8.6
+   ],
+   "level": "L09",
+   "zone": "L09-B",
+   "label": "L09 sub-meter, washrooms, far end",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "BQ-09-3",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-09-D3"
+   },
+   "at": "start",
+   "pos": [
+    -12.0,
+    39.0,
+    2.6
+   ],
+   "level": "L09",
+   "zone": "L09-B",
+   "label": "L09 branch 3 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-09-3",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-09-3"
+   },
+   "at": null,
+   "pos": [
+    -14.6,
+    36.8,
+    8.6
+   ],
+   "level": "L09",
+   "zone": "L09-B",
+   "label": "L09 sub-meter, safety showers and eyewash",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "XQ-09",
+   "kind": "flow",
+   "class": "cross_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-09-XC"
+   },
+   "at": "start",
+   "pos": [
+    10.0,
+    39.0,
+    0.0
+   ],
+   "level": "L09",
+   "zone": "L09-A",
+   "label": "L09 cross-connection clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "FQ-10-A",
+   "kind": "flow",
+   "class": "feed_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-10-CA"
+   },
+   "at": "start",
+   "pos": [
+    13.76,
+    42.8,
+    0.0
+   ],
+   "level": "L10",
+   "zone": "L10-A",
+   "label": "L10 feed meter A",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.015
+   },
+   "cost_min": 4.0
+  },
+  {
+   "id": "BQ-10-1",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-10-D1"
+   },
+   "at": "start",
+   "pos": [
+    12.0,
+    42.8,
+    -2.6
+   ],
+   "level": "L10",
+   "zone": "L10-A",
+   "label": "L10 branch 1 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-10-1",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-10-1"
+   },
+   "at": null,
+   "pos": [
+    14.6,
+    40.6,
+    -8.6
+   ],
+   "level": "L10",
+   "zone": "L10-A",
+   "label": "L10 sub-meter, washrooms, core side",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "BQ-10-4",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-10-D4"
+   },
+   "at": "start",
+   "pos": [
+    12.0,
+    42.8,
+    2.6
+   ],
+   "level": "L10",
+   "zone": "L10-A",
+   "label": "L10 branch 4 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-10-4",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-10-4"
+   },
+   "at": null,
+   "pos": [
+    14.6,
+    40.6,
+    8.6
+   ],
+   "level": "L10",
+   "zone": "L10-A",
+   "label": "L10 sub-meter, pantry",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "FQ-10-B",
+   "kind": "flow",
+   "class": "feed_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-10-CB"
+   },
+   "at": "start",
+   "pos": [
+    -13.76,
+    42.8,
+    0.0
+   ],
+   "level": "L10",
+   "zone": "L10-B",
+   "label": "L10 feed meter B",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.015
+   },
+   "cost_min": 4.0
+  },
+  {
+   "id": "BQ-10-2",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-10-D2"
+   },
+   "at": "start",
+   "pos": [
+    -12.0,
+    42.8,
+    -2.6
+   ],
+   "level": "L10",
+   "zone": "L10-B",
+   "label": "L10 branch 2 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-10-2",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-10-2"
+   },
+   "at": null,
+   "pos": [
+    -14.6,
+    40.6,
+    -8.6
+   ],
+   "level": "L10",
+   "zone": "L10-B",
+   "label": "L10 sub-meter, washrooms, far end",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "BQ-10-3",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-10-D3"
+   },
+   "at": "start",
+   "pos": [
+    -12.0,
+    42.8,
+    2.6
+   ],
+   "level": "L10",
+   "zone": "L10-B",
+   "label": "L10 branch 3 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-10-3",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-10-3"
+   },
+   "at": null,
+   "pos": [
+    -14.6,
+    40.6,
+    8.6
+   ],
+   "level": "L10",
+   "zone": "L10-B",
+   "label": "L10 sub-meter, drinking fountains",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "XQ-10",
+   "kind": "flow",
+   "class": "cross_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-10-XC"
+   },
+   "at": "start",
+   "pos": [
+    10.0,
+    42.8,
+    0.0
+   ],
+   "level": "L10",
+   "zone": "L10-A",
+   "label": "L10 cross-connection clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "FQ-11-A",
+   "kind": "flow",
+   "class": "feed_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-11-CA"
+   },
+   "at": "start",
+   "pos": [
+    13.76,
+    46.6,
+    0.0
+   ],
+   "level": "L11",
+   "zone": "L11-A",
+   "label": "L11 feed meter A",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.015
+   },
+   "cost_min": 4.0
+  },
+  {
+   "id": "BQ-11-1",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-11-D1"
+   },
+   "at": "start",
+   "pos": [
+    12.0,
+    46.6,
+    -2.6
+   ],
+   "level": "L11",
+   "zone": "L11-A",
+   "label": "L11 branch 1 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-11-1",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-11-1"
+   },
+   "at": null,
+   "pos": [
+    14.6,
+    44.4,
+    -8.6
+   ],
+   "level": "L11",
+   "zone": "L11-A",
+   "label": "L11 sub-meter, washrooms, core side",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "BQ-11-4",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-11-D4"
+   },
+   "at": "start",
+   "pos": [
+    12.0,
+    46.6,
+    2.6
+   ],
+   "level": "L11",
+   "zone": "L11-A",
+   "label": "L11 branch 4 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-11-4",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-11-4"
+   },
+   "at": null,
+   "pos": [
+    14.6,
+    44.4,
+    8.6
+   ],
+   "level": "L11",
+   "zone": "L11-A",
+   "label": "L11 sub-meter, pantry",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "FQ-11-B",
+   "kind": "flow",
+   "class": "feed_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-11-CB"
+   },
+   "at": "start",
+   "pos": [
+    -13.76,
+    46.6,
+    0.0
+   ],
+   "level": "L11",
+   "zone": "L11-B",
+   "label": "L11 feed meter B",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.015
+   },
+   "cost_min": 4.0
+  },
+  {
+   "id": "BQ-11-2",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-11-D2"
+   },
+   "at": "start",
+   "pos": [
+    -12.0,
+    46.6,
+    -2.6
+   ],
+   "level": "L11",
+   "zone": "L11-B",
+   "label": "L11 branch 2 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-11-2",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-11-2"
+   },
+   "at": null,
+   "pos": [
+    -14.6,
+    44.4,
+    -8.6
+   ],
+   "level": "L11",
+   "zone": "L11-B",
+   "label": "L11 sub-meter, washrooms, far end",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "BQ-11-3",
+   "kind": "flow",
+   "class": "branch_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-11-D3"
+   },
+   "at": "start",
+   "pos": [
+    -12.0,
+    46.6,
+    2.6
+   ],
+   "level": "L11",
+   "zone": "L11-B",
+   "label": "L11 branch 3 clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "DM-11-3",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-11-3"
+   },
+   "at": null,
+   "pos": [
+    -14.6,
+    44.4,
+    8.6
+   ],
+   "level": "L11",
+   "zone": "L11-B",
+   "label": "L11 sub-meter, drinking fountains",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  },
+  {
+   "id": "XQ-11",
+   "kind": "flow",
+   "class": "cross_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-11-XC"
+   },
+   "at": "start",
+   "pos": [
+    10.0,
+    46.6,
+    0.0
+   ],
+   "level": "L11",
+   "zone": "L11-A",
+   "label": "L11 cross-connection clamp-on flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 6.0
+  },
+  {
+   "id": "FT-MAIN",
+   "kind": "flow",
+   "class": "telemetry_flow",
+   "mode": "telemetry",
+   "target": {
+    "type": "pipe",
+    "id": "P-HDR"
+   },
+   "at": "start",
+   "pos": [
+    12.2,
+    -3.0,
+    -5.5
+   ],
+   "level": null,
+   "zone": "PLANT",
+   "label": "Main inflow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.005
+   },
+   "cost_min": 0.0
+  },
+  {
+   "id": "PT-PUMP",
+   "kind": "pressure",
+   "class": "telemetry_pressure",
+   "mode": "telemetry",
+   "target": {
+    "type": "node",
+    "id": "J-POUT"
+   },
+   "at": null,
+   "pos": [
+    10.6,
+    -3.0,
+    -5.5
+   ],
+   "level": null,
+   "zone": "PLANT",
+   "label": "Pump discharge pressure",
+   "unit": "m",
+   "noise": {
+    "abs": 0.03,
+    "rel": 0.0
+   },
+   "cost_min": 0.0
+  },
+  {
+   "id": "FT-RA",
+   "kind": "flow",
+   "class": "telemetry_flow",
+   "mode": "telemetry",
+   "target": {
+    "type": "pipe",
+    "id": "P-RA-00"
+   },
+   "at": "start",
+   "pos": [
+    15.2,
+    -1.0,
+    0.0
+   ],
+   "level": null,
+   "zone": "RA-S0",
+   "label": "Riser A base flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.005
+   },
+   "cost_min": 0.0
+  },
+  {
+   "id": "PT-RA-03",
+   "kind": "pressure",
+   "class": "telemetry_pressure",
+   "mode": "telemetry",
+   "target": {
+    "type": "node",
+    "id": "J-A-03"
+   },
+   "at": null,
+   "pos": [
+    15.2,
+    16.2,
+    0.0
+   ],
+   "level": "L03",
+   "zone": "RA-S1",
+   "label": "Riser A pressure, L03",
+   "unit": "m",
+   "noise": {
+    "abs": 0.03,
+    "rel": 0.0
+   },
+   "cost_min": 0.0
+  },
+  {
+   "id": "PT-RA-07",
+   "kind": "pressure",
+   "class": "telemetry_pressure",
+   "mode": "telemetry",
+   "target": {
+    "type": "node",
+    "id": "J-A-07"
+   },
+   "at": null,
+   "pos": [
+    15.2,
+    31.4,
+    0.0
+   ],
+   "level": "L07",
+   "zone": "RA-S2",
+   "label": "Riser A pressure, L07",
+   "unit": "m",
+   "noise": {
+    "abs": 0.03,
+    "rel": 0.0
+   },
+   "cost_min": 0.0
+  },
+  {
+   "id": "PT-RA-11",
+   "kind": "pressure",
+   "class": "telemetry_pressure",
+   "mode": "telemetry",
+   "target": {
+    "type": "node",
+    "id": "J-A-11"
+   },
+   "at": null,
+   "pos": [
+    15.2,
+    46.6,
+    0.0
+   ],
+   "level": "L11",
+   "zone": "RA-S3",
+   "label": "Riser A pressure, L11",
+   "unit": "m",
+   "noise": {
+    "abs": 0.03,
+    "rel": 0.0
+   },
+   "cost_min": 0.0
+  },
+  {
+   "id": "RQ-A-1",
+   "kind": "flow",
+   "class": "riser_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-RA-03"
+   },
+   "at": "start",
+   "pos": [
+    15.2,
+    13.9,
+    0.0
+   ],
+   "level": "L03",
+   "zone": "RA-S1",
+   "label": "Riser A clamp-on flow below L03",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 8.0
+  },
+  {
+   "id": "RQ-A-2",
+   "kind": "flow",
+   "class": "riser_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-RA-06"
+   },
+   "at": "start",
+   "pos": [
+    15.2,
+    25.3,
+    0.0
+   ],
+   "level": "L06",
+   "zone": "RA-S2",
+   "label": "Riser A clamp-on flow below L06",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 8.0
+  },
+  {
+   "id": "RQ-A-3",
+   "kind": "flow",
+   "class": "riser_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-RA-09"
+   },
+   "at": "start",
+   "pos": [
+    15.2,
+    36.7,
+    0.0
+   ],
+   "level": "L09",
+   "zone": "RA-S3",
+   "label": "Riser A clamp-on flow below L09",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 8.0
+  },
+  {
+   "id": "FT-RB",
+   "kind": "flow",
+   "class": "telemetry_flow",
+   "mode": "telemetry",
+   "target": {
+    "type": "pipe",
+    "id": "P-RB-00"
+   },
+   "at": "start",
+   "pos": [
+    -15.2,
+    -1.0,
+    0.0
+   ],
+   "level": null,
+   "zone": "RB-S0",
+   "label": "Riser B base flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.005
+   },
+   "cost_min": 0.0
+  },
+  {
+   "id": "PT-RB-03",
+   "kind": "pressure",
+   "class": "telemetry_pressure",
+   "mode": "telemetry",
+   "target": {
+    "type": "node",
+    "id": "J-B-03"
+   },
+   "at": null,
+   "pos": [
+    -15.2,
+    16.2,
+    0.0
+   ],
+   "level": "L03",
+   "zone": "RB-S1",
+   "label": "Riser B pressure, L03",
+   "unit": "m",
+   "noise": {
+    "abs": 0.03,
+    "rel": 0.0
+   },
+   "cost_min": 0.0
+  },
+  {
+   "id": "PT-RB-07",
+   "kind": "pressure",
+   "class": "telemetry_pressure",
+   "mode": "telemetry",
+   "target": {
+    "type": "node",
+    "id": "J-B-07"
+   },
+   "at": null,
+   "pos": [
+    -15.2,
+    31.4,
+    0.0
+   ],
+   "level": "L07",
+   "zone": "RB-S2",
+   "label": "Riser B pressure, L07",
+   "unit": "m",
+   "noise": {
+    "abs": 0.03,
+    "rel": 0.0
+   },
+   "cost_min": 0.0
+  },
+  {
+   "id": "PT-RB-11",
+   "kind": "pressure",
+   "class": "telemetry_pressure",
+   "mode": "telemetry",
+   "target": {
+    "type": "node",
+    "id": "J-B-11"
+   },
+   "at": null,
+   "pos": [
+    -15.2,
+    46.6,
+    0.0
+   ],
+   "level": "L11",
+   "zone": "RB-S3",
+   "label": "Riser B pressure, L11",
+   "unit": "m",
+   "noise": {
+    "abs": 0.03,
+    "rel": 0.0
+   },
+   "cost_min": 0.0
+  },
+  {
+   "id": "RQ-B-1",
+   "kind": "flow",
+   "class": "riser_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-RB-03"
+   },
+   "at": "start",
+   "pos": [
+    -15.2,
+    13.9,
+    0.0
+   ],
+   "level": "L03",
+   "zone": "RB-S1",
+   "label": "Riser B clamp-on flow below L03",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 8.0
+  },
+  {
+   "id": "RQ-B-2",
+   "kind": "flow",
+   "class": "riser_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-RB-06"
+   },
+   "at": "start",
+   "pos": [
+    -15.2,
+    25.3,
+    0.0
+   ],
+   "level": "L06",
+   "zone": "RB-S2",
+   "label": "Riser B clamp-on flow below L06",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 8.0
+  },
+  {
+   "id": "RQ-B-3",
+   "kind": "flow",
+   "class": "riser_clamp",
+   "mode": "on_demand",
+   "target": {
+    "type": "pipe",
+    "id": "P-RB-09"
+   },
+   "at": "start",
+   "pos": [
+    -15.2,
+    36.7,
+    0.0
+   ],
+   "level": "L09",
+   "zone": "RB-S3",
+   "label": "Riser B clamp-on flow below L09",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.004,
+    "rel": 0.02
+   },
+   "cost_min": 8.0
+  },
+  {
+   "id": "FT-XT",
+   "kind": "flow",
+   "class": "telemetry_flow",
+   "mode": "telemetry",
+   "target": {
+    "type": "pipe",
+    "id": "P-XT-A"
+   },
+   "at": "start",
+   "pos": [
+    12.2,
+    47.9,
+    0.0
+   ],
+   "level": "ROOF",
+   "zone": "ROOF",
+   "label": "Roof tie flow",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.002,
+    "rel": 0.005
+   },
+   "cost_min": 0.0
+  },
+  {
+   "id": "DM-RF",
+   "kind": "consumption",
+   "class": "sub_meter",
+   "mode": "on_demand",
+   "target": {
+    "type": "node",
+    "id": "D-RF"
+   },
+   "at": null,
+   "pos": [
+    0.0,
+    47.9,
+    0.0
+   ],
+   "level": "ROOF",
+   "zone": "ROOF",
+   "label": "Roof services sub-meter",
+   "unit": "L/s",
+   "noise": {
+    "abs": 0.001,
+    "rel": 0.015
+   },
+   "cost_min": 3.0
+  }
+ ]
+}
