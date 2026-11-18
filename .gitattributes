@@ -1,0 +1,10 @@
+# One line-ending convention for every text file, on every platform.
+* text=auto eol=lf
+
+# Binary assets
+*.glb binary
+*.jpg binary
+*.png binary
+*.pdf binary
+*.ico binary
+*.woff2 binary
