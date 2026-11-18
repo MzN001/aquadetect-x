@@ -3,6 +3,7 @@
  *
  *   npm run e2e                  both servers must be up (web :3000, API :8000)
  *   npm run e2e -- --shots       also writes the README screenshots to docs/screenshots
+ *   npm run e2e -- --random      let the backend pick the hidden leak instead of pinning seed 7
  *
  * It clicks through the same path a visitor takes: landing, map approach, digital twin, X-ray,
  * a hidden leak, the investigation, the plan, approval, verification, the reveal, the workflow
@@ -25,6 +26,8 @@ const SHOTS = process.argv.includes("--shots")
   ? resolve(dirname(fileURLToPath(import.meta.url)), "../../docs/screenshots")
   : null;
 const HEADED = process.argv.includes("--headed");
+/** The interface run is pinned through the same ?seed= a presenter would use, so the check is repeatable. */
+const SEED = process.argv.includes("--random") ? null : 7;
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
 const results = [];
@@ -301,7 +304,7 @@ try {
     await page.waitForFunction(() => document.querySelector("[data-stage]")?.getAttribute("data-stage") === "twin", null, { timeout: 30000 });
     expect((await page.locator(".maplibregl-canvas").count()) === 0, "the map is still mounted after the handover");
     await page.getByRole("complementary", { name: "Simulation controls" }).waitFor({ timeout: 10000 });
-    expect(new URL(page.url()).search === "", "the intro flag is still in the address bar");
+    expect(!new URL(page.url()).searchParams.has("intro"), "the intro flag is still in the address bar");
     return `stage ${await root.getAttribute("data-stage")}`;
   });
   await page.waitForTimeout(2500); // camera settles on the home view
@@ -340,8 +343,10 @@ try {
   let sessionId = null;
   let truth = null;
   await check("scenario: start, speed up and inject a hidden leak from the interface", async () => {
+    if (SEED !== null) await page.evaluate((seed) => window.history.replaceState(null, "", `/twin?seed=${seed}`), SEED);
     await page.getByLabel("Scenario").selectOption("hidden_leak");
     await page.getByRole("button", { name: "Start simulation" }).click();
+    if (SEED !== null) await page.getByText(`seed ${SEED}`, { exact: true }).waitFor({ timeout: 10000 });
     await page.getByRole("radiogroup", { name: "Simulation speed" }).getByRole("radio", { name: "4×" }).click();
     const inject = page.getByRole("button", { name: /Inject hidden/ });
     await page.waitForFunction(() => [...document.querySelectorAll("button")].some((b) => /Inject hidden/.test(b.textContent ?? "") && !b.disabled), null, { timeout: 30000 });
@@ -350,7 +355,7 @@ try {
     const body = await (await reply).json();
     const leaked = Object.keys(body).filter((k) => !["ok", "injected", "sim_time_min", "clock"].includes(k));
     expect(leaked.length === 0, `the inject reply carries extra fields: ${leaked.join(", ")}`);
-    return `injected at ${body.clock}; reply has no location`;
+    return `${SEED === null ? "random seed" : `seed ${SEED}`}, injected at ${body.clock}; reply has no location`;
   });
 
   await check("scenario: detector raises the alarm and the investigation concludes", async () => {
@@ -402,7 +407,12 @@ try {
     const v = state.incident.verification;
     expect(state.incident.executed?.intervention_id === rec.id, "the executed action is not the one that was approved");
     expect(v && v.metrics.length >= 3, "verification reported no metrics");
-    expect(state.sim.phase === "resolved", `verification ended as ${v.status}: ${v.summary}`);
+    // The leak is wherever the backend put it. An isolation must clear it ("verified"); where only a pump
+    // trim is safe, the honest result is "partial": the prediction held and the leak runs on until repair.
+    const isolates = rec.actions.some((a) => a.type === "close_valve");
+    const fine = isolates ? v.status === "verified" : ["verified", "partial"].includes(v.status);
+    expect(fine, `verification ended as ${v.status}: ${v.summary}`);
+    expect((v.status === "verified") === (state.sim.phase === "resolved"), `phase ${state.sim.phase} does not match a ${v.status} verification`);
     return `${rec.title} → ${v.status}`;
   });
 

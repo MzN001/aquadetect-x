@@ -4,7 +4,7 @@ import { ChevronDown, Droplets, Pause, Play, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Check, Chip, Segmented, Switch } from "@/components/ui/Controls";
-import { cn, PHASE_LABEL } from "@/lib/format";
+import { cn, phaseLabel } from "@/lib/format";
 import { useAqx, useTwinUi } from "@/lib/store";
 import type { ScenarioId } from "@/lib/types";
 
@@ -17,9 +17,17 @@ function Group({ title, children, className }: { title: string; children: React.
   );
 }
 
+/** A run can be pinned for rehearsal with /twin?seed=7: the same seed gives the same hidden event. */
+function pinnedSeed(): number | undefined {
+  const raw = new URLSearchParams(window.location.search).get("seed");
+  const n = raw === null || raw === "" ? Number.NaN : Number(raw);
+  return Number.isInteger(n) && n >= 0 ? n : undefined;
+}
+
 export function ControlRail({ onReplayIntro }: { onReplayIntro: () => void }) {
   const conn = useAqx((s) => s.conn);
   const sim = useAqx((s) => s.sim);
+  const incident = useAqx((s) => s.incident);
   const scenarios = useAqx((s) => s.scenarios);
   const network = useAqx((s) => s.network);
   const pending = useAqx((s) => s.pending);
@@ -50,7 +58,7 @@ export function ControlRail({ onReplayIntro }: { onReplayIntro: () => void }) {
           <ChevronDown className={cn("size-4 transition-transform duration-200", !open && "-rotate-90")} aria-hidden />
           Simulation
         </button>
-        <Chip tone={tone}>{PHASE_LABEL[phase]}</Chip>
+        <Chip tone={tone}>{phaseLabel(phase, incident?.verification)}</Chip>
       </header>
 
       {open && (
@@ -83,10 +91,15 @@ export function ControlRail({ onReplayIntro }: { onReplayIntro: () => void }) {
               <ChevronDown className="pointer-events-none absolute right-2.5 top-2.5 size-4 text-fg-2" aria-hidden />
             </div>
             {active && <p className="mt-2.5 text-[12.5px] leading-relaxed text-fg-2">{active.summary}</p>}
+            {running && sim && (
+              <p className="num mt-1.5 text-[11px] text-fg-2" title="Start the same scenario with ?seed= in the address bar to repeat this run exactly.">
+                seed {sim.seed}
+              </p>
+            )}
 
             <div className="mt-4 flex gap-2">
               {!running ? (
-                <Button size="sm" className="flex-1" disabled={!online} loading={pending === "start"} onClick={() => start(scenario)}>
+                <Button size="sm" className="flex-1" disabled={!online} loading={pending === "start"} onClick={() => start(scenario, pinnedSeed())}>
                   <Play className="size-3.5" aria-hidden />
                   Start simulation
                 </Button>

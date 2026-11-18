@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { Button } from "@/components/ui/Button";
 import { Spark } from "@/components/ui/Controls";
 import { SceneBoundary } from "@/components/ui/SceneBoundary";
-import { cn, num, PHASE_LABEL, simClock, SOURCE_LABEL } from "@/lib/format";
+import { cn, num, phaseLabel, simClock, SOURCE_LABEL } from "@/lib/format";
 import { useAqx, useTwinUi } from "@/lib/store";
 import { ControlRail } from "./ControlRail";
 import { IncidentPanel } from "./IncidentPanel";
@@ -30,19 +30,25 @@ const PLACES: { stage: MapStage; index: string; name: string; note: string }[] =
 
 function StatusStrip() {
   const sim = useAqx((s) => s.sim);
+  const incident = useAqx((s) => s.incident);
   const twin = useAqx((s) => s.twin);
   const history = useAqx((s) => s.history);
   const cell = "flex min-w-0 flex-col justify-center border-l border-line px-4 first:border-l-0";
+  // The backend holds simulated time while the agents work and while a plan waits for the operator.
+  const held = !!sim && ["investigating", "planning", "awaiting_approval"].includes(sim.phase);
 
   return (
     <footer className="panel pointer-events-auto flex h-[62px] items-stretch text-fg" aria-label="Simulation status">
-      <div className={cn(cell, "shrink-0")}>
-        <p className="eyebrow">Simulated time</p>
+      <div className={cn(cell, "shrink-0")} title={held ? "Simulated time is held while the agents work and while a decision is pending." : undefined}>
+        <p className="eyebrow">
+          Simulated time
+          {held && <span className="ml-1.5 text-warn">· held</span>}
+        </p>
         <p className="num mt-1 text-[15px] leading-none">{twin ? twin.clock : simClock(sim?.sim_time_min ?? null)}</p>
       </div>
       <div className={cn(cell, "hidden shrink-0 sm:flex")}>
         <p className="eyebrow">Phase</p>
-        <p className="mt-1 text-[13px] font-medium leading-none">{PHASE_LABEL[sim?.phase ?? "idle"]}</p>
+        <p className="mt-1 text-[13px] font-medium leading-none">{phaseLabel(sim?.phase, incident?.verification)}</p>
       </div>
       <div className={cn(cell, "hidden flex-row items-center gap-4 md:flex")}>
         <div className="shrink-0">
@@ -115,7 +121,10 @@ export default function TwinWorkspace() {
 
   const land = useCallback((failed = false) => {
     sessionStorage.setItem("aqx-intro", "1");
-    window.history.replaceState(null, "", "/twin");
+    // drop only the intro flag; a pinned ?seed= stays in the address bar
+    const url = new URL(window.location.href);
+    url.searchParams.delete("intro");
+    window.history.replaceState(null, "", url.pathname + url.search);
     if (failed) setNote("Map tiles could not be loaded, so the approach was skipped. The twin itself is unaffected.");
     setStage("handoff");
     timers.current.push(setTimeout(() => setPose("home"), 60));
