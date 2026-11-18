@@ -1,0 +1,27 @@
+# dependencies and build output
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# local runtime data (regenerated on start)
+backend/data/*.db
+backend/data/*.db-*
+backend/data/cache/
+
+# secrets and local tooling
+.env
+.env.*
+!.env.example
+.claude/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.blend1

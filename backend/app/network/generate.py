@@ -1,0 +1,393 @@
+"""Generate the shared hydraulic network definition for AquaDetect X.
+
+The network is a *representative* boosted cold-water system for a 12-level
+educational building. It is NOT derived from campus engineering drawings.
+
+Every element defined here keeps the same ID in three places:
+  * shared/network.json   (this file's output, the contract)
+  * the EPANET model      (backend/app/sim)
+  * the 3D digital twin   (web/)
+
+Topology
+--------
+  break tank -> variable-speed booster pump -> basement header
+      -> riser A (core side, +X)  and  riser B (far end, -X)
+      -> roof tie joining both riser heads (normally open)
+  each level:
+      riser A -> feed valve [-> PRV on L00-L05] -> tee A -> branches D1, D4
+      riser B -> feed valve [-> PRV on L00-L05] -> tee B -> branches D2, D3
+      tee A -> cross-connection -> (normally closed valve) -> tee B
+
+Run:  python -m app.network.generate          (from backend/)
+"""
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+SHARED = ROOT / "shared"
+
+# --------------------------------------------------------------------------
+# Geometry (scene frame, metres). See shared/building.json -> frame.
+# --------------------------------------------------------------------------
+RISER_X = 15.2          # risers sit in shafts at both ends of the corridor
+TEE_X = 12.0            # floor tee where the feed meets the branches
+DEMAND_X = 14.6         # wet areas near the four corners of the plate
+DEMAND_Z = 8.6
+CEILING_DROP = 0.6      # mains run 0.6 m below the slab above
+FIXTURE_HEIGHT = 1.0    # demand node elevation above finished floor
+BASEMENT_Y = -3.0       # plant-room pipe centreline
+ROOF_PIPE_OFFSET = 0.7  # roof tie height above the roof slab
+SIDES = {"A": 1.0, "B": -1.0}
+
+# --------------------------------------------------------------------------
+# Hydraulic attributes
+# --------------------------------------------------------------------------
+ROUGHNESS_MM = 0.05     # Darcy-Weisbach absolute roughness
+DIAMETER = {            # internal diameters, mm
+    "suction": 80.0, "header": 80.0, "header_branch": 65.0,
+    "riser_low": 65.0, "riser_high": 50.0, "roof": 40.0,
+    "feed": 40.0, "cross": 32.0, "branch": 25.0,
+}
+MINOR_K = {"suction": 1.5, "header": 2.5, "header_branch": 1.5, "riser": 0.6,
+           "roof": 1.5, "feed": 3.0, "cross": 2.0, "branch": 4.0}
+
+PRV_LEVELS = {"L00", "L01", "L02", "L03", "L04", "L05"}
+PRV_SETTING_M = 28.0
+RISER_VALVE_LEVELS = {1: "03", 2: "06", 3: "09"}   # sectional valve at the start of P-Rx-<level>
+
+RESERVOIR_HEAD_M = -1.8
+PUMP = {
+    "curve": [[0.0, 88.0], [3.0, 76.0], [6.0, 52.0]],     # [flow L/s, head m] at full speed
+    "speed": {"default": 0.92, "min": 0.78, "max": 1.0},
+    "efficiency": {
+        "bep_flow_lps": 3.2, "bep_efficiency": 0.66, "min_efficiency": 0.08,
+        "model": "eta(Q, w) = eta_bep * (1 - ((Q / w - Q_bep) / Q_bep)^2), clipped to [min, eta_bep]",
+    },
+    "motor_drive_efficiency": 0.90,
+}
+
+# Daily-mean demand per fixture group, L/s
+BASE_DEMAND = {"washroom": 0.014, "pantry": 0.005, "lab": 0.009, "ablution": 0.016,
+               "kitchen": 0.030, "safety": 0.002, "roof": 0.015}
+
+# 24 hourly multipliers per category (normalised to mean 1.0 below)
+RAW_PATTERNS = {
+    "washroom": [0.05, 0.04, 0.04, 0.04, 0.05, 0.10, 0.35, 0.90, 1.60, 2.10, 2.40, 2.50,
+                 2.30, 2.00, 1.70, 1.60, 1.70, 1.90, 1.80, 1.40, 0.90, 0.45, 0.15, 0.08],
+    "pantry":   [0.03, 0.03, 0.03, 0.03, 0.03, 0.08, 0.40, 1.20, 1.80, 1.90, 2.00, 2.60,
+                 3.00, 2.40, 1.60, 1.50, 1.60, 1.70, 1.40, 1.00, 0.60, 0.25, 0.08, 0.04],
+    "lab":      [0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.10, 0.60, 1.80, 2.60, 2.80, 2.70,
+                 2.00, 2.40, 2.60, 2.30, 1.80, 1.00, 0.60, 0.30, 0.10, 0.04, 0.02, 0.02],
+    "ablution": [0.03, 0.03, 0.03, 0.03, 0.15, 0.40, 0.15, 0.20, 0.40, 0.50, 0.70, 1.60,
+                 4.20, 2.20, 0.90, 3.60, 1.40, 3.20, 1.60, 3.00, 1.00, 0.30, 0.08, 0.04],
+    "kitchen":  [0.05, 0.05, 0.05, 0.05, 0.08, 0.30, 1.20, 2.20, 2.40, 2.00, 2.20, 2.80,
+                 3.00, 2.40, 1.60, 1.20, 1.10, 1.20, 1.10, 0.80, 0.50, 0.30, 0.10, 0.06],
+    "safety":   [1.0] * 24,
+    "roof":     [0.70, 0.70, 0.70, 0.70, 0.70, 0.80, 0.90, 1.00, 1.10, 1.20, 1.30, 1.30,
+                 1.30, 1.30, 1.30, 1.20, 1.20, 1.10, 1.00, 0.90, 0.90, 0.80, 0.80, 0.70],
+}
+
+# Demand groups per level: k -> (label, category, protected)
+#   k=1 side A back, k=4 side A front, k=2 side B back, k=3 side B front
+DEFAULT_GROUPS = {
+    1: ("Washrooms, core side", "washroom", False),
+    2: ("Washrooms, far end", "washroom", False),
+    3: ("Drinking fountains", "pantry", False),
+    4: ("Pantry", "pantry", False),
+}
+LEVEL_GROUPS = {
+    "L00": {3: ("Coffee kiosk", "pantry", False), 4: ("Cafeteria kitchen", "kitchen", True)},
+    "L04": {3: ("Ablution, women's prayer room", "ablution", False),
+            4: ("Ablution, men's prayer room", "ablution", False)},
+    "L07": {3: ("Engineering lab sinks", "lab", False), 4: ("Workshop wash-down", "lab", False)},
+    "L08": {3: ("Safety showers and eyewash", "safety", True), 4: ("Health lab sinks", "lab", False)},
+    "L09": {3: ("Safety showers and eyewash", "safety", True), 4: ("Health lab sinks", "lab", False)},
+}
+
+SENSOR_SPEC = {
+    # kind/mode -> (noise_abs, noise_rel, cost_min)
+    "telemetry_flow": (0.002, 0.005, 0.0),
+    "telemetry_pressure": (0.03, 0.0, 0.0),
+    "riser_clamp": (0.004, 0.02, 8.0),
+    "feed_meter": (0.002, 0.015, 4.0),
+    "branch_clamp": (0.004, 0.02, 6.0),
+    "cross_clamp": (0.004, 0.02, 6.0),
+    "sub_meter": (0.001, 0.015, 3.0),
+}
+
+
+# --------------------------------------------------------------------------
+# helpers
+# --------------------------------------------------------------------------
+def r3(p):
+    return [round(float(v), 3) for v in p]
+
+
+def path_length(path):
+    return sum(math.dist(path[i], path[i + 1]) for i in range(len(path) - 1))
+
+
+def point_at(path, d):
+    """Point at distance d (m) from the start of a polyline."""
+    d = max(0.0, min(d, path_length(path)))
+    for i in range(len(path) - 1):
+        seg = math.dist(path[i], path[i + 1])
+        if d <= seg or i == len(path) - 2:
+            t = 0.0 if seg == 0 else min(1.0, d / seg)
+            return [path[i][j] + (path[i + 1][j] - path[i][j]) * t for j in range(3)]
+        d -= seg
+    return list(path[-1])
+
+
+def point_from_end(path, d):
+    return point_at(path, path_length(path) - d)
+
+
+def build():
+    building = json.loads((SHARED / "building.json").read_text(encoding="utf-8"))
+    levels = building["levels"]
+    roof_y = building["roof_elevation"] + ROOF_PIPE_OFFSET
+
+    nodes, pipes, valves, sensors = [], [], [], []
+    node_pos = {}
+
+    def add_node(nid, kind, pos, level=None, zone=None, label=None, **extra):
+        node_pos[nid] = pos
+        nodes.append({"id": nid, "kind": kind, "pos": r3(pos), "elevation": round(pos[1], 3),
+                      "level": level, "zone": zone, "label": label or nid, **extra})
+
+    def add_pipe(pid, a, b, kind, dia, k, level, zone, label, path=None, riser=None, leak=True):
+        path = path or [node_pos[a], node_pos[b]]
+        pipes.append({
+            "id": pid, "from": a, "to": b, "kind": kind, "path": [r3(p) for p in path],
+            "mid": r3(point_at(path, path_length(path) / 2)),
+            "length": round(path_length(path), 3), "diameter_mm": dia,
+            "roughness_mm": ROUGHNESS_MM, "minor_k": k,
+            "level": level, "zone": zone, "riser": riser, "leak_candidate": leak, "label": label,
+        })
+        return path
+
+    def pipe_path(pid):
+        return next(p["path"] for p in pipes if p["id"] == pid)
+
+    def add_valve(vid, pipe, at, label, level, zone, vtype="isolation", normal="open", offset=0.7, **extra):
+        path = pipe_path(pipe)
+        off = min(offset, path_length(path) * 0.35)
+        pos = point_at(path, off) if at == "start" else point_from_end(path, off)
+        valves.append({"id": vid, "type": vtype, "pipe": pipe, "at": at, "normal": normal,
+                       "pos": r3(pos), "level": level, "zone": zone, "label": label, **extra})
+
+    def add_sensor(sid, kind, spec, target_type, target, label, level, zone, mode, at=None, offset=1.3):
+        na, nr, cost = SENSOR_SPEC[spec]
+        if target_type == "pipe":
+            path = pipe_path(target)
+            off = min(offset, path_length(path) * 0.45)
+            pos = point_at(path, off) if at != "end" else point_from_end(path, off)
+        else:
+            pos = node_pos[target]
+        sensors.append({"id": sid, "kind": kind, "class": spec, "mode": mode,
+                        "target": {"type": target_type, "id": target}, "at": at,
+                        "pos": r3(pos), "level": level, "zone": zone, "label": label,
+                        "unit": "m" if kind == "pressure" else "L/s",
+                        "noise": {"abs": na, "rel": nr}, "cost_min": cost})
+
+    # ---------------------------------------------------------------- plant
+    add_node("RES", "reservoir", [4.0, RESERVOIR_HEAD_M, -5.5], zone="PLANT",
+             label="Break tank", head=RESERVOIR_HEAD_M)
+    add_node("J-PIN", "junction", [9.0, BASEMENT_Y, -5.5], zone="PLANT", label="Pump suction")
+    add_node("J-POUT", "junction", [10.6, BASEMENT_Y, -5.5], zone="PLANT", label="Pump discharge")
+    add_node("J-HDR", "junction", [RISER_X, BASEMENT_Y, -3.0], zone="PLANT", label="Header tee")
+    add_node("J-A-BASE", "junction", [RISER_X, BASEMENT_Y, 0.0], zone="RA-S0", label="Riser A base")
+    add_node("J-B-BASE", "junction", [-RISER_X, BASEMENT_Y, 0.0], zone="RB-S0", label="Riser B base")
+
+    add_pipe("P-SUC", "RES", "J-PIN", "suction", DIAMETER["suction"], MINOR_K["suction"], None, "PLANT",
+             "Pump suction", path=[[5.5, BASEMENT_Y, -5.5], node_pos["J-PIN"]], leak=False)
+    add_pipe("P-HDR", "J-POUT", "J-HDR", "header", DIAMETER["header"], MINOR_K["header"], None, "PLANT",
+             "Discharge header",
+             path=[node_pos["J-POUT"], [RISER_X, BASEMENT_Y, -5.5], node_pos["J-HDR"]], leak=False)
+    add_pipe("P-HA", "J-HDR", "J-A-BASE", "header", DIAMETER["header_branch"], MINOR_K["header_branch"],
+             None, "PLANT", "Header to riser A", leak=False)
+    add_pipe("P-HB", "J-HDR", "J-B-BASE", "header", DIAMETER["header_branch"], MINOR_K["header_branch"],
+             None, "PLANT", "Header to riser B",
+             path=[node_pos["J-HDR"], [-RISER_X, BASEMENT_Y, -3.0], node_pos["J-B-BASE"]], leak=False)
+
+    pump = {"id": "PU-1", "from": "J-PIN", "to": "J-POUT",
+            "pos": r3([9.8, BASEMENT_Y, -5.5]), "zone": "PLANT",
+            "label": "Booster pump (variable speed)", **PUMP}
+
+    add_valve("V-RA-0", "P-HA", "end", "Riser A base valve", None, "PLANT")
+    add_valve("V-RB-0", "P-HB", "end", "Riser B base valve", None, "PLANT")
+
+    # --------------------------------------------------------------- risers
+    def section(code):  # riser section index by level code
+        n = int(code)
+        return 0 if n <= 2 else 1 if n <= 5 else 2 if n <= 8 else 3
+
+    for side, sx in SIDES.items():
+        prev = f"J-{side}-BASE"
+        for lv in levels:
+            code = lv["id"][1:]
+            y = lv["elevation"] + lv["height"] - CEILING_DROP
+            nid = f"J-{side}-{code}"
+            zone = f"R{side}-S{section(code)}"
+            add_node(nid, "junction", [sx * RISER_X, y, 0.0], level=lv["id"], zone=zone,
+                     label=f"Riser {side} tee, {lv['name']}")
+            dia = DIAMETER["riser_low"] if int(code) <= 5 else DIAMETER["riser_high"]
+            lower = "basement" if prev.endswith("BASE") else f"L{int(code) - 1:02d}"
+            add_pipe(f"P-R{side}-{code}", prev, nid, "riser", dia, MINOR_K["riser"], lv["id"], zone,
+                     f"Riser {side}, {lower} to {lv['id']}", riser=side)
+            prev = nid
+        top = f"J-{side}-RF"
+        add_node(top, "junction", [sx * RISER_X, roof_y, 0.0], level="ROOF", zone=f"R{side}-S3",
+                 label=f"Riser {side} head")
+        add_pipe(f"P-R{side}-RF", prev, top, "riser", DIAMETER["riser_high"], MINOR_K["riser"], "ROOF",
+                 f"R{side}-S3", f"Riser {side}, L11 to roof", riser=side)
+        for idx, code in RISER_VALVE_LEVELS.items():
+            add_valve(f"V-R{side}-{idx}", f"P-R{side}-{code}", "start",
+                      f"Riser {side} sectional valve {idx}", f"L{code}", f"R{side}-S{idx}")
+
+    # ------------------------------------------------------------------ roof
+    add_node("D-RF", "demand", [0.0, roof_y, 0.0], level="ROOF", zone="ROOF", label="Roof services",
+             demand={"base_lps": BASE_DEMAND["roof"], "category": "roof", "protected": False})
+    for side in SIDES:
+        add_pipe(f"P-XT-{side}", f"J-{side}-RF", "D-RF", "roof", DIAMETER["roof"], MINOR_K["roof"],
+                 "ROOF", "ROOF", f"Roof tie, riser {side} side", riser=None)
+        add_valve(f"V-XT-{side}", f"P-XT-{side}", "start", f"Roof tie valve {side}", "ROOF", "ROOF")
+
+    # ---------------------------------------------------------------- floors
+    for lv in levels:
+        lid, code = lv["id"], lv["id"][1:]
+        y = lv["elevation"] + lv["height"] - CEILING_DROP
+        yf = lv["elevation"] + FIXTURE_HEIGHT
+        groups = {**DEFAULT_GROUPS, **LEVEL_GROUPS.get(lid, {})}
+
+        for side, sx in SIDES.items():
+            zone = f"{lid}-{side}"
+            tee = f"N-{code}-{side}"
+            add_node(tee, "junction", [sx * TEE_X, y, 0.0], level=lid, zone=zone,
+                     label=f"{lid} tee {side}")
+            feed = f"P-{code}-C{side}"
+            add_pipe(feed, f"J-{side}-{code}", tee, "feed", DIAMETER["feed"], MINOR_K["feed"], lid, zone,
+                     f"{lid} feed {side}", riser=side)
+            add_valve(f"V-{code}-C{side}", feed, "start", f"{lid} feed valve {side}", lid, zone)
+            if lid in PRV_LEVELS:
+                add_valve(f"PRV-{code}-{side}", feed, "end", f"{lid} pressure-reducing valve {side}",
+                          lid, zone, vtype="prv", normal="active", offset=0.9, setting_m=PRV_SETTING_M)
+            add_sensor(f"FQ-{code}-{side}", "flow", "feed_meter", "pipe", feed,
+                       f"{lid} feed meter {side}", lid, zone, "on_demand", at="start", offset=1.6)
+
+            ks = (1, 4) if side == "A" else (2, 3)
+            for k in ks:
+                sz = -1.0 if k in (1, 2) else 1.0
+                label, cat, protected = groups[k]
+                dn = f"D-{code}-{k}"
+                dpos = [sx * DEMAND_X, yf, sz * DEMAND_Z]
+                add_node(dn, "demand", dpos, level=lid, zone=zone, label=f"{lid} {label}",
+                         demand={"base_lps": BASE_DEMAND[cat], "category": cat, "protected": protected})
+                br = f"P-{code}-D{k}"
+                add_pipe(br, tee, dn, "branch", DIAMETER["branch"], MINOR_K["branch"], lid, zone,
+                         f"{lid} branch to {label.lower()}",
+                         path=[[sx * TEE_X, y, 0.0], [sx * TEE_X, y, sz * DEMAND_Z],
+                               [sx * DEMAND_X, y, sz * DEMAND_Z], dpos], riser=side)
+                add_valve(f"V-{code}-D{k}", br, "start", f"{lid} branch valve {k}", lid, zone, offset=1.2)
+                add_sensor(f"BQ-{code}-{k}", "flow", "branch_clamp", "pipe", br,
+                           f"{lid} branch {k} clamp-on flow", lid, zone, "on_demand", at="start", offset=2.6)
+                add_sensor(f"DM-{code}-{k}", "consumption", "sub_meter", "node", dn,
+                           f"{lid} sub-meter, {label.lower()}", lid, zone, "on_demand")
+
+        # cross-connection: fed from side A, normally closed at side B
+        xc = f"P-{code}-XC"
+        add_pipe(xc, f"N-{code}-A", f"N-{code}-B", "cross", DIAMETER["cross"], MINOR_K["cross"], lid,
+                 f"{lid}-A", f"{lid} cross-connection")
+        add_valve(f"V-{code}-XC", xc, "end", f"{lid} cross-connection valve", lid, f"{lid}-A",
+                  normal="closed", offset=1.0)
+        add_sensor(f"XQ-{code}", "flow", "cross_clamp", "pipe", xc,
+                   f"{lid} cross-connection clamp-on flow", lid, f"{lid}-A", "on_demand", at="start",
+                   offset=2.0)
+
+    # ------------------------------------------------------------- telemetry
+    add_sensor("FT-MAIN", "flow", "telemetry_flow", "pipe", "P-HDR", "Main inflow", None, "PLANT",
+               "telemetry", at="start", offset=1.6)
+    add_sensor("PT-PUMP", "pressure", "telemetry_pressure", "node", "J-POUT", "Pump discharge pressure",
+               None, "PLANT", "telemetry")
+    for side in SIDES:
+        add_sensor(f"FT-R{side}", "flow", "telemetry_flow", "pipe", f"P-R{side}-00",
+                   f"Riser {side} base flow", None, f"R{side}-S0", "telemetry", at="start", offset=2.0)
+        for code in ("03", "07", "11"):
+            add_sensor(f"PT-R{side}-{code}", "pressure", "telemetry_pressure", "node", f"J-{side}-{code}",
+                       f"Riser {side} pressure, L{code}", f"L{code}", f"R{side}-S{section(code)}",
+                       "telemetry")
+        for idx, code in RISER_VALVE_LEVELS.items():
+            add_sensor(f"RQ-{side}-{idx}", "flow", "riser_clamp", "pipe", f"P-R{side}-{code}",
+                       f"Riser {side} clamp-on flow below L{code}", f"L{code}", f"R{side}-S{idx}",
+                       "on_demand", at="start", offset=1.5)
+    add_sensor("FT-XT", "flow", "telemetry_flow", "pipe", "P-XT-A", "Roof tie flow", "ROOF", "ROOF",
+               "telemetry", at="start", offset=3.0)
+    add_sensor("DM-RF", "consumption", "sub_meter", "node", "D-RF", "Roof services sub-meter",
+               "ROOF", "ROOF", "on_demand")
+
+    # --------------------------------------------------------------- patterns
+    patterns = {}
+    for cat, raw in RAW_PATTERNS.items():
+        mean = sum(raw) / len(raw)
+        patterns[cat] = [round(v / mean, 4) for v in raw]
+
+    total_demand = sum(n["demand"]["base_lps"] for n in nodes if n["kind"] == "demand")
+    net = {
+        "schema": "aquadetect.network/1",
+        "meta": {
+            "name": "Baniyas Tower B — representative boosted cold-water network",
+            "disclaimer": building["disclaimer"],
+            "units": {"length": "m", "diameter": "mm", "flow": "L/s", "pressure": "m (head)",
+                      "elevation": "m above ground", "power": "kW", "energy": "kWh"},
+            "counts": {
+                "nodes": len(nodes), "pipes": len(pipes), "valves": len(valves), "sensors": len(sensors),
+                "leak_candidates": sum(1 for p in pipes if p["leak_candidate"]),
+                "demand_nodes": sum(1 for n in nodes if n["kind"] == "demand"),
+                "telemetry_sensors": sum(1 for s in sensors if s["mode"] == "telemetry"),
+                "on_demand_points": sum(1 for s in sensors if s["mode"] == "on_demand"),
+            },
+            "mean_demand_lps": round(total_demand, 4),
+            "total_pipe_length_m": round(sum(p["length"] for p in pipes), 1),
+        },
+        "levels": [{**lv, "pipe_y": round(lv["elevation"] + lv["height"] - CEILING_DROP, 3)} for lv in levels],
+        "hydraulics": {
+            "solver": "EPANET 2.2 (via WNTR)",
+            "headloss": "D-W",
+            "flow_units": "LPS",
+            "demand_model": "PDA",
+            "pda": {"minimum_pressure_m": 0.0, "required_pressure_m": 10.0, "exponent": 0.5},
+            "reservoir_head_m": RESERVOIR_HEAD_M,
+            "leak_model": {"type": "emitter", "equation": "q = C * p^0.5", "exponent": 0.5,
+                           "location": "junction at the pipe midpoint in the investigation model"},
+            "constraints": {"min_service_pressure_m": 10.0, "max_pressure_m": 80.0,
+                            "max_velocity_mps": 2.5,
+                            "pump_speed_min": PUMP["speed"]["min"], "pump_speed_max": PUMP["speed"]["max"]},
+            "tick_minutes": 5,
+            "water": {"density_kg_m3": 998.2, "g_m_s2": 9.80665},
+        },
+        "demand_patterns": patterns,
+        "nodes": nodes,
+        "pipes": pipes,
+        "pumps": [pump],
+        "valves": valves,
+        "sensors": sensors,
+    }
+    return net
+
+
+def main():
+    net = build()
+    out = SHARED / "network.json"
+    out.write_text(json.dumps(net, indent=1), encoding="utf-8")
+    c = net["meta"]["counts"]
+    print(f"wrote {out.relative_to(ROOT)}")
+    print("counts:", json.dumps(c))
+    print("mean demand", net["meta"]["mean_demand_lps"], "L/s | pipe length", net["meta"]["total_pipe_length_m"], "m")
+
+
+if __name__ == "__main__":
+    main()
