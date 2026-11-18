@@ -16,7 +16,8 @@ export function num(value: number | null | undefined, digits = 2): string {
   if (!f) cache.set(digits, (f = nf(digits)));
   // avoid "-0.00"
   const v = Math.abs(value) < 0.5 * 10 ** -digits ? 0 : value;
-  return f.format(v);
+  // a true minus sign: the same width as "+", so signed columns line up
+  return f.format(v).replace("-", "−");
 }
 
 export function signed(value: number | null | undefined, digits = 2): string {
@@ -69,6 +70,21 @@ export const PHASE_LABEL: Record<string, string> = {
   not_resolved: "Not resolved",
   closed_no_action: "Closed, no action",
 };
+
+/**
+ * Phase as shown to the operator. An action that did what was predicted but could not stop the
+ * leak (a pump trim where isolation is unsafe) ends "not resolved" in the lifecycle; on screen it
+ * is named for what is left to do.
+ */
+export function phaseLabel(phase: string | null | undefined, verification?: { status: string } | null, long = false): string {
+  if (phase === "not_resolved" && verification?.status === "partial") return long ? "Reduced, needs repair" : "Needs repair";
+  return PHASE_LABEL[phase ?? "idle"] ?? PHASE_LABEL.idle;
+}
+
+/** Sentences written by the backend: give negative numbers a true minus sign, as the tables have. */
+export function prose(text: string | null | undefined): string {
+  return (text ?? "").replace(/(^|[\s(])-(?=\d)/g, "$1−");
+}
 
 export const SOURCE_LABEL: Record<string, string> = {
   model_estimate: "Model estimate",

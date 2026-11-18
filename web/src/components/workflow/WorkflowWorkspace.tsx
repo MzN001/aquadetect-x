@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Chip, Segmented } from "@/components/ui/Controls";
 import { api } from "@/lib/api";
-import { cn, duration, num, pct, PHASE_LABEL, simClock, wallTime } from "@/lib/format";
+import { cn, duration, num, pct, phaseLabel, prose, simClock, wallTime } from "@/lib/format";
 import { useAqx } from "@/lib/store";
 import type { AgentDescriptor, Incident, SessionSummary, WorkflowEvent, WorkflowNodeId } from "@/lib/types";
 import { ACTOR_LABEL, deriveGraph, NODE_BY_ID } from "./graph";
@@ -49,8 +49,8 @@ function FeedItem({ ev, open, onToggle }: { ev: WorkflowEvent; open: boolean; on
             {wallTime(ev.ts)}
           </span>
         </div>
-        <p className={cn("mt-1 text-[13px] leading-snug", bad && "text-fault")}>{ev.title}</p>
-        {addsDetail(ev.title, ev.detail) && <p className="mt-0.5 text-[12px] leading-snug text-ink-2">{ev.detail}</p>}
+        <p className={cn("mt-1 text-[13px] leading-snug", bad && "text-fault")}>{prose(ev.title)}</p>
+        {addsDetail(ev.title, ev.detail) && <p className="mt-0.5 text-[12px] leading-snug text-ink-2">{prose(ev.detail)}</p>}
       </button>
       {open && (
         <div className="border-t border-line bg-paper px-4 py-3">
@@ -217,6 +217,9 @@ function Details({
   );
 }
 
+/** Recorded sessions listed before "show all". */
+const RECENT = 4;
+
 export default function WorkflowWorkspace() {
   const live = useAqx((s) => s.events);
   const agents = useAqx((s) => s.agents);
@@ -237,6 +240,7 @@ export default function WorkflowWorkspace() {
   const [tab, setTab] = useState<"activity" | "details">("activity");
   const [filter, setFilter] = useState<Filter>("all");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [allSessions, setAllSessions] = useState(false);
   const feed = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
   // With nothing live, show the most recent recorded investigation instead of an empty page.
@@ -307,6 +311,8 @@ export default function WorkflowWorkspace() {
     rejected: shown.filter((e) => e.status === "rejected").length,
   };
   const current = sessions.find((s) => s.id === source);
+  // The list stays short so the replay controls sit above the fold; a picked older session is never hidden.
+  const recent = allSessions ? sessions : sessions.filter((s, i) => i < RECENT || s.id === source);
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] bg-bg pt-(--nav-h) lg:fixed lg:inset-x-0 lg:bottom-0 lg:top-(--nav-h) lg:grid-cols-[300px_minmax(0,1fr)_400px] lg:grid-rows-[minmax(0,1fr)] lg:pt-0">
@@ -320,8 +326,7 @@ export default function WorkflowWorkspace() {
         <section className="border-t border-line px-5 py-4">
           <h2 className="eyebrow mb-3">Session</h2>
           <ul className="space-y-1">
-            {[{ id: "live", label: "Live session", sub: live.length ? `${PHASE_LABEL[sim?.phase ?? "idle"]} · ${live.length} events` : "No investigation running" }, ...sessions.map((s) => ({ id: s.id, label: s.scenario_title, sub: `${new Date(s.started_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} · ${s.headline}` }))]
-              .slice(0, 9)
+            {[{ id: "live", label: "Live session", sub: live.length ? `${phaseLabel(sim?.phase, liveIncident?.verification)} · ${live.length} events` : "No investigation running" }, ...recent.map((s) => ({ id: s.id, label: s.scenario_title, sub: `${new Date(s.started_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} · ${s.headline}` }))]
               .map((s) => (
                 <li key={s.id}>
                   <button
@@ -342,6 +347,11 @@ export default function WorkflowWorkspace() {
                 </li>
               ))}
           </ul>
+          {sessions.length > RECENT && (
+            <button type="button" aria-expanded={allSessions} onClick={() => setAllSessions((v) => !v)} className="mt-2.5 text-[12px] font-medium underline underline-offset-2">
+              {allSessions ? "Show recent only" : `Show all ${sessions.length} recorded sessions`}
+            </button>
+          )}
           {conn !== "online" && <p className="mt-3 text-[12px] leading-relaxed text-ink-2">The simulation backend is offline, so no sessions can be loaded.</p>}
         </section>
 
@@ -442,7 +452,7 @@ export default function WorkflowWorkspace() {
               : replaying
                 ? `Replay · event ${cursor} of ${base.length}`
                 : source === "live"
-                  ? `Live · ${PHASE_LABEL[sim?.phase ?? "idle"]}`
+                  ? `Live · ${phaseLabel(sim?.phase, liveIncident?.verification)}`
                   : `Recorded · ${current?.scenario_title ?? "session"}`}
           </p>
         </header>

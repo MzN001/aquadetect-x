@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Controls";
-import { cn, num, pct, signed } from "@/lib/format";
+import { cn, num, pct, prose, signed } from "@/lib/format";
 import { elementLabel, indexNetwork, kindOf } from "@/lib/network";
 import { useAqx, useTwinUi } from "@/lib/store";
 import type { Incident, Intervention, InterventionOutcome, Phase, Range3 } from "@/lib/types";
@@ -129,7 +129,7 @@ function PlanBlock({ incident }: { incident: Incident }) {
       {rec ? (
         <>
           <p className="text-[15px] font-medium leading-snug tracking-[-0.01em]">{rec.title}</p>
-          <p className="mt-1.5 text-[12.5px] leading-relaxed text-fg-2">{plan.rationale}</p>
+          <p className="mt-1.5 text-[12.5px] leading-relaxed text-fg-2">{prose(plan.rationale)}</p>
           <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Actions">
             {rec.actions.map((a, i) => (
               <li key={i}>
@@ -180,7 +180,7 @@ function PlanBlock({ incident }: { incident: Incident }) {
           )}
         </>
       ) : (
-        <p className="text-[13px] leading-relaxed text-fg-2">{plan.rationale}</p>
+        <p className="text-[13px] leading-relaxed text-fg-2">{prose(plan.rationale)}</p>
       )}
 
       {(others.length > 0 || plan.rejected.length > 0) && (
@@ -338,7 +338,7 @@ export function IncidentPanel() {
             )
           }
         >
-          {inv && <p className="text-[13px] leading-relaxed">{inv.conclusion}</p>}
+          {inv && <p className="text-[13px] leading-relaxed">{prose(inv.conclusion)}</p>}
           {!inv && recent.length > 0 && (
             <ul className="space-y-1 text-[12px] leading-snug text-fg-2" aria-live="polite">
               {recent.map((e) => (
@@ -453,7 +453,7 @@ export function IncidentPanel() {
           }
         >
           <p className="text-[13px] leading-relaxed">
-            {incident.verification?.summary ?? `${incident.executed.title} applied to the twin. Waiting for fresh readings.`}
+            {prose(incident.verification?.summary) || `${incident.executed.title} applied to the twin. Waiting for fresh readings.`}
           </p>
           {incident.verification && (
             <table className="mt-3 w-full text-left text-[12px]">

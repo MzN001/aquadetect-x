@@ -17,7 +17,7 @@ import {
 import { Button, LinkButton } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Controls";
 import { api } from "@/lib/api";
-import { cn, num, pct, PHASE_LABEL, signed } from "@/lib/format";
+import { cn, num, pct, phaseLabel, prose, signed } from "@/lib/format";
 import { useAqx } from "@/lib/store";
 import type { Evaluation, Incident, Intervention, MethodResult, SessionRecord, SessionSummary } from "@/lib/types";
 
@@ -226,7 +226,7 @@ function Interventions({ incident }: { incident: Incident }) {
             {plan.status === "recommended" ? "Passed safety validation" : plan.status === "no_action" ? "No action needed" : "Not decided"}
           </Chip>
         </div>
-        <p className="mt-3 max-w-[70ch] text-[14px] leading-relaxed text-fg-2">{plan.rationale}</p>
+        <p className="mt-3 max-w-[70ch] text-[14px] leading-relaxed text-fg-2">{prose(plan.rationale)}</p>
         {plan.tradeoffs.length > 0 && (
           <ul className="mt-4 grid gap-2 border-t border-line pt-4 text-[13.5px] leading-relaxed md:grid-cols-2">
             {plan.tradeoffs.map((t) => (
@@ -417,7 +417,7 @@ function BeforeAfter({ incident }: { incident: Incident }) {
             <p className="eyebrow">Predicted against observed, after the action</p>
             <Chip tone={v.status === "verified" ? "ok" : v.status === "partial" ? "warn" : "fault"}>{v.status === "verified" ? "Verified" : v.status === "partial" ? "Partly resolved" : "Not resolved"}</Chip>
           </div>
-          <p className="mb-4 max-w-[75ch] text-[13.5px] leading-relaxed">{v.summary}</p>
+          <p className="mb-4 max-w-[75ch] text-[13.5px] leading-relaxed">{prose(v.summary)}</p>
           <div className="relative overflow-x-auto">
             <table className="w-full min-w-[520px] text-[13px]">
               <caption className="sr-only">Predicted and observed values after the intervention</caption>
@@ -716,7 +716,12 @@ export default function ResultsView() {
             <div className="grid gap-px border border-line bg-line sm:grid-cols-2 xl:grid-cols-4">
               <Fact label="Detected" value={<span className="num">{incident.anomaly?.clock ?? "—"}</span>} sub={incident.anomaly ? `score ${num(incident.anomaly.score, 1)} against a limit of ${num(incident.anomaly.threshold, 1)}` : "No anomaly recorded"} />
               <Fact label="Diagnosed cause" value={summary?.cause} sub={summary?.causeSub} />
-              <Fact label="Outcome" value={PHASE_LABEL[incident.phase]} tone={incident.phase === "resolved" ? "ok" : incident.phase === "not_resolved" ? "fault" : undefined} sub={incident.executed ? incident.executed.title : "No action applied"} />
+              <Fact
+                label="Outcome"
+                value={phaseLabel(incident.phase, incident.verification, true)}
+                tone={incident.phase === "resolved" ? "ok" : incident.verification?.status === "partial" ? "warn" : incident.phase === "not_resolved" ? "fault" : undefined}
+                sub={incident.executed ? incident.executed.title : "No action applied"}
+              />
               <Fact label="Decision engine" value={record.engine.mode === "llm" ? "LLM" : "Policy"} sub={record.engine.mode === "llm" ? (record.engine.model ?? "") : "Built-in decision policy"} />
             </div>
             {incident.anomaly && (
