@@ -114,23 +114,30 @@ function CameraRig({ pose }: { pose: "arrival" | "home" }) {
   const first = useRef(true);
   const network = useAqx((s) => s.network);
   const focus = useTwinUi((s) => s.focus);
+  const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height));
+  // On portrait screens the same framing would crop the tower, so the camera stands further back.
+  const home = useMemo(() => {
+    const k = aspect >= 1.15 ? 1 : Math.min(2.4, 1.15 / Math.max(aspect, 0.4));
+    const pos = HOME.pos.map((v, i) => HOME.target[i] + (v - HOME.target[i]) * k) as Vec3;
+    return { pos, target: HOME.target };
+  }, [aspect]);
 
   useEffect(() => {
     const c = ref.current;
     if (!c) return;
     if (first.current) {
       first.current = false;
-      const p = pose === "arrival" ? ARRIVAL : HOME;
+      const p = pose === "arrival" ? ARRIVAL : home;
       void c.setLookAt(...p.pos, ...p.target, false);
       return;
     }
     if (pose === "home") {
       c.smoothTime = 1.15;
-      void c.setLookAt(...HOME.pos, ...HOME.target, true).then(() => {
+      void c.setLookAt(...home.pos, ...home.target, true).then(() => {
         c.smoothTime = 0.32;
       });
     }
-  }, [pose]);
+  }, [pose, home]);
 
   useEffect(() => {
     const c = ref.current;
@@ -139,7 +146,7 @@ function CameraRig({ pose }: { pose: "arrival" | "home" }) {
       const dir = new THREE.Vector3(-0.48, lift, 0.8).normalize().multiplyScalar(dist);
       void c.setLookAt(t[0] + dir.x, t[1] + dir.y, t[2] + dir.z, t[0], t[1], t[2], true);
     };
-    if (focus.target === "home") return void c.setLookAt(...HOME.pos, ...HOME.target, true);
+    if (focus.target === "home") return void c.setLookAt(...home.pos, ...home.target, true);
     if (!network) return;
     const lv = network.levels.find((l) => l.id === focus.target);
     if (lv) return to([0, lv.elevation + 1.6, 0], 62, 0.42);
@@ -147,6 +154,7 @@ function CameraRig({ pose }: { pose: "arrival" | "home" }) {
     const kind = kindOf(idx, focus.target);
     const pos = kind ? elementPos(idx, kind, focus.target) : null;
     if (pos) to(pos, 30);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a focus request moves the camera once; resizing must not replay it
   }, [focus, network]);
 
   return (

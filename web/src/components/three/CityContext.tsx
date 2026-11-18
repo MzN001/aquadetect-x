@@ -18,7 +18,7 @@ const C = {
   roadDay: new THREE.Color("#e9e3d6"),
   roadNight: new THREE.Color("#1a1918"),
   blockDay: new THREE.Color("#ebe5d8"),
-  blockNight: new THREE.Color("#161615"),
+  blockNight: new THREE.Color("#0b0b0a"),
 };
 
 function buildBlocks(data: ContextData) {
@@ -162,7 +162,7 @@ export function CityContext({ night, visible = true }: { night: boolean; visible
     roads.current?.color.copy(C.roadDay).lerp(C.roadNight, kk);
     if (blocks.current) {
       blocks.current.color.copy(C.blockDay).lerp(C.blockNight, kk);
-      blocks.current.emissive.setScalar(0.012 * kk);
+      blocks.current.emissive.setScalar(0);
     }
     if (shadow.current) shadow.current.opacity = 0.16 * (1 - kk);
   });

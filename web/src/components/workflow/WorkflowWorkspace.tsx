@@ -300,7 +300,7 @@ export default function WorkflowWorkspace() {
   const current = sessions.find((s) => s.id === source);
 
   return (
-    <div className="fixed inset-x-0 bottom-0 top-(--nav-h) grid grid-rows-[auto_minmax(0,1fr)_minmax(0,1fr)] bg-bg lg:grid-cols-[300px_minmax(0,1fr)_400px] lg:grid-rows-1">
+    <div className="grid grid-cols-[minmax(0,1fr)] bg-bg pt-(--nav-h) lg:fixed lg:inset-x-0 lg:bottom-0 lg:top-(--nav-h) lg:grid-cols-[300px_minmax(0,1fr)_400px] lg:grid-rows-[minmax(0,1fr)] lg:pt-0">
       {/* session and replay */}
       <aside className="scroll-quiet overflow-y-auto border-b border-line lg:border-b-0 lg:border-r" aria-label="Session controls">
         <div className="px-5 pb-4 pt-6">
@@ -420,14 +420,14 @@ export default function WorkflowWorkspace() {
       </aside>
 
       {/* the diagram */}
-      <section className="flex min-h-[340px] flex-col" aria-label="Workflow diagram">
+      <section className="flex h-[620px] flex-col lg:h-auto lg:min-h-0" aria-label="Workflow diagram">
         <header className="flex h-12 shrink-0 items-center justify-between gap-4 border-b border-line px-5">
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <Chip tone="invert">Agent</Chip>
             <Chip className="border-dashed">Tool</Chip>
-            <Chip>Pipeline stage</Chip>
+            <Chip className="max-sm:hidden">Pipeline stage</Chip>
           </div>
-          <p className="eyebrow truncate" aria-live="polite">
+          <p className="eyebrow min-w-0 truncate" aria-live="polite">
             {base.length === 0
               ? "Waiting for an investigation"
               : replaying
@@ -448,7 +448,7 @@ export default function WorkflowWorkspace() {
             }}
           />
           {base.length === 0 && (
-            <p className="absolute bottom-6 right-6 max-w-[250px] border border-line bg-surface px-4 py-3.5 text-[12.5px] leading-relaxed text-ink-2">
+            <p className="absolute bottom-6 right-6 max-w-[250px] border border-line bg-surface px-4 py-3.5 text-[12.5px] leading-relaxed text-ink-2 max-lg:hidden">
               Nothing has run yet. Start a scenario in the{" "}
               <Link href="/twin" className="font-medium text-ink underline underline-offset-2">
                 Digital Twin
@@ -460,7 +460,7 @@ export default function WorkflowWorkspace() {
       </section>
 
       {/* activity and details */}
-      <aside className="flex min-h-0 flex-col border-t border-line lg:border-l lg:border-t-0" aria-label="Execution activity">
+      <aside className="flex h-[560px] min-h-0 flex-col border-t border-line lg:h-auto lg:border-l lg:border-t-0" aria-label="Execution activity">
         <div role="tablist" aria-label="Activity or details" className="grid shrink-0 grid-cols-2 border-b border-line">
           {(["activity", "details"] as const).map((t) => (
             <button

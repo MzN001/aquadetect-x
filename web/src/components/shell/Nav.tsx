@@ -13,14 +13,14 @@ const LINKS = [
   { href: "/results", label: "Results" },
 ];
 
-export function Wordmark({ className }: { className?: string }) {
+export function Wordmark({ className, compact = false }: { className?: string; compact?: boolean }) {
   return (
     <span className={cn("inline-flex items-center gap-2.5 text-[15px] font-semibold tracking-[-0.02em]", className)}>
       <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
         <circle cx="9" cy="9" r="8.25" stroke="currentColor" strokeWidth="1.5" />
         <path d="M9 4.2c2 2.5 3 4.1 3 5.6a3 3 0 1 1-6 0c0-1.5 1-3.1 3-5.6Z" fill="currentColor" />
       </svg>
-      <span>
+      <span className={cn(compact && "max-[480px]:sr-only")}>
         AquaDetect <span className="font-mono text-[13px] font-medium">X</span>
       </span>
     </span>
@@ -65,12 +65,12 @@ export function Nav() {
       >
         Skip to content
       </a>
-      <div className="mx-auto flex h-full max-w-[1680px] items-center justify-between gap-6 px-5 md:px-8">
+      <div className="mx-auto flex h-full max-w-[1680px] items-center justify-between gap-3 px-4 sm:gap-6 sm:px-5 md:px-8">
         <Link href="/" aria-label="AquaDetect X, overview" className="shrink-0">
-          <Wordmark />
+          <Wordmark compact />
         </Link>
 
-        <nav aria-label="Primary" className="flex items-center gap-0.5 md:gap-1">
+        <nav aria-label="Primary" className="flex min-w-0 items-center gap-0 md:gap-1">
           {LINKS.map((l) => {
             const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
             return (
