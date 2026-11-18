@@ -4,7 +4,6 @@ import { ArrowRight, Check as CheckIcon, Download, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   CartesianGrid,
-  LabelList,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -56,8 +55,15 @@ function Fact({ label, value, sub, tone }: { label: string; value: ReactNode; su
   );
 }
 
-function Th({ children, right }: { children: ReactNode; right?: boolean }) {
-  return <th scope="col" className={cn("eyebrow border-b border-line-strong pb-2 font-normal", right ? "text-right" : "text-left")}>{children}</th>;
+/** True when a predicted range is wider than the two decimals it is printed with. */
+const hasWidth = (r: { low: number; high: number }) => r.high - r.low >= 0.005;
+
+function Th({ children, right, pad }: { children: ReactNode; right?: boolean; pad?: boolean }) {
+  return (
+    <th scope="col" className={cn("eyebrow whitespace-nowrap border-b border-line-strong pb-2 font-normal", right ? "pl-5 text-right" : "text-left", pad && "pl-4")}>
+      {children}
+    </th>
+  );
 }
 
 function ChartTip({ active, payload, render }: { active?: boolean; payload?: { payload: Record<string, unknown> }[]; render: (d: Record<string, unknown>) => ReactNode }) {
@@ -112,7 +118,7 @@ function Evidence({ incident }: { incident: Incident }) {
       )}
 
       {inv.measurements.length > 0 ? (
-        <div className="mt-8 overflow-x-auto">
+        <div className="relative mt-8 overflow-x-auto">
           <table className="w-full min-w-[640px] text-[13px]">
             <caption className="sr-only">Measurements the Investigation Agent requested, in order</caption>
             <thead>
@@ -134,15 +140,15 @@ function Evidence({ incident }: { incident: Incident }) {
                     <p>{m.label}</p>
                     <p className="mt-0.5 text-[12px] leading-snug text-fg-2">{m.reason}</p>
                   </td>
-                  <td className="num py-3 text-right text-water">{num(m.eig_bits, 2)} bit</td>
-                  <td className="num py-3 text-right">{num(m.cost_min, 0)} min</td>
-                  <td className="num py-3 text-right">
+                  <td className="num py-3 pl-5 text-right text-water">{num(m.eig_bits, 2)} bit</td>
+                  <td className="num py-3 pl-5 text-right">{num(m.cost_min, 0)} min</td>
+                  <td className="num py-3 pl-5 text-right">
                     {num(m.value, 3)} {m.unit}
                   </td>
-                  <td className="num py-3 text-right text-fg-2">
+                  <td className="num py-3 pl-5 text-right text-fg-2">
                     {num(m.expected_no_fault, 3)} {m.unit}
                   </td>
-                  <td className="num py-3 text-right">
+                  <td className="num py-3 pl-5 text-right">
                     {num(m.entropy_before_bits, 1)} → {num(m.entropy_after_bits, 1)}
                   </td>
                 </tr>
@@ -187,8 +193,24 @@ function Interventions({ incident }: { incident: Incident }) {
           <line x1={cx - 5} y1={cy + 5} x2={cx + 5} y2={cy - 5} />
         </g>
       );
-    if (k === "baseline") return <rect x={cx - 5} y={cy - 5} width={10} height={10} fill="#f4f0e8" stroke="#6c685f" strokeWidth={1.5} />;
-    return <circle cx={cx} cy={cy} r={k === "recommended" ? 7 : 5.5} fill={k === "recommended" ? "#171717" : "#f4f0e8"} stroke={k === "dominated" ? "#9a9488" : "#171717"} strokeWidth={1.5} />;
+    const tag = (text: string, left: boolean) => (
+      <text x={cx + (left ? -12 : 12)} y={cy + 4} textAnchor={left ? "end" : "start"} style={{ ...tick, fill: "#171717", fontSize: 11 }}>
+        {text}
+      </text>
+    );
+    if (k === "baseline")
+      return (
+        <g>
+          <rect x={cx - 5} y={cy - 5} width={10} height={10} fill="#f4f0e8" stroke="#6c685f" strokeWidth={1.5} />
+          {tag("Do nothing", true)}
+        </g>
+      );
+    return (
+      <g>
+        <circle cx={cx} cy={cy} r={k === "recommended" ? 7 : 5.5} fill={k === "recommended" ? "#171717" : "#f4f0e8"} stroke={k === "dominated" ? "#9a9488" : "#171717"} strokeWidth={1.5} />
+        {k === "recommended" && tag("Recommended", false)}
+      </g>
+    );
   };
 
   return (
@@ -222,10 +244,10 @@ function Interventions({ incident }: { incident: Incident }) {
           <p className="mb-3 text-[12.5px] text-fg-2">Lower-left is better. Marker size grows with unserved demand. A cross marks an option the safety validator rejected.</p>
           <div className="h-[300px]" role="img" aria-label="Scatter plot of water lost against pump energy for every simulated option. The table below carries the same numbers.">
             <ResponsiveContainer width="100%" height="100%">
-              <ScatterChart margin={{ top: 24, right: 28, bottom: 26, left: 6 }}>
+              <ScatterChart margin={{ top: 16, right: 28, bottom: 26, left: 22 }}>
                 <CartesianGrid stroke="#e3ddd2" />
                 <XAxis type="number" dataKey="water" name="Water lost" tick={tick} tickLine={false} axisLine={{ stroke: "#c9c2b4" }} domain={[0, "auto"]} label={{ value: "Water lost, m³", position: "bottom", offset: 6, ...tick }} />
-                <YAxis type="number" dataKey="energy" name="Pump energy" tick={tick} tickLine={false} axisLine={{ stroke: "#c9c2b4" }} domain={["auto", "auto"]} label={{ value: "Pump energy, kWh", angle: -90, position: "insideLeft", offset: 12, ...tick }} />
+                <YAxis type="number" dataKey="energy" name="Pump energy" tick={tick} tickLine={false} axisLine={{ stroke: "#c9c2b4" }} domain={["auto", "auto"]} label={{ value: "Pump energy, kWh", angle: -90, position: "insideLeft", offset: -8, style: { textAnchor: "middle" }, ...tick }} />
                 <ZAxis type="number" dataKey="unserved" range={[70, 70]} />
                 <Tooltip
                   cursor={false}
@@ -242,16 +264,14 @@ function Interventions({ incident }: { incident: Incident }) {
                     />
                   }
                 />
-                <Scatter data={[base, ...points]} shape={shape} isAnimationActive={false}>
-                  <LabelList dataKey="tag" position="top" offset={10} style={{ ...tick, fill: "#171717" }} />
-                </Scatter>
+                <Scatter data={[base, ...points]} shape={shape} isAnimationActive={false} />
               </ScatterChart>
             </ResponsiveContainer>
           </div>
         </figure>
       )}
 
-      <div className="mt-8 overflow-x-auto">
+      <div className="relative mt-8 overflow-x-auto">
         <table className="w-full min-w-[720px] text-[13px]">
           <caption className="sr-only">Every intervention considered, with predicted outcome and safety result</caption>
           <thead>
@@ -261,16 +281,16 @@ function Interventions({ incident }: { incident: Incident }) {
               <Th right>Pump energy</Th>
               <Th right>Unserved</Th>
               <Th right>Min. pressure</Th>
-              <Th>Result</Th>
+              <Th pad>Result</Th>
             </tr>
           </thead>
           <tbody>
             <tr className="border-b border-line text-fg-2">
               <td className="py-3 pr-4">Do nothing</td>
-              <td className="num py-3 text-right">{num(plan.baseline.water_loss_m3.expected, 2)} m³</td>
-              <td className="num py-3 text-right">{num(plan.baseline.pump_energy_kwh.expected, 2)} kWh</td>
-              <td className="num py-3 text-right">{num(plan.baseline.unserved_demand_m3, 3)} m³</td>
-              <td className="num py-3 text-right">{num(plan.baseline.min_pressure_m, 1)} m</td>
+              <td className="num py-3 pl-5 text-right">{num(plan.baseline.water_loss_m3.expected, 2)} m³</td>
+              <td className="num py-3 pl-5 text-right">{num(plan.baseline.pump_energy_kwh.expected, 2)} kWh</td>
+              <td className="num py-3 pl-5 text-right">{num(plan.baseline.unserved_demand_m3, 3)} m³</td>
+              <td className="num py-3 pl-5 text-right">{num(plan.baseline.min_pressure_m, 1)} m</td>
               <td className="py-3 pl-4">Reference</td>
             </tr>
             {rows.map((i: Intervention) => {
@@ -283,21 +303,23 @@ function Interventions({ incident }: { incident: Incident }) {
                     <p className={cn(isRec && "font-medium")}>{i.title}</p>
                     {(failed || rej) && <p className="mt-0.5 text-[12px] leading-snug text-fault">{rej?.reason ?? i.safety?.violations.join("; ")}</p>}
                   </td>
-                  <td className="num py-3 text-right">
+                  <td className="num py-3 pl-5 text-right">
                     {i.outcome ? (
                       <>
                         {num(i.outcome.water_loss_m3.expected, 2)} m³
-                        <span className="block text-[11px] text-fg-2">
-                          {num(i.outcome.water_loss_m3.low, 2)}–{num(i.outcome.water_loss_m3.high, 2)}
-                        </span>
+                        {hasWidth(i.outcome.water_loss_m3) && (
+                          <span className="block text-[11px] text-fg-2">
+                            {num(i.outcome.water_loss_m3.low, 2)} to {num(i.outcome.water_loss_m3.high, 2)}
+                          </span>
+                        )}
                       </>
                     ) : (
                       "—"
                     )}
                   </td>
-                  <td className="num py-3 text-right">{i.outcome ? `${num(i.outcome.pump_energy_kwh.expected, 2)} kWh` : "—"}</td>
-                  <td className="num py-3 text-right">{i.outcome ? `${num(i.outcome.unserved_demand_m3, 3)} m³` : "—"}</td>
-                  <td className="num py-3 text-right">{i.outcome ? `${num(i.outcome.min_pressure_m, 1)} m` : "—"}</td>
+                  <td className="num py-3 pl-5 text-right">{i.outcome ? `${num(i.outcome.pump_energy_kwh.expected, 2)} kWh` : "—"}</td>
+                  <td className="num py-3 pl-5 text-right">{i.outcome ? `${num(i.outcome.unserved_demand_m3, 3)} m³` : "—"}</td>
+                  <td className="num py-3 pl-5 text-right">{i.outcome ? `${num(i.outcome.min_pressure_m, 1)} m` : "—"}</td>
                   <td className="py-3 pl-4">
                     <Chip tone={isRec ? "invert" : failed ? "fault" : i.pareto ? "water" : "plain"}>
                       {isRec ? "Recommended" : failed ? "Rejected" : !i.outcome ? "Not simulated" : i.pareto ? "Pareto-efficient" : "Dominated"}
@@ -318,8 +340,8 @@ function Interventions({ incident }: { incident: Incident }) {
               <li key={c.id} className="flex items-start gap-2 border-b border-line pb-2">
                 {c.passed ? <CheckIcon className="mt-0.5 size-4 shrink-0 text-ok" aria-label="Passed" /> : <X className="mt-0.5 size-4 shrink-0 text-fault" aria-label="Failed" />}
                 <span>
-                  {c.label}
-                  <span className="num ml-2 text-fg-2">{c.detail}</span>
+                  <span className="font-medium">{c.label}</span>
+                  <span className="block text-[12.5px] leading-snug text-fg-2">{c.detail}</span>
                 </span>
               </li>
             ))}
@@ -383,7 +405,7 @@ function BeforeAfter({ incident }: { incident: Incident }) {
         {incident.executed ? ", which the operator approved." : ". It has not been approved yet."}
       </p>
       <div className="grid gap-px border border-line bg-line md:grid-cols-3">
-        <Compare label="Water lost" unit="m³" before={b.water_loss_m3.expected} after={o.water_loss_m3.expected} note={`Range across the leading hypotheses ${num(o.water_loss_m3.low, 2)}–${num(o.water_loss_m3.high, 2)} m³`} />
+        <Compare label="Water lost" unit="m³" before={b.water_loss_m3.expected} after={o.water_loss_m3.expected} note={hasWidth(o.water_loss_m3) ? `Range across the leading hypotheses: ${num(o.water_loss_m3.low, 2)} to ${num(o.water_loss_m3.high, 2)} m³` : "The same under every leading hypothesis"} />
         <Compare label="Pump energy" unit="kWh" before={b.pump_energy_kwh.expected} after={o.pump_energy_kwh.expected} note="From modelled pump head, flow and efficiency" />
         <Compare label="Unserved demand" unit="m³" before={b.unserved_demand_m3} after={o.unserved_demand_m3} note={o.affected_levels.length ? `Service interrupted on ${o.affected_levels.join(", ")}` : "No fixture group loses service"} />
       </div>
@@ -395,7 +417,7 @@ function BeforeAfter({ incident }: { incident: Incident }) {
             <Chip tone={v.status === "verified" ? "ok" : v.status === "partial" ? "warn" : "fault"}>{v.status === "verified" ? "Verified" : v.status === "partial" ? "Partly resolved" : "Not resolved"}</Chip>
           </div>
           <p className="mb-4 max-w-[75ch] text-[13.5px] leading-relaxed">{v.summary}</p>
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[520px] text-[13px]">
               <caption className="sr-only">Predicted and observed values after the intervention</caption>
               <thead>
@@ -413,10 +435,10 @@ function BeforeAfter({ incident }: { incident: Incident }) {
                     <td className="py-2.5 pr-4">
                       {m.name} <span className="text-[12px] text-fg-2">{m.unit}</span>
                     </td>
-                    <td className="num py-2.5 text-right">{num(m.before, 3)}</td>
-                    <td className="num py-2.5 text-right">{num(m.predicted_after, 3)}</td>
-                    <td className="num py-2.5 text-right">{num(m.observed_after, 3)}</td>
-                    <td className="num py-2.5 text-right text-fg-2">{signed(m.observed_after - m.predicted_after, 3)}</td>
+                    <td className="num py-2.5 pl-5 text-right">{num(m.before, 3)}</td>
+                    <td className="num py-2.5 pl-5 text-right">{num(m.predicted_after, 3)}</td>
+                    <td className="num py-2.5 pl-5 text-right">{num(m.observed_after, 3)}</td>
+                    <td className="num py-2.5 pl-5 text-right text-fg-2">{signed(m.observed_after - m.predicted_after, 3)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -495,7 +517,7 @@ function Benchmark() {
       )}
       {ev && view === "ready" && (
         <>
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[720px] text-[13px]">
               <caption className="sr-only">Benchmark results for the three methods</caption>
               <thead>

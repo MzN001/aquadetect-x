@@ -314,7 +314,13 @@ export const useTwinUi = create<TwinUi>((set) => ({
 if (typeof window !== "undefined") {
   useAqx.subscribe((state, prev) => {
     const id = state.incident?.id ?? null;
-    if (id && id !== (prev.incident?.id ?? null)) useTwinUi.setState({ panel: "incident", alertFor: id });
+    if (id && id !== (prev.incident?.id ?? null)) {
+      useTwinUi.setState({ panel: "incident", alertFor: id });
+      // the alert is a nudge, not a modal: it clears itself, and the Incident tab keeps the detail
+      setTimeout(() => {
+        if (useTwinUi.getState().alertFor === id) useTwinUi.setState({ alertFor: null });
+      }, 14000);
+    }
     if (!id && prev.incident) useTwinUi.setState({ alertFor: null });
   });
 }

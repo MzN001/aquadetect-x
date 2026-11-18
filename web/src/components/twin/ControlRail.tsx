@@ -39,7 +39,7 @@ export function ControlRail({ onReplayIntro }: { onReplayIntro: () => void }) {
   const tone = phase === "monitoring" ? "water" : phase === "resolved" ? "ok" : phase === "idle" ? "plain" : "warn";
 
   return (
-    <aside className="panel pointer-events-auto flex max-h-full w-[272px] flex-col text-fg" aria-label="Simulation controls">
+    <aside className="panel pointer-events-auto flex max-h-full w-[284px] flex-col text-fg" aria-label="Simulation controls">
       <header className="flex items-center justify-between gap-3 px-4 py-3">
         <button
           type="button"

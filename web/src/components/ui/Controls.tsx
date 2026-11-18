@@ -153,7 +153,7 @@ export function Chip({ children, tone = "plain", className }: { children: ReactN
   return (
     <span
       className={cn(
-        "inline-flex h-[22px] items-center gap-1.5 border px-2 font-mono text-[10.5px] uppercase leading-none tracking-[0.07em]",
+        "inline-flex h-[22px] shrink-0 items-center gap-1.5 whitespace-nowrap border px-2 font-mono text-[10.5px] uppercase leading-none tracking-[0.07em]",
         tones[tone],
         className,
       )}

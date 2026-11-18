@@ -43,7 +43,7 @@ function Progress({ phase }: { phase: Phase }) {
 
 function Block({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
   return (
-    <section className="border-b border-line px-4 py-4 last:border-b-0">
+    <section className="relative border-b border-line px-4 py-4 last:border-b-0">
       <header className="mb-3 flex items-center justify-between gap-3">
         <h3 className="eyebrow">{title}</h3>
         {right}
@@ -65,9 +65,11 @@ function Bar({ value, tone = "warn" }: { value: number; tone?: "warn" | "water" 
 const range = (r: Range3, d = 2) => (
   <>
     {num(r.expected, d)}
-    <span className="ml-1 text-[10.5px] text-fg-2">
-      {num(r.low, d)}–{num(r.high, d)}
-    </span>
+    {r.high - r.low > 0.5 * 10 ** -d && (
+      <span className="ml-1.5 text-[10.5px] text-fg-2">
+        ({num(r.low, d)} to {num(r.high, d)})
+      </span>
+    )}
   </>
 );
 
@@ -162,8 +164,8 @@ function PlanBlock({ incident }: { incident: Incident }) {
                     <X className="mt-0.5 size-3.5 shrink-0 text-fault" aria-label="Failed" />
                   )}
                   <span>
-                    {c.label}
-                    <span className="num ml-1.5 text-fg-2">{c.detail}</span>
+                    <span className="font-medium">{c.label}</span>
+                    <span className="block text-fg-2">{c.detail}</span>
                   </span>
                 </li>
               ))}
@@ -296,14 +298,16 @@ export function IncidentPanel() {
 
       {a && (
         <Block title="Anomaly" right={<span className="num text-[11px] text-fg-2">{a.clock}</span>}>
-          <div className="flex items-end justify-between gap-3">
-            <p className="num text-[26px] leading-none tracking-[-0.03em]">
-              {num(a.score, 1)}
-              <span className="ml-1.5 text-[11px] text-fg-2">score, limit {num(a.threshold, 1)}</span>
-            </p>
-            <Chip tone="warn">{pct(a.confidence, 1)} percentile</Chip>
-          </div>
-          <p className="mt-2 text-[11.5px] text-fg-2">{a.method}</p>
+          <p className="num text-[26px] leading-none tracking-[-0.03em] text-warn">
+            {num(a.score, 1)}
+            <span className="ml-1.5 text-[11px] tracking-normal text-fg-2">score, limit {num(a.threshold, 1)}</span>
+          </p>
+          <p className="mt-2.5 text-[12.5px] leading-snug">
+            {a.confidence >= 0.9995
+              ? "Higher than every score recorded in normal operation."
+              : `Higher than ${pct(a.confidence, 1)} of the scores recorded in normal operation.`}
+          </p>
+          <p className="mt-1 text-[11.5px] leading-snug text-fg-2">{a.method}</p>
           <ul className="mt-3 space-y-1.5">
             {a.affected_sensors.slice(0, 4).map((s) => (
               <li key={s.sensor_id} className="grid grid-cols-[1fr_auto] items-baseline gap-3 text-[12px]">
@@ -457,20 +461,20 @@ export function IncidentPanel() {
               <thead>
                 <tr className="text-fg-2">
                   <th className="pb-1.5 font-normal">Metric</th>
-                  <th className="pb-1.5 font-normal">Before</th>
-                  <th className="pb-1.5 font-normal">Predicted</th>
-                  <th className="pb-1.5 font-normal">Observed</th>
+                  <th className="pb-1.5 pl-2 text-right font-normal">Before</th>
+                  <th className="pb-1.5 pl-2 text-right font-normal">Predicted</th>
+                  <th className="pb-1.5 pl-2 text-right font-normal">Observed</th>
                 </tr>
               </thead>
               <tbody className="num">
                 {incident.verification.metrics.map((m) => (
-                  <tr key={m.name} className="border-t border-line">
-                    <th className="py-1.5 pr-2 font-sans font-normal text-fg-2">
-                      {m.name} <span className="text-[10.5px]">{m.unit}</span>
+                  <tr key={m.name} className="border-t border-line align-top">
+                    <th className="py-1.5 pr-1 font-sans font-normal leading-snug text-fg-2">
+                      {m.name} <span className="whitespace-nowrap text-[10.5px]">{m.unit}</span>
                     </th>
-                    <td className="py-1.5">{num(m.before, 2)}</td>
-                    <td className="py-1.5">{num(m.predicted_after, 2)}</td>
-                    <td className="py-1.5">{num(m.observed_after, 2)}</td>
+                    <td className="py-1.5 pl-2 text-right">{num(m.before, 2)}</td>
+                    <td className="py-1.5 pl-2 text-right">{num(m.predicted_after, 2)}</td>
+                    <td className="py-1.5 pl-2 text-right">{num(m.observed_after, 2)}</td>
                   </tr>
                 ))}
               </tbody>
