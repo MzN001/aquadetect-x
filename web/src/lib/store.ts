@@ -28,6 +28,8 @@ export interface Building {
     z_axis_bearing_deg: number;
     abu_dhabi: { lat: number; lon: number };
     uae: { lat: number; lon: number };
+    /** block outline from OpenStreetMap, [lon, lat] pairs */
+    footprint_lonlat: [number, number][];
   };
   roof_elevation: number;
   levels: { id: string; name: string; elevation: number; height: number; use: string; documented: boolean }[];

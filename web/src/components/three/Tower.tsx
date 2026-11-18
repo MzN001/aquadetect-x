@@ -33,14 +33,14 @@ const SOLID: Record<Role, { color: string; roughness: number; metalness: number 
 
 /** How much of each surface remains once the facade is switched to X-ray. */
 const GHOST: Record<Role, number> = {
-  stone: 0.05,
-  glass: 0.022,
-  metal: 0.07,
-  core: 0.1,
-  paving: 0.1,
-  hedge: 0.05,
-  slab: 0.075,
-  columns: 0.06,
+  stone: 0.034,
+  glass: 0.012,
+  metal: 0.04,
+  core: 0.07,
+  paving: 0.08,
+  hedge: 0.03,
+  slab: 0.05,
+  columns: 0.045,
 };
 
 export interface LensUniforms {
@@ -162,13 +162,13 @@ export function Tower({ xray, night = true, level = null, lens, structureAlways 
         (e.mat as THREE.MeshBasicMaterial).color.setScalar(night ? 0.91 : 0.3);
         if (e.edges) {
           const lm = e.edges.material as THREE.LineBasicMaterial;
-          lm.opacity = (e.role === "columns" ? 0.1 : 0.34) * show * Math.min(focus, 1.6);
+          lm.opacity = (e.role === "columns" ? 0.07 : 0.22) * show * Math.min(focus, 2.2);
           lm.color.setScalar(lineColor);
         }
         continue;
       }
       const m = e.mat as THREE.MeshStandardMaterial;
-      const ghost = GHOST[e.role] * (e.wingA ? 0.55 : 1);
+      const ghost = GHOST[e.role] * (e.wingA ? 0.32 : 1);
       m.opacity = THREE.MathUtils.lerp(1, ghost, kk);
       if (m.transparent !== ghosted) {
         m.transparent = ghosted;
@@ -177,7 +177,7 @@ export function Tower({ xray, night = true, level = null, lens, structureAlways 
       }
       if (e.edges) {
         const lm = e.edges.material as THREE.LineBasicMaterial;
-        lm.opacity = 0.3 * kk;
+        lm.opacity = 0.22 * kk;
         lm.color.setScalar(lineColor);
       }
       e.mesh.castShadow = shadows && !ghosted && e.role !== "hedge";

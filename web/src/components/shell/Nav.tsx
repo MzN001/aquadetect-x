@@ -44,7 +44,6 @@ export function Nav() {
   const engine = useAqx((s) => s.health?.engine ?? s.sim?.engine ?? null);
   const xray = useTwinUi((s) => s.xray);
   const night = pathname.startsWith("/twin") && xray;
-  const overlay = pathname.startsWith("/twin");
 
   const status =
     conn === "online"
@@ -57,8 +56,7 @@ export function Nav() {
     <header
       data-theme={night ? "night" : undefined}
       className={cn(
-        "fixed inset-x-0 top-0 z-50 h-(--nav-h) text-fg transition-colors duration-500",
-        overlay ? "bg-transparent" : "border-b border-line bg-bg/85 backdrop-blur-md",
+        "fixed inset-x-0 top-0 z-50 h-(--nav-h) border-b border-line bg-bg/80 text-fg backdrop-blur-md transition-colors duration-500",
       )}
     >
       <a
