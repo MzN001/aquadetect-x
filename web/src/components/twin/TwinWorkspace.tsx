@@ -134,7 +134,12 @@ export default function TwinWorkspace() {
   const place = PLACES.find((p) => p.stage === (mapStage === "arrived" ? "campus" : mapStage));
 
   return (
-    <div data-theme={xray ? "night" : undefined} className="fixed inset-0 overflow-hidden bg-bg text-fg transition-colors duration-700">
+    <div
+      data-theme={xray ? "night" : undefined}
+      data-stage={stage ?? "boot"}
+      data-map-stage={mapStage}
+      className="fixed inset-0 overflow-clip bg-bg text-fg transition-colors duration-700"
+    >
       <div className="absolute inset-0">
         <SceneBoundary>{sceneMounted && <TwinScene pose={pose} />}</SceneBoundary>
       </div>
@@ -149,7 +154,7 @@ export default function TwinWorkspace() {
           {/* paper wash so the caption stays readable once the city blocks rise behind it */}
           <div
             aria-hidden
-            className="pointer-events-none absolute left-0 top-0 h-[62%] w-[58%] bg-[radial-gradient(ellipse_at_top_left,var(--paper)_22%,transparent_68%)]"
+            className="pointer-events-none absolute left-0 top-0 h-[64%] w-[60%] bg-[radial-gradient(ellipse_at_top_left,var(--paper)_38%,transparent_74%)]"
           />
           <div className="pointer-events-none absolute inset-x-0 top-(--nav-h) mx-auto flex max-w-[1680px] items-start justify-between px-5 pt-8 md:px-8">
             <div className="text-ink">
@@ -218,7 +223,7 @@ export default function TwinWorkspace() {
               </button>
             ))}
           </div>
-          <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="scroll-quiet min-h-0 flex-1 overflow-y-auto">
+          <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="scroll-quiet relative min-h-0 flex-1 overflow-y-auto">
             {tab === "incident" ? <IncidentPanel /> : <InspectorPanel />}
           </div>
         </aside>
@@ -226,7 +231,7 @@ export default function TwinWorkspace() {
         {/* small screens: the same panels as sheets */}
         <div className="pointer-events-auto absolute inset-x-3 bottom-[86px] flex flex-col gap-2 lg:hidden">
           {sheet && (
-            <div className="panel scroll-quiet max-h-[52svh] overflow-y-auto">
+            <div className="panel scroll-quiet relative max-h-[52svh] overflow-y-auto">
               {sheet === "controls" ? (
                 <ControlRail onReplayIntro={replay} />
               ) : tab === "incident" ? (

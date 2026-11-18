@@ -63,6 +63,8 @@ function toPaper(style: StyleSpecification): StyleSpecification {
       paint["text-halo-color"] = P.paper;
       paint["text-halo-width"] = 1.4;
       if (id.includes("shield")) (l.layout ??= {}).visibility = "none";
+      if (id === "label_city_capital" && l.filter)
+        l.filter = ["all", l.filter, ["!=", ["coalesce", ["get", "name:en"], ["get", "name:latin"], ["get", "name"]], "Abu Dhabi"]] as typeof l.filter;
     }
     return l;
   });
@@ -146,9 +148,13 @@ export default function MapIntro({ building, onStage, onDone, onFail }: Props) {
           "fill-extrusion-opacity": 0.92,
         },
       });
+      const ring = geo.footprint_lonlat;
+      const cx = ring.reduce((a, p) => a + p[0], 0) / ring.length;
+      const cy = ring.reduce((a, p) => a + p[1], 0) / ring.length;
+      const proud = ring.map(([lon, lat]) => [cx + (lon - cx) * 1.035, cy + (lat - cy) * 1.035]);
       m.addSource("aqx-campus", {
         type: "geojson",
-        data: { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [geo.footprint_lonlat] } },
+        data: { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [proud] } },
       });
       m.addLayer({
         id: "aqx-campus-3d",
@@ -157,8 +163,9 @@ export default function MapIntro({ building, onStage, onDone, onFail }: Props) {
         minzoom: 12,
         paint: {
           "fill-extrusion-color": P.ink,
-          "fill-extrusion-height": ["interpolate", ["linear"], ["zoom"], 13.5, 0, 15.2, building.roof_elevation + 1],
+          "fill-extrusion-height": ["interpolate", ["linear"], ["zoom"], 13.5, 0, 15.2, building.roof_elevation + 2],
           "fill-extrusion-opacity": 1,
+          "fill-extrusion-vertical-gradient": false,
         },
       });
 
@@ -199,6 +206,7 @@ export default function MapIntro({ building, onStage, onDone, onFail }: Props) {
         curve: 1.5,
       });
       await arrive();
+      if (!m.areTilesLoaded()) await Promise.race([new Promise<void>((r) => m.once("idle", () => r())), wait(1800)]);
       await wait(650);
       if (cancelled) return;
       cb.current.onStage("arrived");
