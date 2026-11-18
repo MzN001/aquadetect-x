@@ -103,7 +103,7 @@ def _kpis(items: list) -> Table:
 
 def _bars(pairs: list) -> Drawing:
     """Before/after bars. pairs = [(label, unit, before, after)]."""
-    row_h, label_w, bar_w = 34, 120, CONTENT_W - 120 - 70
+    row_h, label_w, bar_w = 34, 120, CONTENT_W - 120 - 86    # 86 pt keeps the value labels inside the frame
     d = Drawing(CONTENT_W, row_h * len(pairs) + 6)
     for i, (label, unit, before, after) in enumerate(pairs):
         y = row_h * (len(pairs) - 1 - i) + 6

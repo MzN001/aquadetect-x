@@ -32,7 +32,7 @@ from ..sim.pump import pump_power_kw
 
 WEIGHTS = {"water": 0.4, "energy": 0.2, "disruption": 0.4}
 NORMALISATION = ("water and energy divided by the do-nothing case; unserved demand divided by the "
-                 "do-nothing water loss (both are volumes in m3)")
+                 "do-nothing water loss (both are volumes in m³)")
 ISOLATED_FRACTION = 0.02       # leak counted as isolated below 2 % of its do-nothing volume
 AFFECTED_FRACTION = 0.95       # a group is affected when it receives < 95 % of its demand
 

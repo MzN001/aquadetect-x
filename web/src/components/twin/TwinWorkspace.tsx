@@ -76,7 +76,7 @@ function StatusStrip() {
         <p className="eyebrow">Pump</p>
         <p className="num mt-1 text-[15px] leading-none">
           {num(twin?.pump.power_kw, 2)}
-          <span className="ml-1 text-[11px] text-fg-2">kW at {num((twin?.pump.speed ?? 0) * 100, 0)}%</span>
+          <span className="ml-1 text-[11px] text-fg-2">kW at {twin ? `${num(twin.pump.speed * 100, 0)}%` : "—"}</span>
         </p>
       </div>
       <div className={cn(cell, "ml-auto hidden min-w-0 min-[1600px]:flex")}>
