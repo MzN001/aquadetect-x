@@ -32,7 +32,6 @@ function StatusStrip() {
   const sim = useAqx((s) => s.sim);
   const twin = useAqx((s) => s.twin);
   const history = useAqx((s) => s.history);
-  const building = useAqx((s) => s.building);
   const cell = "flex min-w-0 flex-col justify-center border-l border-line px-4 first:border-l-0";
 
   return (
@@ -74,14 +73,14 @@ function StatusStrip() {
           <span className="ml-1 text-[11px] text-fg-2">kW at {num((twin?.pump.speed ?? 0) * 100, 0)}%</span>
         </p>
       </div>
-      <div className={cn(cell, "ml-auto hidden min-w-0 2xl:flex")}>
+      <div className={cn(cell, "ml-auto hidden min-w-0 min-[1600px]:flex")}>
         <p className="eyebrow">Twin shows</p>
         <p className="mt-1 truncate text-[13px] font-medium leading-none" title={twin?.source_note}>
           {twin ? SOURCE_LABEL[twin.source] : "Static model"}
         </p>
       </div>
-      <p className="hidden max-w-[230px] items-center border-l border-line px-4 text-[11px] leading-snug text-fg-2 min-[1500px]:flex">
-        {building?.disclaimer ?? "Simulated hydraulic network — not actual campus engineering drawings."}
+      <p className="hidden max-w-[250px] items-center border-l border-line px-4 text-[11px] leading-snug text-fg-2 xl:flex">
+        All readings are simulated. No physical equipment is controlled.
       </p>
     </footer>
   );
@@ -267,6 +266,12 @@ export default function TwinWorkspace() {
             })}
           </div>
         </div>
+
+        {xray && !(alert && incident?.anomaly) && !note && (
+          <p className="eyebrow absolute left-1/2 top-[calc(var(--nav-h)+14px)] -translate-x-1/2 whitespace-nowrap border border-line bg-panel/80 px-3 py-1.5 backdrop-blur-sm max-lg:hidden">
+            {building?.disclaimer ?? "Simulated hydraulic network — not actual campus engineering drawings."}
+          </p>
+        )}
 
         {alert && incident?.anomaly && (
           <div role="alert" className="panel pointer-events-auto absolute left-1/2 top-[calc(var(--nav-h)+10px)] flex w-[min(92vw,520px)] -translate-x-1/2 animate-rise items-center gap-4 border-warn/70 px-4 py-3">
