@@ -1,26 +1,292 @@
 @import "tailwindcss";
 
+/* ──────────────────────────────────────────────────────────────────────────
+   AquaDetect X design tokens
+
+   Two worlds, one palette. Paper (beige) is the visible world: the landing
+   page, reports, the building seen from outside. Night (black) is the
+   invisible one: the network inside the walls. Any subtree can switch with
+   data-theme="night"; components only ever use the semantic tokens.
+
+   Accent colours carry meaning and nothing else:
+   water = flow and pressure, warn = uncertainty, fault = confirmed fault,
+   ok = safe or verified.
+   ────────────────────────────────────────────────────────────────────────── */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* primitives */
+  --paper: #f4f0e8;
+  --paper-2: #ece7dc;
+  --surface: #faf8f3;
+  --ink: #171717;
+  --ink-2: #6c685f;
+  --ink-3: #9a9488;
+  --line: #ddd7cc;
+  --line-strong: #c9c2b4;
+  --night: #111111;
+  --night-2: #181817;
+  --night-3: #22211e;
+  --night-line: #2e2c27;
+  --night-line-strong: #45423b;
+  --on-night: #f5f1e9;
+  --on-night-2: #a9a397;
+
+  --water-deep: #1a6f8f;
+  --water-bright: #62c6e6;
+  --warn-deep: #a14e08;
+  --warn-bright: #f2a04a;
+  --fault-deep: #b3261e;
+  --fault-bright: #f26257;
+  --ok-deep: #2e6b41;
+  --ok-bright: #7cc492;
+
+  /* semantic, paper theme */
+  --bg: var(--paper);
+  --bg-2: var(--paper-2);
+  --panel: var(--surface);
+  --fg: var(--ink);
+  --fg-2: var(--ink-2);
+  --fg-3: var(--ink-3);
+  --border: var(--line);
+  --border-strong: var(--line-strong);
+  --invert-bg: var(--night);
+  --invert-fg: var(--on-night);
+  --water: var(--water-deep);
+  --warn: var(--warn-deep);
+  --fault: var(--fault-deep);
+  --ok: var(--ok-deep);
+  --panel-shadow: 0 1px 0 rgb(23 23 23 / 0.03), 0 18px 40px -24px rgb(23 23 23 / 0.28);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.55, 0, 0.8, 0.3);
+  --t-fast: 140ms;
+  --t-base: 240ms;
+  --t-slow: 520ms;
+  --t-scene: 900ms;
+
+  --nav-h: 56px;
+}
+
+[data-theme="night"] {
+  --bg: var(--night);
+  --bg-2: var(--night-2);
+  --panel: var(--night-2);
+  --fg: var(--on-night);
+  --fg-2: var(--on-night-2);
+  --fg-3: #6f6b62;
+  --border: var(--night-line);
+  --border-strong: var(--night-line-strong);
+  --invert-bg: var(--paper);
+  --invert-fg: var(--ink);
+  --water: var(--water-bright);
+  --warn: var(--warn-bright);
+  --fault: var(--fault-bright);
+  --ok: var(--ok-bright);
+  --panel-shadow: 0 1px 0 rgb(0 0 0 / 0.4), 0 18px 40px -20px rgb(0 0 0 / 0.7);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-bg-2: var(--bg-2);
+  --color-panel: var(--panel);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-invert: var(--invert-bg);
+  --color-on-invert: var(--invert-fg);
+  --color-water: var(--water);
+  --color-warn: var(--warn);
+  --color-fault: var(--fault);
+  --color-ok: var(--ok);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-night: var(--night);
+  --color-on-night: var(--on-night);
+
+  --font-sans: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-data), ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 1rem;
+  --text-display: clamp(3.25rem, 8.4vw, 8.5rem);
+  --text-display--line-height: 0.9;
+  --text-title: clamp(2rem, 4.2vw, 3.75rem);
+  --text-title--line-height: 1;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-panel: var(--panel-shadow);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    background: var(--paper);
+    color: var(--ink);
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--fg);
+    outline-offset: 2px;
+  }
+
+  button,
+  a,
+  [role="button"],
+  summary {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  /* quiet scrollbars inside panels */
+  .scroll-quiet {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  /* small uppercase label set in the data face */
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--fg-2);
+  }
+
+  /* numbers: tabular, data face */
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  .display {
+    font-size: var(--text-display);
+    line-height: 0.9;
+    letter-spacing: -0.045em;
+    font-weight: 500;
+  }
+
+  .title {
+    font-size: var(--text-title);
+    line-height: 1;
+    letter-spacing: -0.035em;
+    font-weight: 500;
+  }
+
+  .hairline {
+    border-color: var(--border);
+  }
+
+  .panel {
+    background: color-mix(in srgb, var(--panel) 94%, transparent);
+    border: 1px solid var(--border);
+    box-shadow: var(--panel-shadow);
+    backdrop-filter: blur(10px);
+  }
+}
+
+@keyframes aqx-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes aqx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes aqx-dash {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.animate-pulse-soft {
+  animation: aqx-pulse 1.6s ease-in-out infinite;
+}
+
+.animate-rise {
+  animation: aqx-rise var(--t-slow) var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* MapLibre chrome, restyled to the palette */
+.maplibregl-ctrl-attrib {
+  background: transparent !important;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-2);
+}
+.maplibregl-ctrl-attrib a {
+  color: var(--ink-2);
+}
+
+/* XYFlow: remove the default chrome so custom nodes carry the design */
+.react-flow {
+  --xy-background-color: transparent;
+  --xy-edge-stroke: var(--line-strong);
+  --xy-edge-stroke-width: 1;
+  --xy-attribution-background-color: transparent;
+}
+.react-flow__attribution {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  opacity: 0.6;
+}
+.react-flow__handle {
+  opacity: 0;
+  pointer-events: none;
 }

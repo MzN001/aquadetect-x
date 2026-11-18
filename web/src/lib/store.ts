@@ -1,0 +1,299 @@
+"use client";
+
+import { create } from "zustand";
+import { api, ApiError } from "./api";
+import type {
+  AgentDescriptor,
+  Health,
+  History,
+  Incident,
+  Network,
+  Scenario,
+  ScenarioId,
+  SimStatus,
+  TwinState,
+  WorkflowEvent,
+} from "./types";
+
+export interface Building {
+  name: string;
+  building: string;
+  address: string[];
+  geo: {
+    official_pin: { lat: number; lon: number };
+    wing_center: { lat: number; lon: number };
+    block_center: { lat: number; lon: number };
+    osm_way: number;
+    x_axis_bearing_deg: number;
+    z_axis_bearing_deg: number;
+    abu_dhabi: { lat: number; lon: number };
+    uae: { lat: number; lon: number };
+  };
+  roof_elevation: number;
+  levels: { id: string; name: string; elevation: number; height: number; use: string; documented: boolean }[];
+  documented_facts: { fact: string; source: string }[];
+  assumptions: string[];
+  disclaimer: string;
+}
+
+type Conn = "idle" | "connecting" | "online" | "offline";
+const HISTORY_CAP = 288;
+const EVENT_CAP = 800;
+const emptyHistory = (): History => ({
+  sim_time_min: [],
+  inflow_lps: [],
+  expected_inflow_lps: [],
+  detector_score: [],
+  pump_power_kw: [],
+});
+
+interface AqxState {
+  conn: Conn;
+  health: Health | null;
+  network: Network | null;
+  building: Building | null;
+  staticError: string | null;
+
+  sim: SimStatus | null;
+  twin: TwinState | null;
+  history: History;
+  incident: Incident | null;
+  events: WorkflowEvent[];
+  scenarios: Scenario[];
+  agents: AgentDescriptor[];
+  evalProgress: { running: boolean; done: number; total: number; message: string } | null;
+
+  pending: string | null;
+  error: string | null;
+
+  loadStatic: () => Promise<void>;
+  connect: () => void;
+  clearError: () => void;
+  run: <T>(key: string, fn: () => Promise<T>) => Promise<T | undefined>;
+  start: (scenario: ScenarioId, seed?: number) => Promise<void>;
+  pause: () => Promise<void>;
+  resume: () => Promise<void>;
+  reset: () => Promise<void>;
+  setSpeed: (speed: number) => Promise<void>;
+  inject: () => Promise<void>;
+  approve: (id: string) => Promise<void>;
+  reject: () => Promise<void>;
+  reveal: () => Promise<void>;
+}
+
+let source: EventSource | null = null;
+let retry: ReturnType<typeof setTimeout> | null = null;
+let staticPromise: Promise<void> | null = null;
+
+export const useAqx = create<AqxState>((set, get) => ({
+  conn: "idle",
+  health: null,
+  network: null,
+  building: null,
+  staticError: null,
+  sim: null,
+  twin: null,
+  history: emptyHistory(),
+  incident: null,
+  events: [],
+  scenarios: [],
+  agents: [],
+  evalProgress: null,
+  pending: null,
+  error: null,
+
+  /** Geometry and campus facts ship with the site, so every page works without the backend. */
+  loadStatic: () => {
+    if (staticPromise) return staticPromise;
+    staticPromise = (async () => {
+      try {
+        const [network, building] = await Promise.all([
+          fetch("/data/network.json").then((r) => r.json() as Promise<Network>),
+          fetch("/data/building.json").then((r) => r.json() as Promise<Building>),
+        ]);
+        set({ network, building, staticError: null });
+      } catch {
+        staticPromise = null;
+        set({ staticError: "Could not load the network definition." });
+      }
+    })();
+    return staticPromise;
+  },
+
+  connect: () => {
+    if (typeof window === "undefined" || source) return;
+    set({ conn: "connecting" });
+
+    const hydrate = async () => {
+      try {
+        const [health, snapshot, scenarios, agents] = await Promise.all([
+          api.health(),
+          api.state(),
+          api.scenarios(),
+          api.agents(),
+        ]);
+        set({
+          health,
+          scenarios,
+          agents,
+          sim: snapshot.sim,
+          twin: snapshot.twin,
+          history: snapshot.history ?? emptyHistory(),
+          incident: snapshot.incident,
+        });
+        if (snapshot.incident) {
+          const events = await api.events(snapshot.incident.session_id).catch(() => []);
+          set({ events });
+        }
+      } catch {
+        /* the stream's error handler reports the offline state */
+      }
+    };
+
+    const open = () => {
+      const es = new EventSource(api.streamUrl());
+      source = es;
+      es.onopen = () => {
+        set({ conn: "online" });
+        void hydrate();
+      };
+      es.onerror = () => {
+        es.close();
+        if (source === es) source = null;
+        set({ conn: "offline" });
+        if (retry) clearTimeout(retry);
+        retry = setTimeout(open, 3000);
+      };
+      es.addEventListener("sim", (e) => set({ sim: JSON.parse((e as MessageEvent).data) }));
+      es.addEventListener("tick", (e) => {
+        const twin = JSON.parse((e as MessageEvent).data) as TwinState;
+        const h = get().history;
+        const last = h.sim_time_min[h.sim_time_min.length - 1];
+        if (last === twin.sim_time_min) return set({ twin });
+        const push = <T,>(arr: T[], v: T) => [...arr.slice(-(HISTORY_CAP - 1)), v];
+        // a reset rewinds the clock: start a fresh trace rather than drawing a line backwards
+        const base = last !== undefined && twin.sim_time_min < last ? emptyHistory() : h;
+        set({
+          twin,
+          history: {
+            sim_time_min: push(base.sim_time_min, twin.sim_time_min),
+            inflow_lps: push(base.inflow_lps, twin.totals.inflow_lps),
+            expected_inflow_lps: push(base.expected_inflow_lps, twin.totals.expected_inflow_lps),
+            detector_score: push(base.detector_score, twin.detector.score),
+            pump_power_kw: push(base.pump_power_kw, twin.totals.pump_power_kw),
+          },
+        });
+      });
+      es.addEventListener("incident", (e) => {
+        const data = (e as MessageEvent).data;
+        set({ incident: data && data !== "null" ? (JSON.parse(data) as Incident) : null });
+      });
+      es.addEventListener("workflow", (e) => {
+        const ev = JSON.parse((e as MessageEvent).data) as WorkflowEvent;
+        const cur = get().events;
+        if (cur.length && cur[0].session_id !== ev.session_id) return set({ events: [ev] });
+        if (cur.some((x) => x.id === ev.id)) return;
+        set({ events: [...cur.slice(-(EVENT_CAP - 1)), ev] });
+      });
+      es.addEventListener("eval", (e) => set({ evalProgress: JSON.parse((e as MessageEvent).data) }));
+    };
+    open();
+  },
+
+  clearError: () => set({ error: null }),
+
+  run: async (key, fn) => {
+    set({ pending: key, error: null });
+    try {
+      return await fn();
+    } catch (err) {
+      set({ error: err instanceof ApiError ? err.message : "Something went wrong. Try again." });
+      return undefined;
+    } finally {
+      set({ pending: null });
+    }
+  },
+
+  start: async (scenario, seed) => {
+    const sim = await get().run("start", () => api.start(scenario, seed));
+    if (sim) set({ sim, incident: null, events: [], history: emptyHistory() });
+  },
+  pause: async () => {
+    const sim = await get().run("pause", api.pause);
+    if (sim) set({ sim });
+  },
+  resume: async () => {
+    const sim = await get().run("resume", api.resume);
+    if (sim) set({ sim });
+  },
+  reset: async () => {
+    const sim = await get().run("reset", api.reset);
+    if (sim) {
+      set({ sim, incident: null, events: [], history: emptyHistory() });
+      const snap = await api.state().catch(() => null);
+      if (snap) set({ twin: snap.twin });
+    }
+  },
+  setSpeed: async (speed) => {
+    const sim = await get().run("speed", () => api.speed(speed));
+    if (sim) set({ sim });
+  },
+  inject: async () => {
+    await get().run("inject", api.inject);
+  },
+  approve: async (id) => {
+    const incident = await get().run("approve", () => api.approve(id));
+    if (incident) set({ incident });
+  },
+  reject: async () => {
+    const incident = await get().run("reject", api.reject);
+    if (incident) set({ incident });
+  },
+  reveal: async () => {
+    const incident = await get().run("reveal", api.reveal);
+    if (incident) set({ incident });
+  },
+}));
+
+// ───────────────────────────────────────────── twin workspace view state ──
+
+export type Selection = { type: "pipe" | "node" | "valve" | "sensor" | "pump"; id: string } | null;
+
+interface TwinUi {
+  xray: boolean;
+  colorMode: "pressure" | "flow";
+  layers: { valves: boolean; sensors: boolean; points: boolean; context: boolean };
+  level: string | null;
+  selection: Selection;
+  hover: Selection;
+  trace: boolean;
+  /** bumped to ask the camera to move: "home" | "incident" | "selection" | level id */
+  focus: { target: string; n: number };
+  setXray: (v: boolean) => void;
+  setColorMode: (v: "pressure" | "flow") => void;
+  toggleLayer: (k: keyof TwinUi["layers"]) => void;
+  setLevel: (id: string | null) => void;
+  select: (s: Selection) => void;
+  setHover: (s: Selection) => void;
+  setTrace: (v: boolean) => void;
+  requestFocus: (target: string) => void;
+}
+
+export const useTwinUi = create<TwinUi>((set) => ({
+  xray: false,
+  colorMode: "pressure",
+  layers: { valves: true, sensors: true, points: false, context: true },
+  level: null,
+  selection: null,
+  hover: null,
+  trace: false,
+  focus: { target: "home", n: 0 },
+  setXray: (xray) => set({ xray }),
+  setColorMode: (colorMode) => set({ colorMode }),
+  toggleLayer: (k) => set((s) => ({ layers: { ...s.layers, [k]: !s.layers[k] } })),
+  setLevel: (level) => set((s) => ({ level, focus: { target: level ?? "home", n: s.focus.n + 1 } })),
+  select: (selection) => set({ selection }),
+  setHover: (hover) => set((s) => (s.hover?.id === hover?.id ? s : { hover })),
+  setTrace: (trace) => set({ trace }),
+  requestFocus: (target) => set((s) => ({ focus: { target, n: s.focus.n + 1 } })),
+}));
