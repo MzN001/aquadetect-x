@@ -77,14 +77,19 @@ export function Nav() {
               <Link
                 key={l.href}
                 href={l.href}
+                aria-label={l.label}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "relative px-2.5 py-2 text-[13px] font-medium tracking-[-0.01em] transition-colors duration-150 md:px-3.5",
                   active ? "text-fg" : "text-fg-2 hover:text-fg",
                 )}
               >
-                <span className="max-sm:hidden">{l.label}</span>
-                <span className="sm:hidden">{l.label.split(" ").pop()}</span>
+                <span aria-hidden className="max-sm:hidden">
+                  {l.label}
+                </span>
+                <span aria-hidden className="sm:hidden">
+                  {l.label.split(" ").pop()}
+                </span>
                 <span
                   aria-hidden
                   className={cn(

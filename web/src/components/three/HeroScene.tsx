@@ -207,7 +207,7 @@ export default function HeroScene() {
           <Tower xray={false} lens={lens} structureAlways night shadows={false} />
           {network && <Pipes network={network} state={state} colorMode="pressure" radiusScale={1.75} glow={glow} />}
           {network && <LeakHint network={network} />}
-          <ContactShadows position={[18, -0.44, 2]} scale={[118, 60]} far={24} blur={1.5} opacity={0.3} resolution={512} frames={1} color="#3a342a" />
+          <ContactShadows position={[18, -0.44, 4]} scale={[104, 46]} far={12} blur={2.4} opacity={0.2} resolution={512} frames={1} color="#3a342a" />
         </Suspense>
         <Rig lens={lens} pointer={pointer} disc={disc} ring={ring} radius={radius} />
       </Canvas>
