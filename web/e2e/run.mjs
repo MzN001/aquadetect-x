@@ -486,49 +486,44 @@ try {
   // ── 5. workflow ───────────────────────────────────────────────────────────
   step = "workflow";
   await page.goto(`${WEB}/workflow`, { waitUntil: "networkidle" });
-  const stat = async (label) => (await page.locator("dl dt", { hasText: label }).locator("xpath=following-sibling::dd[1]").innerText()).trim();
+  const said = async (role) => (await page.locator(`[data-role="${role}"] [data-status]`).innerText()).trim();
 
-  let full = null;
-  await check("workflow: the diagram and the feed show the recorded execution", async () => {
-    await page.locator(".react-flow__node").first().waitFor({ timeout: 20000 });
-    const nodes = await page.locator(".react-flow__node").count();
-    expect(nodes === 12, `the diagram has ${nodes} nodes, not 12`);
-    const agents = await page.locator(".react-flow__node", { hasText: /Agent 0[12]/i }).count();
-    expect(agents === 2, `the diagram shows ${agents} agents, not exactly two`);
+  await check("workflow: the last run reads as one story, from the alarm to the verified fix", async () => {
+    await page.getByRole("heading", { level: 1, name: "How an incident runs" }).waitFor({ timeout: 20000 });
+    await page.getByText("The last incident", { exact: true }).waitFor({ timeout: 15000 });
     const stored = (await api(`/api/sessions/${sessionId}/events`)).json;
-    await page.waitForFunction((n) => [...document.querySelectorAll("dl dt")].some((dt) => dt.textContent === "Events" && Number(dt.nextElementSibling?.textContent) === n), stored.length, { timeout: 15000 });
-    full = { events: await stat("Events"), calls: await stat("Tool calls"), reads: await stat("Evidence requested"), rejected: await stat("Safety rejections") };
-    expect(Number(full.calls) === stored.filter((e) => e.type === "tool_call").length, "the tool-call count differs from the stored log");
-    expect(Number(full.calls) > 0, "no tool calls were recorded");
-    return `${full.events} events, ${full.calls} tool calls, ${full.reads} readings requested`;
+    const state = (await api("/api/state")).json;
+    const closed = stored.find((e) => e.type === "decision" && e.actor === "investigation_agent")?.title ?? "";
+    const found = /localized/.test(closed) ? "Found the leak" : /ambiguous/.test(closed) ? "Narrowed it to one zone" : "Reported back";
+    expect((await said("investigation")) === found, `the investigation box says "${await said("investigation")}", the log says "${closed}"`);
+    expect((await said("you")) === "Approved", `the operator box says "${await said("you")}"`);
+    const verified = state.incident.verification?.status === "verified";
+    expect((await said("orchestrator")) === (verified ? "Fix verified" : "Fix not confirmed"), `the orchestrator box says "${await said("orchestrator")}"`);
+    const chosen = await page.getByRole("list", { name: "Options the response agent simulated" }).locator("li", { hasText: "recommended" }).innerText();
+    expect(chosen.includes(state.incident.plan.recommended_id), `the chosen option reads "${chosen}", the plan recommends ${state.incident.plan.recommended_id}`);
+    const blocked = stored.filter((e) => /safety validator rejected/i.test(e.title)).length;
+    const checked = stored.filter((e) => /safety validator (passed|rejected)/i.test(e.title)).length;
+    const safety = await said("safety");
+    expect(safety === (blocked ? `Blocked ${blocked} of ${checked}` : `${checked} passed`), `the safety box says "${safety}" for ${blocked} of ${checked} blocked`);
+    return `${stored.length} events: ${found.toLowerCase()}, ${state.incident.plan.recommended_id} approved, ${safety.toLowerCase()}`;
   });
   await shot(page, "workflow");
 
-  await check("workflow: selecting a node opens its details", async () => {
-    await page.locator(".react-flow__node", { hasText: "Leak Investigation Agent" }).click();
-    await page.getByRole("tab", { name: "Leak Investigation Agent" }).waitFor({ timeout: 5000 });
-    const text = await page.getByRole("complementary", { name: "Execution activity" }).innerText();
-    expect(/tools?/i.test(text), "the agent details do not list its tools");
-    await page.getByRole("tab", { name: "Live activity" }).click();
-    return "agent details open";
+  await check("workflow: replay starts again from the alarm and returns to the full run", async () => {
+    await page.getByRole("button", { name: "Replay" }).click();
+    await page.getByText("Replaying the last incident", { exact: true }).waitFor({ timeout: 5000 });
+    expect((await said("you")) === "Approve the plan", `the replay opened with the operator box at "${await said("you")}"`);
+    const first = await page.locator("[data-story]").innerText();
+    await page.waitForFunction((t) => document.querySelector("[data-story]")?.textContent !== t, first.replace(/\s+/g, ""), { timeout: 8000 }).catch(() => {});
+    await page.waitForTimeout(2500);
+    const later = await page.locator("[data-story]").innerText();
+    expect(first !== later, "the replay did not move");
+    await page.getByRole("button", { name: "Stop" }).click();
+    await page.getByText("The last incident", { exact: true }).waitFor({ timeout: 5000 });
+    expect((await said("you")) === "Approved", "after stopping, the run is not shown in full again");
+    await page.waitForTimeout(800); // the sections dimmed at the start of the replay finish fading back in
+    return "replayed from the alarm, then back to the full run";
   });
-
-  await check("workflow: replay reproduces the stored events", async () => {
-    await page.getByRole("radiogroup", { name: "Replay speed" }).getByRole("radio", { name: "4×" }).click();
-    await page.getByRole("button", { name: "Replay from start" }).click();
-    await page.waitForFunction(() => /Replay · event \d+ of \d+/i.test(document.body.innerText), null, { timeout: 5000 });
-    const early = Number(await stat("Events"));
-    expect(early < Number(full.events), "the replay did not start from the beginning");
-    await page.waitForFunction((n) => [...document.querySelectorAll("dl dt")].some((dt) => dt.textContent === "Events" && dt.nextElementSibling?.textContent === n), full.events, { timeout: 120000 });
-    const again = { events: await stat("Events"), calls: await stat("Tool calls"), reads: await stat("Evidence requested"), rejected: await stat("Safety rejections") };
-    expect(JSON.stringify(again) === JSON.stringify(full), `replay ended with ${JSON.stringify(again)}, the live run had ${JSON.stringify(full)}`);
-    const a = (await api(`/api/sessions/${sessionId}/events`)).json;
-    const b = (await api(`/api/sessions/${sessionId}/events`)).json;
-    expect(JSON.stringify(a) === JSON.stringify(b), "the stored event log is not stable between reads");
-    expect(a.every((e, i) => i === 0 || e.t_ms >= a[i - 1].t_ms), "stored events are not in time order");
-    return `replayed ${again.events} events to the same totals`;
-  });
-  await page.getByRole("button", { name: "Show the full session" }).click();
   await scanControls(page, "workflow");
   await a11y(page, "workflow");
 

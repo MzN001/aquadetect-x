@@ -52,6 +52,7 @@ WARMUP_TICKS = 12
 HISTORY_TICKS = 288
 ACTIVE_PHASES = ("anomaly", "investigating", "planning", "awaiting_approval", "executing", "verifying")
 HELD_PHASES = ("investigating", "planning", "awaiting_approval")     # live clock does not run in these
+FAST_FORWARD_TICKS = 72     # at most six simulated hours run at once after Inject to reach the alarm
 
 
 class _Aborted(Exception):
@@ -130,6 +131,7 @@ class Orchestrator:
         self._pipeline_thread: threading.Thread | None = None
         self._abort = False
         self._shutdown = False
+        self._ffwd = False          # true while Inject runs the ticks up to the alarm
         self._reset_run()
         self.twin = self._idle_twin()
         self._runner = None
@@ -266,8 +268,33 @@ class Orchestrator:
             self.fault_injected = True
             self.bus.publish("sim", self.status())
             # Deliberately nothing about what or where: only that a fault now exists.
-            return {"ok": True, "injected": True, "sim_time_min": self.t_min,
-                    "clock": config.clock_label(self.t_min)}
+            reply = {"ok": True, "injected": True, "sim_time_min": self.t_min,
+                     "clock": config.clock_label(self.t_min)}
+        if self.live:
+            self._fast_forward_to_alarm()
+        return reply
+
+    def _fast_forward_to_alarm(self):
+        """Run the ticks between the fault and the alarm at once. The detector needs a few ticks of
+        evidence before it can confirm an anomaly; waited for in real time, the demo just stalls after
+        Inject. Simulated time still passes by those ticks (the evidence is the same), only without
+        the wait, so the alarm and the investigation are up when the inject call returns. A fault too
+        small to be confirmed within FAST_FORWARD_TICKS is left to the normal clock.
+
+        The skipped ticks are not streamed one by one: clients get the result as a single update
+        (and read the full history from /api/state), so the twin moves once instead of stuttering."""
+        self._ffwd = True
+        try:
+            for _ in range(FAST_FORWARD_TICKS):
+                with self.lock:
+                    if not self.running or self.paused or self.phase not in ("monitoring", "anomaly") or self._agents_working():
+                        break
+                self.tick()
+        finally:
+            self._ffwd = False
+            with self.lock:
+                if self.running:
+                    self._publish_state()
 
     def shutdown(self):
         self._shutdown = True
@@ -296,7 +323,9 @@ class Orchestrator:
     def _run(self):
         beat = time.perf_counter()
         while not self._shutdown:
-            if self.running and not self.paused and not self._clock_held():
+            if self._ffwd:
+                time.sleep(0.02)     # Inject is running the ticks itself
+            elif self.running and not self.paused and not self._clock_held():
                 t0 = time.perf_counter()
                 try:
                     self.tick()
@@ -362,6 +391,8 @@ class Orchestrator:
             self._riser_hist[sid].append(round(float(obs[j]), 4))
             self._riser_exp[sid].append(round(float(exp[j] + bias[j]), 4))
         start_pipeline = False
+        # events emitted during this tick (the alarm, the evidence window) carry this tick's time
+        self.last_t = t
         if self.phase == "monitoring" and st.alarm and not self.incident_done:
             self._leak_at_detection = float(rec.leak_lps)
             self._open_incident(st, t)
@@ -371,7 +402,6 @@ class Orchestrator:
                 self._investigate_in = None
                 self._freeze_evidence()
                 start_pipeline = True
-        self.last_t = t
         self.twin = self._build_twin(t, obs, exp, st)
         self.tick_no += 1
         self.t_min = t + config.TICK_MINUTES
@@ -505,6 +535,8 @@ class Orchestrator:
             return {"sim": self.status(), "twin": self.twin, "history": self.history(), "incident": self.incident}
 
     def _publish_state(self):
+        if self._ffwd:          # a fast-forward publishes once, when it ends
+            return
         self.bus.publish("tick", self.twin)
         self.bus.publish("sim", self.status())
 

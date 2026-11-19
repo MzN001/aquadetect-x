@@ -316,6 +316,35 @@
   }
 }
 
+@keyframes aqx-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes aqx-appear {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* agent workflow: a message lights its route, and its word rides the wire */
+.aqx-flow {
+  animation: aqx-fade 220ms ease-out both;
+}
+
+.aqx-tag {
+  animation: aqx-appear 240ms ease-out both;
+}
+
 .animate-pulse-soft {
   animation: aqx-pulse 1.6s ease-in-out infinite;
 }

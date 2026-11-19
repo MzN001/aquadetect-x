@@ -3,7 +3,7 @@ import WorkflowWorkspace from "@/components/workflow/WorkflowWorkspace";
 
 export const metadata: Metadata = {
   title: "Agent Workflow",
-  description: "Live and replayable view of the two agents, their tools and every recorded decision.",
+  description: "How an incident runs: the detector raises the alarm, two agents find the leak and plan the fix, the safety rules check it and you decide.",
 };
 
 export default function WorkflowPage() {

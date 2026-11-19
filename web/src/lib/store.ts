@@ -266,7 +266,12 @@ export const useAqx = create<AqxState>((set, get) => ({
     if (sim) set({ sim });
   },
   inject: async () => {
-    await get().run("inject", api.inject);
+    const ok = await get().run("inject", api.inject);
+    if (!ok) return;
+    // The backend runs the ticks up to the alarm at once and streams only the result; take the
+    // clock, the twin, the full history and the incident together, as one update.
+    const snap = await api.state().catch(() => null);
+    if (snap) set({ sim: snap.sim, twin: snap.twin, history: snap.history ?? emptyHistory(), incident: snap.incident });
   },
   approve: async (id) => {
     const incident = await get().run("approve", () => api.approve(id));
