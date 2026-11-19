@@ -18,21 +18,23 @@ const UAE_BOUNDS: [[number, number], [number, number]] = [
 
 const P = {
   paper: "#f4f0e8",
-  land: "#f1ede4",
-  green: "#ebe8da",
-  water: "#d6dfe1",
-  waterLine: "#c9d4d7",
-  road: "#fbf9f5",
-  roadMinor: "#ebe5da",
-  casing: "#d6cfc1",
+  land: "#f3eee3",
+  green: "#d5e7c4",
+  water: "#a9d1ec",
+  waterLine: "#8cc0e3",
+  road: "#ffffff",
+  roadMinor: "#f1ebe0",
+  casing: "#d9d0c0",
   rail: "#cfc8ba",
-  building: "#e6dfd2",
-  buildingEdge: "#d6cfc1",
-  ink: "#171717",
-  ink2: "#6c685f",
+  building: "#e5ddd0",
+  buildingEdge: "#d3cabb",
+  ink: "#0f1b2d",
+  ink2: "#56667c",
+  /** the campus block, raised in brand blue so it reads at a glance */
+  campus: "#2563eb",
 };
 
-/** Recolour the OpenFreeMap "positron" style into the product palette. Geometry is untouched. */
+/** Recolour the OpenFreeMap "positron" style: sand land, blue sea, green parks. Geometry is untouched. */
 function toPaper(style: StyleSpecification): StyleSpecification {
   const layers = style.layers.map((layer): LayerSpecification => {
     const l = structuredClone(layer) as LayerSpecification & { paint?: Record<string, unknown>; layout?: Record<string, unknown> };
@@ -162,7 +164,7 @@ export default function MapIntro({ building, onStage, onDone, onFail }: Props) {
         source: "aqx-campus",
         minzoom: 12,
         paint: {
-          "fill-extrusion-color": P.ink,
+          "fill-extrusion-color": P.campus,
           "fill-extrusion-height": ["interpolate", ["linear"], ["zoom"], 13.5, 0, 15.2, building.roof_elevation + 2],
           "fill-extrusion-opacity": 1,
           "fill-extrusion-vertical-gradient": false,

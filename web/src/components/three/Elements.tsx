@@ -9,16 +9,16 @@ import type { Network, TwinState, Vec3 } from "@/lib/types";
 
 const hex = (c: string) => new THREE.Color(c);
 const COL = {
-  valveOpen: hex("#a9a293"),
-  valveNormallyClosed: hex("#57534a"),
+  valveOpen: hex("#a9b6c8"),
+  valveNormallyClosed: hex("#5a6a82"),
   valveClosed: hex("#f2a04a"),
   valveOpened: hex("#7cc492"),
-  sensor: hex("#f5f1e9"),
+  sensor: hex("#f1f6fd"),
   sensorAlert: hex("#f2a04a"),
-  point: hex("#6a665d"),
+  point: hex("#6c7d96"),
   pointRead: hex("#62c6e6"),
-  demand: hex("#9d9788"),
-  demandProtected: hex("#f5f1e9"),
+  demand: hex("#9eacc0"),
+  demandProtected: hex("#f1f6fd"),
   demandOut: hex("#f26257"),
   suspect: hex("#f2a04a"),
   truth: hex("#f26257"),
@@ -230,7 +230,7 @@ export function Plant({
       <mesh position={[9, -2.1, -4.2]} raycast={() => {}}>
         <boxGeometry args={[17.4, 3.8, 11.5]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-        <Edges color="#f5f1e9" transparent opacity={0.22} />
+        <Edges color="#dce8fb" transparent opacity={0.22} />
       </mesh>
 
       {/* break tank */}
@@ -241,8 +241,8 @@ export function Plant({
         </mesh>
         <mesh position={[0, floor + 1.35, 0]}>
           <boxGeometry args={[3.3, 2.7, 4.3]} />
-          <meshBasicMaterial transparent opacity={tankSel ? 0.12 : 0.03} color="#f5f1e9" depthWrite={false} toneMapped={false} />
-          <Edges color={tankSel ? "#ffffff" : "#d9d2c2"} transparent opacity={tankSel ? 0.95 : 0.5} />
+          <meshBasicMaterial transparent opacity={tankSel ? 0.12 : 0.03} color="#f1f6fd" depthWrite={false} toneMapped={false} />
+          <Edges color={tankSel ? "#ffffff" : "#c9d6e8"} transparent opacity={tankSel ? 0.95 : 0.5} />
         </mesh>
       </group>
 
@@ -250,15 +250,15 @@ export function Plant({
       <group position={pump.pos} {...pick({ type: "pump", id: pump.id })}>
         <mesh rotation-z={Math.PI / 2} position={[0.35, 0, 0]}>
           <cylinderGeometry args={[0.36, 0.36, 1.1, 16]} />
-          <meshBasicMaterial color={pumpSel ? "#ffffff" : running ? "#d9d2c2" : "#7a756a"} toneMapped={false} />
+          <meshBasicMaterial color={pumpSel ? "#ffffff" : running ? "#c9d6e8" : "#6d7c92"} toneMapped={false} />
         </mesh>
         <mesh rotation-z={Math.PI / 2} position={[-0.45, 0, 0]}>
           <cylinderGeometry args={[0.52, 0.52, 0.42, 20]} />
-          <meshBasicMaterial color={pumpSel ? "#ffffff" : running ? "#62c6e6" : "#57534a"} toneMapped={false} />
+          <meshBasicMaterial color={pumpSel ? "#ffffff" : running ? "#62c6e6" : "#56667e"} toneMapped={false} />
         </mesh>
         <mesh position={[0, -0.62, 0]}>
           <boxGeometry args={[1.9, 0.18, 0.9]} />
-          <meshBasicMaterial color="#57534a" toneMapped={false} />
+          <meshBasicMaterial color="#56667e" toneMapped={false} />
         </mesh>
       </group>
     </group>

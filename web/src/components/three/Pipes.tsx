@@ -75,9 +75,9 @@ void main() {
 }`;
 
 // low → high, in the water accent family
-const RAMP = ["#17394a", "#1f7a9c", "#49b7dc", "#bfeefb"].map((c) => new THREE.Color(c));
-const NEUTRAL = new THREE.Color("#8d887c");
-const CLOSED = new THREE.Color("#4a4740");
+const RAMP = ["#1d4c66", "#1f84ad", "#4cc0e6", "#c4f0fc"].map((c) => new THREE.Color(c));
+const NEUTRAL = new THREE.Color("#8e9bb0");
+const CLOSED = new THREE.Color("#45546b");
 const tmp = new THREE.Color();
 
 export function ramp(t: number, out = new THREE.Color()) {

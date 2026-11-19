@@ -7,35 +7,123 @@ import * as THREE from "three";
 
 export const TOWER_URL = "/models/baniyas-tower.glb";
 
-type Role = "stone" | "glass" | "metal" | "core" | "paving" | "hedge" | "slab" | "columns";
+type Role = "stone" | "roof" | "glass" | "metal" | "plant" | "core" | "paving" | "hedge" | "slab" | "columns";
 
 function roleOf(name: string): Role {
   if (name.includes("_Slab_")) return "slab";
   if (name.endsWith("_Columns")) return "columns";
   if (name.endsWith("_Glass")) return name.startsWith("Core") ? "core" : "glass";
-  if (name.endsWith("_Mullions") || name.endsWith("_RoofPlant") || name === "Core_Bands" || name === "Canopy")
-    return "metal";
+  if (name.endsWith("_RoofPlant")) return "plant";
+  if (name.endsWith("_Mullions") || name === "Core_Bands" || name === "Canopy") return "metal";
+  if (name.endsWith("_Roof")) return "roof";
   if (name === "Podium") return "paving";
   if (name === "Planters_Hedge") return "hedge";
   return "stone";
 }
 
-const SOLID: Record<Role, { color: string; roughness: number; metalness: number }> = {
-  stone: { color: "#e6decd", roughness: 0.94, metalness: 0 },
-  glass: { color: "#2b3338", roughness: 0.2, metalness: 0.88 },
-  metal: { color: "#2a2926", roughness: 0.55, metalness: 0.45 },
-  core: { color: "#131414", roughness: 0.14, metalness: 0.75 },
-  paving: { color: "#ded7c9", roughness: 1, metalness: 0 },
-  hedge: { color: "#908e7a", roughness: 1, metalness: 0 },
-  slab: { color: "#e9e2d2", roughness: 1, metalness: 0 },
-  columns: { color: "#e9e2d2", roughness: 1, metalness: 0 },
+/**
+ * Daylight materials matched to the university's own photograph of the building: pale grey cladding
+ * panels, green-teal ribbon glazing in dark frames with a dark sill strip under every ribbon, a dark
+ * glazed core between the wings, pale concrete roofs and planted hedges.
+ */
+const SOLID: Record<Role, { color: string; roughness: number; metalness: number; env: number }> = {
+  stone: { color: "#dcd6cc", roughness: 0.62, metalness: 0.05, env: 0.38 },
+  roof: { color: "#cfcac2", roughness: 0.95, metalness: 0, env: 0.2 },
+  glass: { color: "#6fa9a6", roughness: 0.06, metalness: 0.86, env: 1.45 },
+  metal: { color: "#3a4047", roughness: 0.42, metalness: 0.7, env: 0.8 },
+  plant: { color: "#b5bac0", roughness: 0.5, metalness: 0.6, env: 0.8 },
+  core: { color: "#26343d", roughness: 0.06, metalness: 0.88, env: 1.3 },
+  paving: { color: "#d4ccbe", roughness: 0.96, metalness: 0, env: 0.2 },
+  hedge: { color: "#4f7a33", roughness: 0.98, metalness: 0, env: 0.2 },
+  slab: { color: "#dbe7f7", roughness: 1, metalness: 0, env: 0 },
+  columns: { color: "#dbe7f7", roughness: 1, metalness: 0, env: 0 },
 };
+
+/** World position and normal for the facade details below. */
+function withWorld(shader: THREE.WebGLProgramParametersWithUniforms) {
+  shader.vertexShader = shader.vertexShader
+    .replace(
+      "#include <common>",
+      `#include <common>
+varying vec3 vAqxPos;
+varying vec3 vAqxNrm;`,
+    )
+    .replace(
+      "#include <project_vertex>",
+      `#include <project_vertex>
+vAqxPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+vAqxNrm = normalize(mat3(modelMatrix) * objectNormal);`,
+    );
+  shader.fragmentShader = shader.fragmentShader.replace(
+    "#include <common>",
+    `#include <common>
+varying vec3 vAqxPos;
+varying vec3 vAqxNrm;
+float aqxLine(float x, float hw) {
+  float w = fwidth(x) + 1e-4;
+  float f = abs(fract(x + 0.5) - 0.5);
+  return (1.0 - smoothstep(hw, hw + w, f)) * (1.0 - smoothstep(0.08, 0.2, w));
+}`,
+  );
+}
+
+/** Cladding panels: 1.5 m by 1.25 m, joints drawn from world position, each panel a shade apart. */
+function cladding(m: THREE.MeshStandardMaterial) {
+  m.onBeforeCompile = (shader) => {
+    withWorld(shader);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <color_fragment>",
+      `#include <color_fragment>
+vec3 aqxN = normalize(vAqxNrm);
+float aqxSide = 1.0 - smoothstep(0.4, 0.6, abs(aqxN.y));
+vec2 aqxTan = normalize(vec2(-aqxN.z, aqxN.x) + 1e-5);
+float aqxU = dot(vAqxPos.xz, aqxTan) / 1.5;
+float aqxV = vAqxPos.y / 1.25;
+float aqxJoint = max(aqxLine(aqxU, 0.008), aqxLine(aqxV, 0.01)) * aqxSide;
+float aqxShade = fract(sin(dot(floor(vec2(aqxU, aqxV)), vec2(12.9898, 78.233))) * 43758.5453);
+diffuseColor.rgb *= (0.97 + 0.04 * aqxShade * aqxSide) * (1.0 - 0.12 * aqxJoint);`,
+    );
+  };
+  m.customProgramCacheKey = () => "aqx-cladding";
+}
+
+/** Ribbon glazing: a dark sill strip at the foot of every upper-floor ribbon, as in the photograph. */
+function glazing(m: THREE.MeshStandardMaterial, levels: number[]) {
+  m.onBeforeCompile = (shader) => {
+    withWorld(shader);
+    shader.uniforms.uAqxLevels = { value: levels };
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+uniform float uAqxLevels[${levels.length}];`,
+      )
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+float aqxSill = 0.0;
+for (int i = 1; i < ${levels.length}; i++) {
+  float b0 = uAqxLevels[i] + 0.95;
+  aqxSill = max(aqxSill, step(b0, vAqxPos.y) * step(vAqxPos.y, b0 + 0.42));
+}
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035, 0.045, 0.05), aqxSill);`,
+      )
+      .replace(
+        "#include <roughnessmap_fragment>",
+        `#include <roughnessmap_fragment>
+roughnessFactor = mix(roughnessFactor, 0.35, aqxSill);`,
+      );
+  };
+  m.customProgramCacheKey = () => `aqx-glazing-${levels.length}`;
+}
 
 /** How much of each surface remains once the facade is switched to X-ray. */
 const GHOST: Record<Role, number> = {
   stone: 0.034,
+  roof: 0.034,
   glass: 0.012,
   metal: 0.04,
+  plant: 0.04,
   core: 0.07,
   paving: 0.08,
   hedge: 0.03,
@@ -43,36 +131,14 @@ const GHOST: Record<Role, number> = {
   columns: 0.045,
 };
 
-export interface LensUniforms {
-  uLens: { value: THREE.Vector2 };
-  uLensR: { value: number };
-}
-
-export function createLens(): LensUniforms {
-  return { uLens: { value: new THREE.Vector2(-9999, -9999) }, uLensR: { value: 0 } };
-}
-
-/** Cuts a circular window through a material in screen space (the landing-page lens). */
-export function applyLens(mat: THREE.Material, lens: LensUniforms) {
-  mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uLens = lens.uLens;
-    shader.uniforms.uLensR = lens.uLensR;
-    shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", "uniform vec2 uLens;\nuniform float uLensR;\nvoid main() {\n  if (uLensR > 0.0 && distance(gl_FragCoord.xy, uLens) < uLensR) discard;")
-  };
-  mat.customProgramCacheKey = () => "aqx-lens";
-}
+/** The structure drawn in X-ray: a cool white, like lines on a blueprint. */
+const LINE = new THREE.Color("#dce8fb");
 
 interface TowerProps {
-  /** 0 = solid building, 1 = X-ray. Animated internally. */
+  /** false = solid building, true = X-ray. Animated internally. */
   xray: boolean;
-  /** Night palette for the ghosted structure. */
-  night?: boolean;
   /** Level id to emphasise, or null. */
   level?: string | null;
-  lens?: LensUniforms;
-  /** Show the internal structure permanently (it is only ever seen through the lens). */
-  structureAlways?: boolean;
   shadows?: boolean;
 }
 
@@ -85,13 +151,22 @@ interface Entry {
   edges?: THREE.LineSegments;
 }
 
-export function Tower({ xray, night = true, level = null, lens, structureAlways = false, shadows = true }: TowerProps) {
+export function Tower({ xray, level = null, shadows = true }: TowerProps) {
   const gltf = useGLTF(TOWER_URL);
   const k = useRef(xray ? 1 : 0);
 
   const { root, entries } = useMemo(() => {
     const root = gltf.scene.clone(true);
     const entries: Entry[] = [];
+    // floor levels, read from the tops of Tower B's floor plates
+    const levels: number[] = [];
+    root.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.name.startsWith("TowerB_Slab_")) return;
+      mesh.geometry.computeBoundingBox();
+      levels.push(mesh.geometry.boundingBox!.max.y);
+    });
+    levels.sort((a, b) => a - b);
     root.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
@@ -100,8 +175,9 @@ export function Tower({ xray, night = true, level = null, lens, structureAlways 
       const spec = SOLID[role];
       const mat = structural
         ? new THREE.MeshBasicMaterial({ color: spec.color, transparent: true, opacity: 0, depthWrite: false })
-        : new THREE.MeshStandardMaterial({ ...spec, envMapIntensity: role === "glass" || role === "core" ? 1.35 : 0.3 });
-      if (lens && !structural) applyLens(mat, lens);
+        : new THREE.MeshStandardMaterial({ color: spec.color, roughness: spec.roughness, metalness: spec.metalness, envMapIntensity: spec.env });
+      if (role === "stone") cladding(mat as THREE.MeshStandardMaterial);
+      if (role === "glass" && levels.length) glazing(mat as THREE.MeshStandardMaterial, levels);
       mesh.material = mat;
       mesh.castShadow = shadows && !structural && role !== "hedge";
       mesh.receiveShadow = shadows && !structural;
@@ -116,7 +192,7 @@ export function Tower({ xray, night = true, level = null, lens, structureAlways 
       if ((role === "slab" && !entry.wingA) || mesh.name === "TowerB_Roof" || (role === "columns" && !entry.wingA)) {
         const lines = new THREE.LineSegments(
           new THREE.EdgesGeometry(mesh.geometry, 35),
-          new THREE.LineBasicMaterial({ color: "#f5f1e9", transparent: true, opacity: 0, depthWrite: false }),
+          new THREE.LineBasicMaterial({ color: LINE, transparent: true, opacity: 0, depthWrite: false }),
         );
         lines.name = `${mesh.name}_edges`;
         lines.raycast = () => {};
@@ -127,7 +203,7 @@ export function Tower({ xray, night = true, level = null, lens, structureAlways 
       entries.push(entry);
     });
     return { root, entries };
-  }, [gltf, lens, shadows]);
+  }, [gltf, shadows]);
 
   useEffect(
     () => () => {
@@ -149,21 +225,17 @@ export function Tower({ xray, night = true, level = null, lens, structureAlways 
     if (Math.abs(k.current - target) < 0.0005) k.current = target;
     const kk = k.current;
     const ghosted = kk > 0.002;
-    const lineColor = night ? 0.96 : 0.09;
 
     for (const e of entries) {
       const structural = e.role === "slab" || e.role === "columns";
       if (structural) {
-        const show = structureAlways ? 1 : kk;
         const focus = level && e.level ? (e.level === level ? 2.4 : 0.35) : 1;
         const wing = e.wingA ? 0.4 : 1;
-        e.mat.opacity = GHOST[e.role] * show * focus * wing;
-        e.mesh.visible = show > 0.004;
-        (e.mat as THREE.MeshBasicMaterial).color.setScalar(night ? 0.91 : 0.3);
+        e.mat.opacity = GHOST[e.role] * kk * focus * wing;
+        e.mesh.visible = kk > 0.004;
         if (e.edges) {
           const lm = e.edges.material as THREE.LineBasicMaterial;
-          lm.opacity = (e.role === "columns" ? 0.07 : 0.22) * show * Math.min(focus, 2.2);
-          lm.color.setScalar(lineColor);
+          lm.opacity = (e.role === "columns" ? 0.07 : 0.22) * kk * Math.min(focus, 2.2);
         }
         continue;
       }
@@ -175,11 +247,7 @@ export function Tower({ xray, night = true, level = null, lens, structureAlways 
         m.depthWrite = !ghosted;
         m.needsUpdate = true;
       }
-      if (e.edges) {
-        const lm = e.edges.material as THREE.LineBasicMaterial;
-        lm.opacity = 0.22 * kk;
-        lm.color.setScalar(lineColor);
-      }
+      if (e.edges) (e.edges.material as THREE.LineBasicMaterial).opacity = 0.22 * kk;
       e.mesh.castShadow = shadows && !ghosted && e.role !== "hedge";
     }
   });

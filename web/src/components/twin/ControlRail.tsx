@@ -178,7 +178,7 @@ export function ControlRail({ onReplayIntro }: { onReplayIntro: () => void }) {
                 ]}
               />
               <div className="mt-2">
-                <div className="h-1.5 w-full bg-[linear-gradient(to_right,#17394a,#1f7a9c,#49b7dc,#bfeefb)]" aria-hidden />
+                <div className="h-1.5 w-full bg-[linear-gradient(to_right,#1d4c66,#1f84ad,#4cc0e6,#c4f0fc)]" aria-hidden />
                 <div className="num mt-1 flex justify-between text-[10.5px] text-fg-2">
                   <span>0</span>
                   <span>

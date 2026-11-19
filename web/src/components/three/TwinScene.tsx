@@ -1,6 +1,6 @@
 "use client";
 
-import { CameraControls, Environment, Html, Lightformer } from "@react-three/drei";
+import { CameraControls, Environment, Html } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, type ComponentRef, type ReactNode } from "react";
 import * as THREE from "three";
@@ -8,9 +8,10 @@ import { num, pct } from "@/lib/format";
 import { anchorNode, elementLabel, elementPos, indexNetwork, kindOf, pipeFlow, traceSupply, type NetIndex } from "@/lib/network";
 import { useAqx, useTwinUi } from "@/lib/store";
 import type { Pipe, Vec3 } from "@/lib/types";
-import { CityContext, NIGHT, PAPER } from "./CityContext";
+import { CityContext } from "./CityContext";
 import { Elements, Plant } from "./Elements";
 import { Pipes, type PipeVisual } from "./Pipes";
+import { createSkyMaterial, DAY, SUN_POSITION, TONE_MAPPING, XRAY } from "./scenery";
 import { Tower } from "./Tower";
 
 type Controls = ComponentRef<typeof CameraControls>;
@@ -47,38 +48,51 @@ function pointOnPipe(pipe: Pipe, fraction: number): Vec3 {
   return pipe.mid;
 }
 
-function Atmosphere({ night }: { night: boolean }) {
-  const { scene, gl } = useThree();
-  const k = useRef(night ? 1 : 0);
+/**
+ * Sky, sun and haze. By day: an Abu Dhabi sky over sand-coloured streets. In X-ray the whole scene
+ * sinks into deep blue so the network inside the walls carries the picture.
+ */
+function Atmosphere({ xray }: { xray: boolean }) {
+  const { scene, gl, camera } = useThree();
+  const k = useRef(xray ? 1 : 0);
   const sun = useRef<THREE.DirectionalLight>(null);
-  const sky = useRef<THREE.HemisphereLight>(null);
+  const hemi = useRef<THREE.HemisphereLight>(null);
+  const fill = useRef<THREE.DirectionalLight>(null);
+  const dome = useRef<THREE.Mesh>(null);
   const frames = useRef(0);
+  const sky = useMemo(() => createSkyMaterial(), []);
+  useEffect(() => () => sky.dispose(), [sky]);
 
   useEffect(() => {
-    const bg = new THREE.Color().copy(night ? NIGHT : PAPER);
-    scene.background = bg;
-    scene.fog = new THREE.Fog(bg.getHex(), 320, 1250);
+    scene.background = null;
+    scene.fog = new THREE.Fog(DAY.horizon.getHex(), 300, 1300);
     gl.shadowMap.autoUpdate = false;
     return () => {
-      scene.background = null;
       scene.fog = null;
       gl.shadowMap.autoUpdate = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene, gl]);
 
   // The scene is static, so the shadow map is only redrawn while something is changing.
   useEffect(() => {
     frames.current = 0;
-  }, [night]);
+  }, [xray]);
 
   useFrame((_, dt) => {
-    k.current = THREE.MathUtils.damp(k.current, night ? 1 : 0, 3.2, Math.min(dt, 0.05));
-    const bg = scene.background as THREE.Color;
-    bg.copy(PAPER).lerp(NIGHT, k.current);
-    scene.fog?.color.copy(bg);
-    if (sun.current) sun.current.intensity = THREE.MathUtils.lerp(1.75, 0.5, k.current);
-    if (sky.current) sky.current.intensity = THREE.MathUtils.lerp(1.0, 0.45, k.current);
+    k.current = THREE.MathUtils.damp(k.current, xray ? 1 : 0, 3.2, Math.min(dt, 0.05));
+    const kk = k.current;
+    const u = sky.uniforms;
+    u.uZenith.value.copy(DAY.zenith).lerp(XRAY.zenith, kk);
+    u.uHorizon.value.copy(DAY.horizon).lerp(XRAY.horizon, kk);
+    // below the horizon the visible sky continues the haze, so the far edge of the ground never shows
+    u.uBelow.value.copy(u.uHorizon.value);
+    u.uSunK.value = 1 - kk;
+    u.uClouds.value = 1 - kk;
+    scene.fog?.color.copy(u.uHorizon.value);
+    dome.current?.position.copy(camera.position);
+    if (sun.current) sun.current.intensity = THREE.MathUtils.lerp(3.0, 0.45, kk);
+    if (hemi.current) hemi.current.intensity = THREE.MathUtils.lerp(0.62, 0.4, kk);
+    if (fill.current) fill.current.intensity = THREE.MathUtils.lerp(0.45, 0.2, kk);
     if (frames.current < 150) {
       frames.current++;
       gl.shadowMap.needsUpdate = true;
@@ -87,25 +101,41 @@ function Atmosphere({ night }: { night: boolean }) {
 
   return (
     <>
-      <hemisphereLight ref={sky} args={["#ffffff", "#d6cfc0", 1.0]} />
+      <mesh ref={dome} material={sky} renderOrder={-10} frustumCulled={false} raycast={() => {}}>
+        <sphereGeometry args={[900, 48, 24]} />
+      </mesh>
+      <hemisphereLight ref={hemi} args={["#cfe2f7", "#d6c49e", 0.62]} />
       <directionalLight
         ref={sun}
-        position={[-110, 150, 95]}
-        intensity={1.75}
-        color="#fffaf2"
+        position={SUN_POSITION}
+        intensity={3.0}
+        color="#fff4e3"
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0006}
         shadow-normalBias={0.4}
-        shadow-camera-left={-150}
-        shadow-camera-right={170}
-        shadow-camera-top={150}
-        shadow-camera-bottom={-120}
+        shadow-camera-left={-170}
+        shadow-camera-right={190}
+        shadow-camera-top={170}
+        shadow-camera-bottom={-140}
         shadow-camera-near={10}
-        shadow-camera-far={520}
+        shadow-camera-far={560}
       />
-      <directionalLight position={[80, 40, -50]} intensity={0.3} color="#eef2f4" />
+      <directionalLight ref={fill} position={[80, 40, -50]} intensity={0.45} color="#d9e6f5" />
     </>
+  );
+}
+
+/** What the glazing reflects: the same sky, rendered once into an environment map. */
+function SkyReflections() {
+  const sky = useMemo(() => createSkyMaterial(), []);
+  useEffect(() => () => sky.dispose(), [sky]);
+  return (
+    <Environment resolution={256} frames={1}>
+      <mesh material={sky} scale={100}>
+        <sphereGeometry args={[1, 48, 24]} />
+      </mesh>
+    </Environment>
   );
 }
 
@@ -295,15 +325,11 @@ function SceneContent({ pose }: { pose: "arrival" | "home" }) {
 
   return (
     <>
-      <Atmosphere night={xray} />
-      <Environment resolution={64} frames={1}>
-        <Lightformer form="rect" intensity={2.0} color="#fff6e8" position={[-40, 60, 80]} scale={[160, 90, 1]} />
-        <Lightformer form="rect" intensity={0.8} color="#dfe8ee" position={[80, 30, 20]} scale={[90, 60, 1]} rotation-y={-Math.PI / 2} />
-        <Lightformer form="rect" intensity={1.0} color="#d3dadd" position={[-40, 34, 240]} rotation-y={Math.PI} scale={[620, 150, 1]} />
-      </Environment>
+      <Atmosphere xray={xray} />
+      <SkyReflections />
 
       <CityContext night={xray} visible={layers.context} />
-      <Tower xray={xray} night level={level} />
+      <Tower xray={xray} level={level} />
 
       {network && (
         <>
@@ -395,10 +421,9 @@ export default function TwinScene({ pose }: { pose: "arrival" | "home" }) {
   const select = useTwinUi((s) => s.select);
   return (
     <Canvas
-      flat
       shadows
       dpr={[1, 1.5]}
-      gl={{ antialias: true, powerPreference: "high-performance" }}
+      gl={{ antialias: true, powerPreference: "high-performance", toneMapping: TONE_MAPPING, toneMappingExposure: 1 }}
       camera={{ fov: 38, near: 1, far: 2400, position: pose === "arrival" ? ARRIVAL.pos : HOME.pos }}
       onPointerMissed={() => select(null)}
       aria-label="Interactive 3D digital twin of Baniyas Tower B. Use the panels beside it for the same information as text."
