@@ -412,10 +412,6 @@ export default function WorkflowWorkspace() {
               className="mt-2 w-full accent-brand-600"
             />
           </label>
-          <p className="mt-2 text-[11.5px] leading-relaxed text-ink-2">
-            Replay re-draws the stored events in their recorded order. Long model waits are shortened; timestamps and
-            tool durations are the originals.
-          </p>
           {replaying && (
             <button type="button" onClick={() => (setReplaying(false), setPlaying(false))} className="mt-2 text-[12px] font-medium underline underline-offset-2">
               Show the full session
@@ -437,7 +433,6 @@ export default function WorkflowWorkspace() {
             <dt className="font-sans text-ink-2">Safety rejections</dt>
             <dd className={stats.rejected ? "text-fault" : ""}>{stats.rejected}</dd>
           </dl>
-          {engine?.note && <p className="mt-3 text-[11.5px] leading-relaxed text-ink-2">{engine.note}</p>}
           {current && (
             <a href={api.reportUrl(current.id)} download className="mt-3 inline-flex items-center gap-1.5 text-[12px] font-medium text-brand-700 underline underline-offset-2">
               <Download className="size-3.5" aria-hidden />

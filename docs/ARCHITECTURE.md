@@ -304,7 +304,7 @@ Known limits of the current build:
 | Check | Command | What it covers |
 |---|---|---|
 | Backend tests (55) | `python -m pytest tests -q` in `backend/` | EPANET toolkit against WNTR, mass balance and emitter law, pump power, detection and inference, agent tools and bounds, safety rejection and revision, the API contract against the TypeScript types, ground-truth isolation, replay, held clock, late approval |
-| Scenario run | `python -m app.smoke all 7` | the five scenarios end to end in one process |
+| Scenario run | `python -m app.smoke all 7` | the four scenarios end to end in one process |
 | Frontend unit tests (18) | `npm test` in `web/` | event-to-diagram folding, network helpers, formatting |
 | End-to-end (31 checks) | `npm run e2e` in `web/`, both servers running | landing, map approach, handover, X-ray, a hidden leak from injection to reveal through the interface, workflow replay, the PDF report, three pages only, shared IDs, hidden ground truth, a rejected option refused with 422, unwired controls, internal links, console errors, axe-core WCAG 2.2 A/AA rules on each page |
 

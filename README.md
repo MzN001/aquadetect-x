@@ -139,7 +139,6 @@ of the current run is shown under the scenario description.
 | Scenario | What it shows |
 |---|---|
 | Hidden leak | Locating a leak from live sensors and requested evidence |
-| Ambiguous leak | Several pipes explain the data equally well, so the agent must choose what to measure |
 | False alarm | A legitimate demand increase that looks like a leak; the system should not intervene |
 | Unsafe isolation | The obvious valve closure would cut off a protected service; the planner must find another way |
 | Energy trade-off | Feasible options that differ in water lost, pump energy and service |
@@ -171,7 +170,7 @@ by construction. The benchmark ran on the built-in policy engine, not a language
 ```bash
 cd backend
 python -m pytest tests -q              # 55 tests: hydraulics, inference, agents, safety, API contract
-python -m app.smoke all 7              # the five scenarios end to end, in one process
+python -m app.smoke all 7              # the four scenarios end to end, in one process
 python -m app.eval.run --seed 7        # the benchmark → data/evaluation.json (about 3 minutes)
 
 cd ../web

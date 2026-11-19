@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { Button } from "@/components/ui/Button";
 import { Spark } from "@/components/ui/Controls";
 import { SceneBoundary } from "@/components/ui/SceneBoundary";
-import { cn, num, phaseLabel, simClock, SOURCE_LABEL } from "@/lib/format";
+import { cn, num, simClock, SOURCE_LABEL } from "@/lib/format";
 import { useAqx, useTwinUi } from "@/lib/store";
 import { ControlRail } from "./ControlRail";
 import { IncidentPanel } from "./IncidentPanel";
@@ -97,7 +97,6 @@ function IncidentCaption() {
 
 function StatusStrip() {
   const sim = useAqx((s) => s.sim);
-  const incident = useAqx((s) => s.incident);
   const twin = useAqx((s) => s.twin);
   const history = useAqx((s) => s.history);
   const cell = "flex min-w-0 flex-col justify-center border-l border-line px-4 first:border-l-0";
@@ -112,10 +111,6 @@ function StatusStrip() {
           {held && <span className="ml-1.5 text-warn">· held</span>}
         </p>
         <p className="num mt-1 text-[15px] leading-none">{twin ? twin.clock : simClock(sim?.sim_time_min ?? null)}</p>
-      </div>
-      <div className={cn(cell, "hidden shrink-0 sm:flex")}>
-        <p className="eyebrow">Phase</p>
-        <p className="mt-1 text-[13px] font-medium leading-none">{phaseLabel(sim?.phase, incident?.verification)}</p>
       </div>
       <div className={cn(cell, "hidden flex-row items-center gap-4 md:flex")}>
         <div className="shrink-0">
@@ -165,7 +160,6 @@ export default function TwinWorkspace() {
   const xray = useTwinUi((s) => s.xray);
   const tab = useTwinUi((s) => s.panel);
   const setTab = useTwinUi((s) => s.setPanel);
-  const alertFor = useTwinUi((s) => s.alertFor);
   // The approach plays on request (?intro=1) or on the first visit of a browser session.
   const wantsIntro = useSyncExternalStore<boolean | null>(subscribeNever, readWantsIntro, () => null);
   const [stageOverride, setStage] = useState<Stage | null>(null);
@@ -176,10 +170,6 @@ export default function TwinWorkspace() {
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const stage: Stage | null = stageOverride ?? (wantsIntro === null ? null : wantsIntro ? "map" : "twin");
   const pose = poseOverride ?? (stage === "map" ? "arrival" : "home");
-  const alert = !!incident && alertFor === incident.id;
-  const setAlert = (on: boolean) => {
-    if (!on) useTwinUi.getState().dismissAlert();
-  };
 
   useEffect(() => {
     const t = timers.current;
@@ -348,40 +338,12 @@ export default function TwinWorkspace() {
           </div>
         </div>
 
-        {xray && !(alert && incident?.anomaly) && !note && (
+        {xray && !note && (
           <p className="eyebrow absolute left-1/2 top-[calc(var(--nav-h)+14px)] -translate-x-1/2 whitespace-nowrap border border-line bg-panel/80 px-3 py-1.5 backdrop-blur-sm max-lg:hidden">
             {building?.disclaimer ?? "Simulated hydraulic network — not actual campus engineering drawings."}
           </p>
         )}
-        {xray && !(alert && incident?.anomaly) && !note && <IncidentCaption />}
-
-        {alert && incident?.anomaly && (
-          <div role="alert" className="panel pointer-events-auto absolute left-1/2 top-[calc(var(--nav-h)+10px)] flex w-[min(92vw,520px)] -translate-x-1/2 animate-rise items-center gap-4 border-warn/70 px-4 py-3">
-            <span className="size-2 shrink-0 animate-pulse-soft rounded-full bg-warn" aria-hidden />
-            <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-medium">Anomaly detected at {incident.anomaly.clock}</p>
-              <p className="num truncate text-[11.5px] text-fg-2">
-                score {num(incident.anomaly.score, 1)} against a limit of {num(incident.anomaly.threshold, 1)} · investigation started
-              </p>
-            </div>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                const ui = useTwinUi.getState();
-                ui.setXray(true);
-                const top = Object.entries(useAqx.getState().twin?.suspects ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0];
-                ui.requestFocus(top ?? incident.anomaly!.affected_sensors[0]?.sensor_id ?? "home");
-                setAlert(false);
-              }}
-            >
-              Focus
-            </Button>
-            <button type="button" aria-label="Dismiss alert" onClick={() => setAlert(false)} className="text-fg-2 hover:text-fg">
-              <X className="size-4" />
-            </button>
-          </div>
-        )}
+        {!note && <IncidentCaption />}
 
         {note && (
           <div role="status" className="panel pointer-events-auto absolute left-1/2 top-[calc(var(--nav-h)+10px)] flex w-[min(92vw,520px)] -translate-x-1/2 items-start gap-3 px-4 py-3 text-[12.5px] leading-relaxed">

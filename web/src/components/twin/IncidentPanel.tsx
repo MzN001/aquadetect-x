@@ -261,7 +261,7 @@ export function IncidentPanel() {
     if (!idx || !suspects) return [];
     return Object.entries(suspects)
       .sort((a, b) => b[1] - a[1])
-      .slice(0, 5)
+      .slice(0, 3)
       .map(([id, p]) => ({ id, p, label: elementLabel(idx, kindOf(idx, id) ?? "pipe", id) }));
   }, [idx, suspects]);
 
@@ -290,7 +290,7 @@ export function IncidentPanel() {
   const recent = events.filter((e) => e.type !== "tool_call").slice(-3).reverse();
   type Row = { id: string; p: number; label: string; kind?: "leak" | "demand_surge"; q?: number };
   const ranked: Row[] | null =
-    inv?.ranking.slice(0, 5).map((h) => ({ id: h.element_id, p: h.probability, label: h.label, kind: h.kind, q: h.best_magnitude_lps })) ?? null;
+    inv?.ranking.slice(0, 3).map((h) => ({ id: h.element_id, p: h.probability, label: h.label, kind: h.kind, q: h.best_magnitude_lps })) ?? null;
   const rows: Row[] = ranked ?? live;
 
   return (
@@ -308,9 +308,8 @@ export function IncidentPanel() {
               ? "Higher than every score recorded in normal operation."
               : `Higher than ${pct(a.confidence, 1)} of the scores recorded in normal operation.`}
           </p>
-          <p className="mt-1 text-[11.5px] leading-snug text-fg-2">{a.method}</p>
           <ul className="mt-3 space-y-1.5">
-            {a.affected_sensors.slice(0, 4).map((s) => (
+            {a.affected_sensors.slice(0, 3).map((s) => (
               <li key={s.sensor_id} className="grid grid-cols-[1fr_auto] items-baseline gap-3 text-[12px]">
                 <button type="button" onClick={() => focus(s.sensor_id)} className="truncate text-left hover:underline" title={s.label}>
                   {s.label}
@@ -365,38 +364,22 @@ export function IncidentPanel() {
                 <div className="mt-1 flex items-center gap-2">
                   <Bar value={h.p} tone={h.kind === "demand_surge" ? "water" : "warn"} />
                 </div>
-                <p className="num mt-0.5 text-[10.5px] text-fg-2">
-                  {h.id}
-                  {h.kind ? ` · ${h.kind === "leak" ? "leak" : "demand"} ≈ ${num(h.q, 2)} L/s` : ""}
-                </p>
               </li>
             ))}
           </ol>
 
           {inv && (
             <>
-              <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-line pt-3">
-                <div>
-                  <dt className="eyebrow">Uncertainty</dt>
-                  <dd className="num mt-1 text-[13px]">
-                    {num(inv.entropy_bits.initial, 1)} → {num(inv.entropy_bits.final, 1)} <span className="text-[10.5px] text-fg-2">bits</span>
-                  </dd>
-                </div>
-                <div>
-                  <dt className="eyebrow">Simulated</dt>
-                  <dd className="num mt-1 text-[13px]">{inv.simulations_run}</dd>
-                </div>
-                <div>
-                  <dt className="eyebrow">Evidence cost</dt>
-                  <dd className="num mt-1 text-[13px]">
-                    {num(inv.cost_min, 0)}/{num(inv.budget_min, 0)} <span className="text-[10.5px] text-fg-2">min</span>
-                  </dd>
-                </div>
-              </dl>
               {inv.measurements.length > 0 && (
-                <div className="mt-4 border-t border-line pt-3">
-                  <p className="eyebrow mb-2">Evidence requested</p>
-                  <ol className="space-y-2">
+                <details className="group mt-4 border-t border-line pt-3">
+                  <summary className="flex cursor-pointer list-none items-center justify-between text-[12px] text-fg-2 hover:text-fg">
+                    <span>
+                      {inv.measurements.length} reading{inv.measurements.length === 1 ? "" : "s"} requested · {num(inv.cost_min, 0)} technician-min ·{" "}
+                      {num(inv.entropy_bits.initial, 1)} → {num(inv.entropy_bits.final, 1)} bits
+                    </span>
+                    <span aria-hidden className="transition-transform group-open:rotate-180">⌄</span>
+                  </summary>
+                  <ol className="mt-2 space-y-2">
                     {inv.measurements.map((m, i) => (
                       <li key={m.sensor_id + i} className="text-[12px] leading-snug">
                         <div className="flex items-baseline justify-between gap-2">
@@ -412,7 +395,7 @@ export function IncidentPanel() {
                       </li>
                     ))}
                   </ol>
-                </div>
+                </details>
               )}
             </>
           )}

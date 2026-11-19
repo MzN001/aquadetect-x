@@ -190,7 +190,7 @@ class Network(Model):
 
 # ───────────────────────────────────────────────────────── simulation ──
 
-ScenarioId = Literal["hidden_leak", "ambiguous_leak", "false_alarm", "unsafe_isolation", "energy_tradeoff"]
+ScenarioId = Literal["hidden_leak", "false_alarm", "unsafe_isolation", "energy_tradeoff"]
 
 
 class Scenario(Model):

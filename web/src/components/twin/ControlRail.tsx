@@ -148,13 +148,6 @@ export function ControlRail({ onReplayIntro }: { onReplayIntro: () => void }) {
               <Droplets className="size-3.5" aria-hidden />
               {scenario === "false_alarm" ? "Inject hidden event" : "Inject hidden leak"}
             </Button>
-            <p className="mt-2 text-[11.5px] leading-relaxed text-fg-2" aria-live="polite">
-              {sim?.fault_injected
-                ? "A hidden event is active. Its location stays hidden until you reveal it."
-                : running
-                  ? "The backend picks the location and size. Neither you nor the agents are told."
-                  : "Start the simulation, then inject a hidden event."}
-            </p>
             {error && (
               <p role="alert" className="mt-2 flex items-start justify-between gap-2 border border-fault/50 px-2.5 py-2 text-[12px] text-fault">
                 {error}
@@ -176,10 +169,10 @@ export function ControlRail({ onReplayIntro }: { onReplayIntro: () => void }) {
               ]}
             />
             <div className="mt-3">
-              <Switch checked={ui.follow} onChange={ui.setFollow} label="Follow the incident" hint="Opens the walls and flies to where the agents are looking" />
+              <Switch checked={ui.follow} onChange={ui.setFollow} label="Follow the incident" />
             </div>
             <div className="mt-3">
-              <Switch checked={ui.xray} onChange={ui.setXray} label="X-ray" hint="Open the facade and show the network" />
+              <Switch checked={ui.xray} onChange={ui.setXray} label="X-ray" />
             </div>
             <div className={cn("mt-3 transition-opacity", !ui.xray && "pointer-events-none opacity-40")} aria-disabled={!ui.xray}>
               <Segmented
@@ -215,64 +208,20 @@ export function ControlRail({ onReplayIntro }: { onReplayIntro: () => void }) {
                   label="Sensors"
                   glyph={<span className="size-2.5 rounded-full bg-current" />}
                 />
-                <Check
-                  checked={ui.layers.points}
-                  onChange={() => ui.toggleLayer("points")}
-                  label="Test points"
-                  glyph={<span className="size-1.5 rounded-full bg-current opacity-50" />}
-                />
                 <Check checked={ui.layers.context} onChange={() => ui.toggleLayer("context")} label="City blocks" />
               </div>
-              <p className="mt-2 flex items-center gap-2 text-[11.5px] leading-snug text-fg-2">
-                <span aria-hidden className="size-2 shrink-0 bg-current opacity-70" />
-                Squares are fixture groups. Pipes are drawn thicker than scale.
-              </p>
             </div>
           </Group>
 
-          {network && (
-            <Group title="Levels">
-              <div className="grid grid-cols-4 gap-1" role="group" aria-label="Focus a level">
-                {[...network.levels].reverse().map((lv) => {
-                  const on = ui.level === lv.id;
-                  return (
-                    <button
-                      key={lv.id}
-                      type="button"
-                      aria-pressed={on}
-                      title={`${lv.name}: ${lv.use}${lv.documented ? " (published)" : " (assumed)"}`}
-                      onClick={() => {
-                        if (!ui.xray) ui.setXray(true);
-                        ui.setLevel(on ? null : lv.id);
-                      }}
-                      className={cn(
-                        "num h-7 border text-[11px] transition-colors duration-150",
-                        on ? "border-fg bg-invert text-on-invert" : "border-line text-fg-2 hover:border-fg-2 hover:text-fg",
-                      )}
-                    >
-                      {lv.id}
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="mt-2 flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => ui.setLevel(null)}
-                  className="text-[12px] text-fg-2 underline-offset-2 hover:text-fg hover:underline"
-                >
-                  Whole building
-                </button>
-                <button
-                  type="button"
-                  onClick={onReplayIntro}
-                  className="text-[12px] text-fg-2 underline-offset-2 hover:text-fg hover:underline"
-                >
-                  Replay map approach
-                </button>
-              </div>
-            </Group>
-          )}
+          <div className="border-t border-line px-4 py-3">
+            <button
+              type="button"
+              onClick={onReplayIntro}
+              className="text-[12px] text-fg-2 underline-offset-2 hover:text-fg hover:underline"
+            >
+              Replay map approach
+            </button>
+          </div>
         </div>
       )}
     </aside>

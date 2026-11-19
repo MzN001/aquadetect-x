@@ -135,7 +135,6 @@ export interface Network {
 
 export type ScenarioId =
   | "hidden_leak"
-  | "ambiguous_leak"
   | "false_alarm"
   | "unsafe_isolation"
   | "energy_tradeoff";

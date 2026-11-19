@@ -80,7 +80,7 @@ def test_reference_endpoints(client, net):
     assert len(n.pipes) == 116 and n.meta.disclaimer.startswith("Simulated hydraulic network")
     assert client.get("/api/building").json()["geo"]["osm_way"] == 411573791
     sc = [schemas.Scenario.model_validate(s) for s in client.get("/api/scenarios").json()]
-    assert [s.id for s in sc] == ["hidden_leak", "ambiguous_leak", "false_alarm", "unsafe_isolation", "energy_tradeoff"]
+    assert [s.id for s in sc] == ["hidden_leak", "false_alarm", "unsafe_isolation", "energy_tradeoff"]
     ag = [schemas.AgentDescriptor.model_validate(a) for a in client.get("/api/agents").json()]
     assert len(ag) == 2
     # the network served by the API is the shared file the 3D twin loads

@@ -343,10 +343,11 @@ try {
     await page.getByRole("radio", { name: "Flow" }).click();
     expect((await page.getByRole("radio", { name: "Flow" }).getAttribute("aria-checked")) === "true", "Flow colouring did not switch on");
     await page.getByRole("radio", { name: "Pressure" }).click();
-    const level = page.getByRole("group", { name: "Focus a level" }).getByRole("button", { name: "L07" });
+    // floors are focused from their labels in the 3D view; a second click clears the focus
+    const level = page.getByRole("button", { name: /^L07, focus/ });
     await level.click();
     expect((await level.getAttribute("aria-pressed")) === "true", "level focus did not switch on");
-    await page.getByRole("button", { name: "Whole building" }).click();
+    await level.click();
     expect((await level.getAttribute("aria-pressed")) === "false", "level focus did not clear");
     return "pressure/flow, L07 focus";
   });
@@ -371,7 +372,8 @@ try {
   });
 
   await check("scenario: detector raises the alarm and the investigation concludes", async () => {
-    await page.getByRole("alert").filter({ hasText: "Anomaly detected" }).waitFor({ timeout: 180000 });
+    // the caption over the twin narrates the incident from the moment the detector fires
+    await page.getByRole("status").filter({ hasText: /Anomaly detected|Finding the exact spot/ }).first().waitFor({ timeout: 180000 });
     const state = await untilPhase(["awaiting_approval", "closed_no_action", "resolved", "not_resolved"], 300000, "hidden leak");
     const inc = state.incident;
     sessionId = inc.session_id;
@@ -396,10 +398,9 @@ try {
   });
 
   await check("scenario: the plan is shown with its safety checks and waits for approval", async () => {
-    // suspects are highlighted in X-ray; frame the top one for the screenshot
-    const focus = page.getByRole("alert").getByRole("button", { name: "Focus" });
-    if (await focus.count()) await focus.click();
+    // suspects are highlighted in X-ray, and following the incident has already framed the leading one
     await page.getByRole("tab", { name: /Incident/ }).click();
+    await page.getByRole("status").filter({ hasText: "Waiting for your approval" }).waitFor({ timeout: 20000 });
     const approve = page.getByRole("button", { name: "Approve simulated action" });
     await approve.waitFor({ timeout: 20000 });
     await page.getByRole("list", { name: "Safety validation" }).waitFor({ timeout: 5000 });

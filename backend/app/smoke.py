@@ -3,7 +3,7 @@
     python -m app.smoke [scenario] [seed] [--events]
 
 start -> inject -> detect -> investigate -> plan -> approve the recommendation
--> verify -> reveal, then a compact summary. Use `all` to run the five scenarios.
+-> verify -> reveal, then a compact summary. Use `all` to run the four scenarios.
 """
 from __future__ import annotations
 

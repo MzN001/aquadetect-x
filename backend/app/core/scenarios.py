@@ -19,12 +19,6 @@ SCENARIOS = [
         "watch_for": "How soon the detector fires, and how few readings the agent needs to find the pipe.",
     },
     {
-        "id": "ambiguous_leak",
-        "title": "Ambiguous leak",
-        "summary": "A small leak whose telemetry signature fits several pipes equally well.",
-        "watch_for": "The agent asking for the one reading that separates the candidates.",
-    },
-    {
         "id": "false_alarm",
         "title": "False alarm",
         "summary": "Water use rises sharply for a legitimate reason and looks like a leak on the main meters.",
@@ -62,8 +56,6 @@ def sample_fault(net: Network, scenario: str, seed: int) -> Fault:
 
     if scenario == "hidden_leak":
         return leak(floor_pipes, 0.10, 0.30)
-    if scenario == "ambiguous_leak":
-        return leak([p for p in floor_pipes if p["level"] in UPPER], 0.08, 0.15)
     if scenario == "false_alarm":
         pool = [n for n in net.nodes if n["kind"] == "demand" and not n["demand"]["protected"]
                 and n["level"] != "ROOF"]

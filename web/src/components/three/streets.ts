@@ -340,7 +340,7 @@ export function placeStreetLife(data: ContextData) {
 }
 
 /** One label per named street near the tower, at the point of that street closest to the tower. */
-export function streetLabels(data: ContextData, limit = 6) {
+export function streetLabels(data: ContextData, limit = 3) {
   const best = new Map<string, { x: number; z: number; d: number; ar?: string | null; rank: number }>();
   const rank = (k: string) => (k.startsWith("primary") ? 0 : k.startsWith("secondary") ? 1 : k.startsWith("tertiary") ? 2 : 3);
   for (const r of data.roads) {
@@ -364,7 +364,7 @@ export function streetLabels(data: ContextData, limit = 6) {
 }
 
 /** Named buildings near the tower, labelled at their roof. */
-export function buildingLabels(data: ContextData, limit = 4) {
+export function buildingLabels(data: ContextData, limit = 2) {
   return data.buildings
     .filter((b) => b.name)
     .map((b) => {

@@ -115,46 +115,6 @@ export function Solution({ counts }: { counts: { pipes: number; valves: number; 
 
 // ───────────────────────────────────────────────────────── 03 how it works ──
 
-const STEPS = [
-  {
-    k: "Detect",
-    v: "A statistical control chart watches the live sensors against what the model expects for that hour of the day.",
-  },
-  {
-    k: "Investigate",
-    v: "The Investigation Agent simulates candidate leaks, ranks them, and requests the measurement with the highest expected information gain.",
-  },
-  {
-    k: "Plan",
-    v: "The Response Agent simulates isolations and pump adjustments, weighing water, energy and service. Unsafe options are rejected.",
-  },
-  {
-    k: "Verify",
-    v: "You approve. The twin applies the action and the outcome is checked against what was predicted.",
-  },
-];
-
-export function HowItWorks() {
-  return (
-    <section className={`${shell} border-t border-line py-24 md:py-36`}>
-      <SectionHead index="03" label="How it works" title="Detect. Investigate. Plan. Verify." />
-      <ol className="relative mt-16 grid gap-y-12 md:mt-24 md:grid-cols-2 md:gap-x-8 lg:grid-cols-4">
-        <span aria-hidden className="absolute inset-x-0 top-[5px] hidden h-px bg-line lg:block" />
-        {STEPS.map((s, i) => (
-          <Reveal as="li" key={s.k} delay={i * 90} className="relative">
-            <span aria-hidden className="relative z-10 block size-[11px] rounded-full border border-fg bg-bg">
-              <span className="absolute inset-[2px] rounded-full bg-fg" />
-            </span>
-            <p className="num mt-8 text-[13px] text-fg-3">Step 0{i + 1}</p>
-            <h3 className="mt-2 text-[2rem] font-medium leading-none tracking-[-0.035em]">{s.k}</h3>
-            <p className="mt-4 max-w-[34ch] text-[15px] leading-relaxed text-fg-2">{s.v}</p>
-          </Reveal>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
 // ───────────────────────────────────────────────────────────── 04 agents ──
 
 const PIPELINE = [
@@ -186,7 +146,7 @@ const AGENTS = [
 export function Agents() {
   return (
     <section className={`${shell} border-t border-line py-24 md:py-36`}>
-      <SectionHead index="04" label="The AI system" title="Two agents. Everything else is physics.">
+      <SectionHead index="03" label="The AI system" title="Two agents. Everything else is physics.">
         Detection is statistics. Scoring, information gain and optimisation are numerical. Safety is a validator the
         agents cannot override. The agents do one thing: decide what to test, what to ask for, and what to recommend.
       </SectionHead>
