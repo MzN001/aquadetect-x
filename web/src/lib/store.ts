@@ -49,7 +49,19 @@ const emptyHistory = (): History => ({
   expected_inflow_lps: [],
   detector_score: [],
   pump_power_kw: [],
+  risers: {},
+  risers_expected: {},
 });
+
+/** Append this tick's riser meter readings, metered and expected, to the per-riser traces. */
+function pushRisers(prev: Record<string, number[]> | undefined, twin: TwinState, key: "value" | "expected", cap: number) {
+  const out: Record<string, number[]> = {};
+  for (const [id, r] of Object.entries(twin.telemetry)) {
+    if (!id.startsWith("FT-R")) continue;
+    out[id] = [...(prev?.[id] ?? []).slice(-(cap - 1)), r[key]];
+  }
+  return out;
+}
 
 interface AqxState {
   conn: Conn;
@@ -194,6 +206,8 @@ export const useAqx = create<AqxState>((set, get) => ({
             expected_inflow_lps: push(base.expected_inflow_lps, twin.totals.expected_inflow_lps),
             detector_score: push(base.detector_score, twin.detector.score),
             pump_power_kw: push(base.pump_power_kw, twin.totals.pump_power_kw),
+            risers: pushRisers(base.risers, twin, "value", HISTORY_CAP),
+            risers_expected: pushRisers(base.risers_expected, twin, "expected", HISTORY_CAP),
           },
         });
       });

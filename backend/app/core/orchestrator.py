@@ -165,6 +165,11 @@ class Orchestrator:
         self._expected_log: deque = deque(maxlen=600)
         self._hist = {k: deque(maxlen=HISTORY_TICKS) for k in
                       ("sim_time_min", "inflow_lps", "expected_inflow_lps", "detector_score", "pump_power_kw")}
+        # the riser meters, metered and expected, for the consumption page: which riser, so which
+        # tower and which side of it, the water goes up
+        self._riser_ids = [sid for sid in self._tel_ids if sid.startswith("FT-R")]
+        self._riser_hist = {sid: deque(maxlen=HISTORY_TICKS) for sid in self._riser_ids}
+        self._riser_exp = {sid: deque(maxlen=HISTORY_TICKS) for sid in self._riser_ids}
         self.energy_kwh = 0.0
         self.unaccounted_m3 = 0.0
         self._verify_left: int | None = None
@@ -352,6 +357,10 @@ class Orchestrator:
         h["expected_inflow_lps"].append(round(exp_main, 4))
         h["detector_score"].append(round(float(st.score), 3))
         h["pump_power_kw"].append(round(power, 4))
+        for sid in self._riser_ids:
+            j = self._tel_ids.index(sid)
+            self._riser_hist[sid].append(round(float(obs[j]), 4))
+            self._riser_exp[sid].append(round(float(exp[j] + bias[j]), 4))
         start_pipeline = False
         if self.phase == "monitoring" and st.alarm and not self.incident_done:
             self._leak_at_detection = float(rec.leak_lps)
@@ -486,7 +495,10 @@ class Orchestrator:
                 "phase": self.phase, "engine": self.engine}
 
     def history(self) -> dict:
-        return {k: list(v) for k, v in self._hist.items()}
+        out = {k: list(v) for k, v in self._hist.items()}
+        out["risers"] = {sid: list(v) for sid, v in self._riser_hist.items()}
+        out["risers_expected"] = {sid: list(v) for sid, v in self._riser_exp.items()}
+        return out
 
     def snapshot(self) -> dict:
         with self.lock:

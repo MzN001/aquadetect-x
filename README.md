@@ -45,8 +45,15 @@ UAE map → Abu Dhabi → Liwa University → 3D building → water network insi
    action and the observed outcome is checked against the prediction.
 6. **Reveal.** The true fault stays hidden from the agents and the operator until the end.
 
-There are three pages and nothing else: Overview, Digital Twin, Agent Workflow. The outcome of an
-incident is a PDF report, downloaded from the twin's Incident panel or from the workflow page.
+There are four pages and nothing else: Overview, Digital Twin, Agent Workflow and Consumption. The
+outcome of an incident is a PDF report, downloaded from the twin's Incident panel or from the
+workflow page.
+
+**Consumption** shows the day's water use hour by hour: the main meter and the four riser meters
+against what the demand model expects, which tower and riser the water goes up, and what it costs in
+desalination energy, AED and CO₂ in Abu Dhabi. The split by floor, by use and the largest users come
+from the demand model and are labelled as estimates; the sub-meters are kept for investigations,
+since reading one costs a technician's time.
 
 The twin stands in its real street: 408 buildings, the streets with their English and Arabic
 names, parks and car parks from OpenStreetMap within 600 m, with street trees, lamps and parked

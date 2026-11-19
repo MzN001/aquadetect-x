@@ -6,10 +6,12 @@ import { useEffect } from "react";
 import { cn } from "@/lib/format";
 import { useAqx } from "@/lib/store";
 
+/** The four experiences, in the order a visitor meets them. */
 const LINKS = [
   { href: "/", label: "Overview" },
   { href: "/twin", label: "Digital Twin" },
   { href: "/workflow", label: "Agent Workflow" },
+  { href: "/consumption", label: "Consumption" },
 ];
 
 export function Wordmark({ className, compact = false }: { className?: string; compact?: boolean }) {

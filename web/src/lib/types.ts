@@ -243,6 +243,10 @@ export interface History {
   expected_inflow_lps: number[];
   detector_score: number[];
   pump_power_kw: number[];
+  /** riser meter id (FT-RA…) -> metered L/s, one value per tick */
+  risers?: Record<string, number[]>;
+  /** riser meter id -> what the model expected, L/s */
+  risers_expected?: Record<string, number[]>;
 }
 
 // ─────────────────────────────────────────────────────────── incident ──

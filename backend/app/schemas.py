@@ -283,6 +283,8 @@ class History(Model):
     expected_inflow_lps: list[float]
     detector_score: list[float]
     pump_power_kw: list[float]
+    risers: dict[str, list[float]] = Field(default_factory=dict)            # riser meter id -> metered L/s
+    risers_expected: dict[str, list[float]] = Field(default_factory=dict)   # riser meter id -> expected L/s
 
 
 # ─────────────────────────────────────────────────────────── incident ──

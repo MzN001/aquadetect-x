@@ -251,9 +251,9 @@ try {
     return "three calls to action wired";
   });
 
-  await check("landing: navigation has exactly the three experiences", async () => {
+  await check("landing: navigation has exactly the four experiences", async () => {
     const labels = (await page.locator("header nav a").allInnerTexts()).map((t) => t.trim()).filter(Boolean);
-    const want = ["Overview", "Digital Twin", "Agent Workflow"];
+    const want = ["Overview", "Digital Twin", "Agent Workflow", "Consumption"];
     expect(JSON.stringify(labels) === JSON.stringify(want), `navigation reads ${labels.join(" | ")}`);
     return labels.join(" | ");
   });
@@ -532,8 +532,28 @@ try {
   await scanControls(page, "workflow");
   await a11y(page, "workflow");
 
+  // ── 5b. consumption ───────────────────────────────────────────────────────
+  step = "consumption";
+  await page.goto(`${WEB}/consumption`, { waitUntil: "networkidle" });
+  await check("consumption: today's metered use, the riser meters and the model's split", async () => {
+    await page.getByRole("heading", { level: 1, name: /Where the water goes/ }).waitFor({ timeout: 15000 });
+    await page.getByText("Water today", { exact: true }).waitFor({ timeout: 15000 });
+    const tiles = (await page.locator("main").innerText()).replace(/\s+/g, " ");
+    const water = Number((tiles.match(/Water today\s*([\d,.]+)\s*m³/i)?.[1] ?? "").replace(/,/g, ""));
+    expect(water > 0, `no metered water today (${water})`);
+    const chart = await page.getByRole("img", { name: /Water use by hour of the day/ }).getAttribute("aria-label");
+    expect(/metered so far today/.test(chart ?? ""), `the hourly chart has no metered hours: ${chart}`);
+    const risers = await page.locator("section", { hasText: "Riser meters" }).locator("li").count();
+    expect(risers === 4, `${risers} riser meters listed, not 4`);
+    for (const t of ["By floor", "By use", "Largest users"]) expect(tiles.includes(t), `the ${t} panel is missing`);
+    return `${water} m³ metered today, 4 riser meters`;
+  });
+  await shot(page, "consumption");
+  await scanControls(page, "consumption");
+  await a11y(page, "consumption");
+
   // ── 6. three pages only ───────────────────────────────────────────────────
-  await check("the app has three pages and no results page", async () => {
+  await check("the app has four pages and no results page", async () => {
     const gone = await fetch(`${WEB}/results`);
     expect(gone.status === 404, `/results answered ${gone.status}`);
     return "/results is gone; the report is a PDF";
