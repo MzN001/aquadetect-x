@@ -28,6 +28,8 @@ export const ARRIVAL = { pos: [-206, 232, 206] as Vec3, target: [0, 4, 0] as Vec
 export const ARRIVAL_AZIMUTH_DEG = 45;
 export const ARRIVAL_PITCH_DEG = 52;
 
+const NOOP = () => {};
+
 /** Solid pipe colours for the leak story: the line feeding a located leak, and the same line once fixed. */
 const PAINT = {
   leak: new THREE.Color("#ff2b2b"),
@@ -237,13 +239,10 @@ function CameraRig({ pose }: { pose: "arrival" | "home" }) {
 }
 
 function Tag({ pos, children, tone = "plain" }: { pos: Vec3; children: ReactNode; tone?: "plain" | "warn" | "fault" }) {
-  const edge = tone === "fault" ? "border-fault" : tone === "warn" ? "border-warn" : "border-line-strong";
+  const edge = tone === "fault" ? "border-l-[#e5484d]" : tone === "warn" ? "border-l-[#f2a04a]" : "border-l-brand-500";
   return (
     <Html position={[pos[0], pos[1] + 0.7, pos[2]]} zIndexRange={[30, 0]} style={{ pointerEvents: "none" }}>
-      <div
-        data-theme="night"
-        className={`-translate-x-1/2 -translate-y-full whitespace-nowrap border ${edge} bg-panel/95 px-2.5 py-1.5 text-fg shadow-panel`}
-      >
+      <div className={`glass -translate-x-1/2 -translate-y-full whitespace-nowrap border-l-[3px] ${edge} px-2.5 py-1.5`}>
         {children}
       </div>
     </Html>
@@ -409,30 +408,33 @@ function SceneContent({ pose, lite }: { pose: "arrival" | "home"; lite: boolean 
             onHover={(id) => setHover(id ? { type: "pipe", id } : null)}
             onSelect={(id) => select({ type: "pipe", id })}
           />
+          {/* The X-ray markers stay mounted and are only hidden outside X-ray, so their shaders are
+              compiled with the rest of the scene and the first X-ray has nothing left to build. */}
+          <group visible={xray}>
+            <Elements
+              network={network}
+              twin={twin}
+              layers={layers}
+              level={level}
+              selection={xray ? selection : null}
+              hover={xray ? hover : null}
+              planTargets={planTargets}
+              truthId={truthId}
+              onSelect={xray ? select : NOOP}
+              onHover={xray ? setHover : NOOP}
+            />
+            <Plant network={network} twin={twin} selection={xray ? selection : null} onSelect={xray ? select : NOOP} onHover={xray ? setHover : NOOP} />
+          </group>
           {xray && (
             <>
-              <Elements
-                network={network}
-                twin={twin}
-                layers={layers}
-                level={level}
-                selection={selection}
-                hover={hover}
-                planTargets={planTargets}
-                truthId={truthId}
-                onSelect={select}
-                onHover={setHover}
-              />
-              <Plant network={network} twin={twin} selection={selection} onSelect={select} onHover={setHover} />
               {network.levels.map((lv) => (
                 <Html key={lv.id} position={[-20.4, lv.elevation + 1.7, 12.6]} zIndexRange={[10, 0]}>
                   <button
-                    data-theme="night"
                     onClick={() => setLevel(level === lv.id ? null : lv.id)}
                     aria-pressed={level === lv.id}
                     aria-label={`${lv.id}, focus ${lv.name}`}
-                    className={`-translate-x-full -translate-y-1/2 px-1.5 py-0.5 font-mono text-[10px] leading-none tracking-[0.06em] transition-colors ${
-                      level === lv.id ? "bg-invert text-on-invert" : "text-fg-2 hover:text-fg"
+                    className={`-translate-x-full -translate-y-1/2 rounded-full px-2 py-0.5 font-mono text-[10px] leading-none tracking-[0.06em] transition-colors ${
+                      level === lv.id ? "bg-brand-600 text-white" : "text-[#a5b6cb] hover:bg-white/10 hover:text-white"
                     }`}
                   >
                     {lv.id}
@@ -512,6 +514,17 @@ function Warmup({ onReady }: { onReady?: () => void }) {
     let busy = false;
     let seen = -1;
     const { gl, scene } = get();
+    // The scene is drawn into the effect chain's render target, in linear colour, and three.js keys
+    // its shaders on that. Compile with a render target bound too, or every shader compiled here
+    // would be compiled again on the first real frame.
+    const linear = new THREE.WebGLRenderTarget(1, 1);
+    const compile = (root: THREE.Object3D, target: THREE.Scene | null = null) => {
+      const prev = gl.getRenderTarget();
+      gl.setRenderTarget(linear);
+      const done = gl.compileAsync(root, get().camera, target);
+      gl.setRenderTarget(prev);
+      return done;
+    };
     // development only: lets the profiling scripts read draw calls and scene size
     if (process.env.NODE_ENV !== "production") Object.assign(window, { __aqx: { gl, scene } });
     const size = () => {
@@ -530,8 +543,9 @@ function Warmup({ onReady }: { onReady?: () => void }) {
         if (get().frameloop === "never") get().advance(performance.now());
         if (first) raf = requestAnimationFrame(() => ready.current?.());
       };
-      gl.compileAsync(get().scene, get().camera).then(draw, draw);
+      compile(get().scene).then(draw, draw);
     };
+
     warm(true);
     // Content that arrives later (the city blocks load their own data) is compiled as well while the
     // scene waits behind the map, so nothing is left to compile when it appears.
@@ -540,6 +554,7 @@ function Warmup({ onReady }: { onReady?: () => void }) {
       gone = true;
       cancelAnimationFrame(raf);
       clearInterval(timer);
+      linear.dispose();
     };
   }, [get]);
   return null;

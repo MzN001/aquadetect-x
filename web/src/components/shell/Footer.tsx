@@ -4,7 +4,7 @@ const TEAM = ["Fuad", "Zubair", "Abdul Ahad", "Sadiq", "Farooq"];
 
 export function Footer() {
   return (
-    <footer data-theme="night" className="border-t border-line bg-bg text-fg">
+    <footer className="border-t border-line bg-gradient-to-b from-bg to-brand-50/60 text-fg">
       <div className="mx-auto grid max-w-[1680px] gap-12 px-5 py-16 md:grid-cols-12 md:px-8 md:py-20">
         <div className="md:col-span-4">
           <Wordmark />

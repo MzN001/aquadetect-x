@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { cn } from "@/lib/format";
-import { useAqx, useTwinUi } from "@/lib/store";
+import { useAqx } from "@/lib/store";
 
 const LINKS = [
   { href: "/", label: "Overview" },
@@ -41,9 +41,6 @@ export function Nav() {
   const pathname = usePathname();
   const conn = useAqx((s) => s.conn);
   const engine = useAqx((s) => s.health?.engine ?? s.sim?.engine ?? null);
-  const xray = useTwinUi((s) => s.xray);
-  const night = pathname.startsWith("/twin") && xray;
-  const theme = night ? "night" : undefined;
 
   const status =
     conn === "online"
@@ -54,7 +51,6 @@ export function Nav() {
 
   return (
     <header
-      data-theme={theme}
       className={cn(
         "fixed inset-x-0 top-0 z-50 h-(--nav-h) border-b border-line bg-bg/92 text-fg backdrop-blur-md transition-colors duration-500",
       )}

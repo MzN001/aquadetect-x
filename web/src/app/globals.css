@@ -66,7 +66,9 @@
   --warn: var(--warn-deep);
   --fault: var(--fault-deep);
   --ok: var(--ok-deep);
-  --panel-shadow: 0 1px 2px rgb(15 27 45 / 0.05), 0 14px 34px -20px rgb(29 78 216 / 0.28);
+  --panel-shadow: 0 1px 2px rgb(15 27 45 / 0.06), 0 10px 28px -14px rgb(15 27 45 / 0.22), 0 28px 56px -32px rgb(29 78 216 / 0.3);
+  --radius-panel: 18px;
+  --radius-card: 12px;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.55, 0, 0.8, 0.3);
@@ -163,8 +165,9 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--fg);
+    outline: 2px solid var(--brand-500);
     outline-offset: 2px;
+    border-radius: 8px;
   }
 
   button,
@@ -228,11 +231,23 @@
     border-color: var(--border);
   }
 
+  /* frosted glass over the scene: rounded, a hairline of light on the edge, a soft lifted shadow */
   .panel {
-    background: color-mix(in srgb, var(--panel) 94%, transparent);
-    border: 1px solid var(--border);
-    box-shadow: var(--panel-shadow);
-    backdrop-filter: blur(10px);
+    background: color-mix(in srgb, var(--panel) 90%, transparent);
+    border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--panel-shadow), inset 0 1px 0 rgb(255 255 255 / 0.6);
+    backdrop-filter: blur(12px) saturate(1.35);
+  }
+
+  /* small floating labels and pills in the 3D view and over the map */
+  .glass {
+    background: rgb(255 255 255 / 0.9);
+    border: 1px solid rgb(255 255 255 / 0.75);
+    border-radius: 10px;
+    box-shadow: 0 8px 22px -10px rgb(15 27 45 / 0.45);
+    backdrop-filter: blur(8px);
+    color: var(--ink);
   }
 }
 

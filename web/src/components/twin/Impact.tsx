@@ -32,14 +32,14 @@ export function ImpactCard() {
     [<Coins key="a" className="size-3.5" aria-hidden />, "Cost avoided", `AED ${big(i.saved.aed)}`, "ADDC commercial tariff"],
   ];
   return (
-    <section aria-label="Impact of the fix" className="panel w-[316px] px-4 py-4 text-fg">
+    <section aria-label="Impact of the fix" className="panel w-[320px] px-4 py-4 text-fg">
       <p className="eyebrow !text-ok">Healed · every month</p>
       <p className="mt-1.5 text-[12.5px] leading-snug text-fg-2">
         The leak was {responseLine(i)}. Without AquaDetect X it would run until the next monthly meter reading.
       </p>
-      <dl className="mt-3 grid grid-cols-2 gap-px border border-line bg-line">
+      <dl className="mt-3 grid grid-cols-2 gap-2">
         {tiles.map(([icon, k, v, note]) => (
-          <div key={k} className="bg-panel px-3 py-2.5">
+          <div key={k} className="rounded-xl border border-ok/15 bg-gradient-to-b from-ok/[0.07] to-transparent px-3 py-2.5">
             <dt className="eyebrow flex items-center gap-1.5 !text-fg-2">
               {icon}
               {k}

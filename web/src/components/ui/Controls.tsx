@@ -17,7 +17,7 @@ export function Segmented<T extends string>({
   className?: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className={cn("grid auto-cols-fr grid-flow-col border border-line", className)}>
+    <div role="radiogroup" aria-label={label} className={cn("grid auto-cols-fr grid-flow-col gap-0.5 rounded-[10px] bg-fg/[0.06] p-0.5", className)}>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -28,8 +28,8 @@ export function Segmented<T extends string>({
             aria-checked={on}
             onClick={() => onChange(o.value)}
             className={cn(
-              "h-8 px-3 text-[12.5px] font-medium transition-colors duration-150",
-              on ? "bg-invert text-on-invert" : "text-fg-2 hover:bg-fg/[0.06] hover:text-fg",
+              "h-8 rounded-lg px-3 text-[12.5px] font-medium transition-[background-color,color,box-shadow] duration-200",
+              on ? "bg-panel text-fg shadow-[0_1px_3px_rgb(15_27_45/0.18)]" : "text-fg-2 hover:text-fg",
             )}
           >
             {o.label}
@@ -66,14 +66,14 @@ export function Switch({
       <span
         aria-hidden
         className={cn(
-          "relative h-[18px] w-8 shrink-0 border transition-colors duration-200",
-          checked ? "border-fg bg-fg" : "border-line-strong bg-transparent group-hover:border-fg-2",
+          "relative h-5 w-9 shrink-0 rounded-full transition-colors duration-200",
+          checked ? "bg-brand-600" : "bg-fg/15 group-hover:bg-fg/25",
         )}
       >
         <span
           className={cn(
-            "absolute top-[2px] size-3 transition-[left,background-color] duration-200 ease-out",
-            checked ? "left-[16px] bg-bg" : "left-[2px] bg-fg-2",
+            "absolute top-[2px] size-4 rounded-full bg-white shadow-[0_1px_3px_rgb(15_27_45/0.3)] transition-[left] duration-200 ease-out",
+            checked ? "left-[18px]" : "left-[2px]",
           )}
         />
       </span>
@@ -99,11 +99,11 @@ export function Check({
       <span
         aria-hidden
         className={cn(
-          "grid size-3.5 place-items-center border transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-fg",
-          checked ? "border-fg bg-fg" : "border-line-strong",
+          "grid size-4 place-items-center rounded-[5px] border transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-500",
+          checked ? "border-brand-600 bg-brand-600" : "border-line-strong",
         )}
       >
-        {checked && <span className="size-1.5 bg-bg" />}
+        {checked && <span className="size-1.5 rounded-[2px] bg-white" />}
       </span>
       {label}
       {glyph && (
@@ -143,17 +143,17 @@ export function Stat({
 
 export function Chip({ children, tone = "plain", className }: { children: ReactNode; tone?: "plain" | "water" | "warn" | "fault" | "ok" | "invert"; className?: string }) {
   const tones = {
-    plain: "border-line-strong text-fg-2",
-    water: "border-water/50 text-water",
-    warn: "border-warn/60 text-warn",
-    fault: "border-fault/60 text-fault",
-    ok: "border-ok/60 text-ok",
+    plain: "border-line bg-fg/[0.04] text-fg-2",
+    water: "border-water/25 bg-water/10 text-water",
+    warn: "border-warn/25 bg-warn/10 text-warn",
+    fault: "border-fault/25 bg-fault/10 text-fault",
+    ok: "border-ok/25 bg-ok/10 text-ok",
     invert: "border-transparent bg-invert text-on-invert",
   } as const;
   return (
     <span
       className={cn(
-        "inline-flex h-[22px] shrink-0 items-center gap-1.5 whitespace-nowrap border px-2 font-mono text-[10.5px] uppercase leading-none tracking-[0.07em]",
+        "inline-flex h-[22px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 font-mono text-[10.5px] uppercase leading-none tracking-[0.07em]",
         tones[tone],
         className,
       )}

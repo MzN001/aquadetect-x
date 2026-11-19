@@ -47,13 +47,13 @@ export function Problem() {
   return (
     <section className={`${shell} border-t border-line py-24 md:py-36`} aria-labelledby="problem">
       <SectionHead index="01" label="The problem" title="Most leaks are never seen. They are only paid for." />
-      <ul className="mt-16 grid border-t border-line md:mt-24 md:grid-cols-2 lg:grid-cols-4">
+      <ul className="mt-16 grid gap-4 md:mt-24 md:grid-cols-2 lg:grid-cols-4">
         {PROBLEMS.map((p, i) => (
           <Reveal
             as="li"
             key={p.k}
             delay={i * 60}
-            className="border-b border-line py-8 md:px-8 md:first:pl-0 lg:border-b-0 lg:border-l lg:first:border-l-0 lg:[&:nth-child(n)]:py-10 md:[&:nth-child(odd)]:pl-0 lg:[&:nth-child(odd)]:pl-8 lg:first:!pl-0"
+            className="rounded-2xl border border-line bg-gradient-to-b from-brand-50/70 to-panel p-7 shadow-[0_1px_2px_rgb(15_27_45/0.04),0_16px_36px_-26px_rgb(29_78_216/0.4)] transition-transform duration-300 hover:-translate-y-0.5 lg:p-8"
           >
             <p className="num text-[13px] text-fg-3">0{i + 1}</p>
             <h3 className="mt-10 text-xl font-medium tracking-[-0.02em]">{p.k}</h3>
@@ -81,8 +81,8 @@ export function Solution({ counts }: { counts: { pipes: number; valves: number; 
         tells them, by calculation, whether they are right.
       </SectionHead>
 
-      <div className="mt-16 grid gap-px border border-line bg-line md:mt-24 lg:grid-cols-2">
-        <Reveal className="bg-bg p-8 md:p-12">
+      <div className="mt-16 grid gap-4 md:mt-24 lg:grid-cols-2">
+        <Reveal className="rounded-3xl border border-line bg-panel shadow-[0_1px_2px_rgb(15_27_45/0.04),0_18px_40px_-28px_rgb(29_78_216/0.35)] p-8 md:p-12">
           <p className="eyebrow">AI investigation</p>
           <p className="mt-8 max-w-[40ch] text-2xl leading-[1.25] tracking-[-0.02em] md:text-[1.75rem]">
             It forms hypotheses, tests each one in the hydraulic model, and asks for the single reading that would
@@ -93,7 +93,7 @@ export function Solution({ counts }: { counts: { pipes: number; valves: number; 
             separate them, weighs that against the cost of sending someone to take it, and requests it.
           </p>
         </Reveal>
-        <Reveal delay={80} className="bg-bg p-8 md:p-12">
+        <Reveal delay={80} className="rounded-3xl border border-line bg-panel shadow-[0_1px_2px_rgb(15_27_45/0.04),0_18px_40px_-28px_rgb(29_78_216/0.35)] p-8 md:p-12">
           <p className="eyebrow">Hydraulic digital twin</p>
           <p className="mt-8 max-w-[40ch] text-2xl leading-[1.25] tracking-[-0.02em] md:text-[1.75rem]">
             A pressure-driven EPANET model of the building&rsquo;s water network, aligned pipe for pipe with the 3D
@@ -170,15 +170,15 @@ export function Agents() {
         </ol>
       </Reveal>
 
-      <div className="mt-10 grid gap-px border border-line bg-line lg:grid-cols-2">
+      <div className="mt-10 grid gap-4 lg:grid-cols-2">
         {AGENTS.map((a, i) => (
-          <Reveal key={a.name} delay={i * 80} className="flex flex-col bg-bg p-8 md:p-12">
+          <Reveal key={a.name} delay={i * 80} className="flex flex-col rounded-3xl border border-line bg-panel shadow-[0_1px_2px_rgb(15_27_45/0.04),0_18px_40px_-28px_rgb(29_78_216/0.35)] p-8 md:p-12">
             <p className="eyebrow">Agent 0{i + 1}</p>
             <h3 className="mt-6 text-[1.75rem] font-medium leading-tight tracking-[-0.03em]">{a.name}</h3>
             <p className="mt-4 max-w-[44ch] text-[15px] leading-relaxed text-fg-2">{a.goal}</p>
             <ul className="mt-8 flex flex-wrap gap-2" aria-label={`${a.name} tools`}>
               {a.tools.map((t) => (
-                <li key={t} className="border border-line bg-panel px-2.5 py-1.5 font-mono text-[11.5px] text-fg">
+                <li key={t} className="rounded-full border border-brand-100 bg-brand-50 px-3 py-1.5 font-mono text-[11.5px] text-brand-800">
                   {t}
                 </li>
               ))}
@@ -205,18 +205,18 @@ export function Agents() {
 
 export function FinalCta() {
   return (
-    <section data-theme="night" className="bg-bg text-fg">
-      <div className={`${shell} flex flex-col items-start gap-12 py-28 md:py-40 lg:flex-row lg:items-end lg:justify-between`}>
+    <section className={`${shell} pb-20 md:pb-28`}>
+      <div className="flex flex-col items-start gap-12 rounded-[32px] bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 px-8 py-16 text-white shadow-[0_30px_60px_-30px_rgb(29_78_216/0.7)] md:px-14 md:py-24 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="eyebrow">Live demonstration</p>
+          <p className="eyebrow !text-white/75">Live demonstration</p>
           <h2 className="display mt-8 max-w-[12ch] !text-[clamp(2.75rem,7vw,7rem)]">Inject a leak. Watch it get found.</h2>
         </div>
         <div className="max-w-sm">
-          <p className="text-[15px] leading-relaxed text-fg-2">
+          <p className="text-[15px] leading-relaxed text-white/80">
             The location stays hidden from the agents and from you until the investigation is over. Then reveal it and
             compare.
           </p>
-          <LinkButton href="/twin?intro=1" size="lg" className="mt-8">
+          <LinkButton href="/twin?intro=1" size="lg" className="mt-8 !bg-none !bg-white !text-brand-700 hover:!brightness-100 hover:!bg-brand-50">
             Launch Simulation
             <ArrowRight className="size-4 transition-transform duration-200 group-hover/btn:translate-x-0.5" aria-hidden />
           </LinkButton>

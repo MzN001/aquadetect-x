@@ -89,7 +89,7 @@ function IncidentCaption() {
   return (
     <p
       role="status"
-      className="absolute left-[calc(50%-194px)] top-[calc(var(--nav-h)+70px)] flex max-w-[min(92vw,560px)] -translate-x-1/2 items-center gap-2.5 truncate rounded-full border border-line bg-panel/90 px-4 py-2 text-[13px] font-medium shadow-panel backdrop-blur-sm max-lg:hidden"
+      className="glass animate-rise absolute left-[calc(50%-194px)] top-[calc(var(--nav-h)+70px)] flex max-w-[min(92vw,560px)] -translate-x-1/2 items-center gap-2.5 truncate !rounded-full px-4 py-2 text-[13px] font-medium max-lg:hidden"
     >
       <span aria-hidden className={cn("size-2 shrink-0 rounded-full", dot)} />
       <span className="truncate">{text}</span>
@@ -110,7 +110,7 @@ function StatusStrip() {
   const leaking = open ? leakingKw(twin?.totals.inflow_lps, twin?.totals.expected_inflow_lps) : 0;
 
   return (
-    <footer className="panel pointer-events-auto flex h-[62px] items-stretch text-fg" aria-label="Simulation status">
+    <footer className="panel pointer-events-auto flex h-[62px] items-stretch overflow-hidden text-fg" aria-label="Simulation status">
       <div className={cn(cell, "shrink-0")} title={held ? "Simulated time is held while the agents work and while a decision is pending." : undefined}>
         <p className="eyebrow">
           Simulated time
@@ -234,7 +234,7 @@ export default function TwinWorkspace() {
 
   return (
     <div
-      data-theme={xray ? "night" : undefined}
+      data-xray={xray ? "on" : undefined}
       data-stage={stage ?? "boot"}
       data-map-stage={mapStage}
       className="fixed inset-0 overflow-clip bg-bg text-fg transition-colors duration-700"
@@ -296,16 +296,16 @@ export default function TwinWorkspace() {
         </div>
 
         {healed && (
-          <div className="absolute left-4 top-[calc(var(--nav-h)+70px)] hidden lg:block">
+          <div className="animate-rise absolute left-4 top-[calc(var(--nav-h)+70px)] hidden lg:block">
             <ImpactCard />
           </div>
         )}
 
         <aside
-          className="panel pointer-events-auto absolute bottom-[94px] right-4 top-[calc(var(--nav-h)+10px)] hidden w-[372px] flex-col lg:flex"
+          className="panel pointer-events-auto absolute bottom-[94px] right-4 top-[calc(var(--nav-h)+10px)] hidden w-[372px] flex-col overflow-hidden lg:flex"
           aria-label="Incident and inspection"
         >
-          <div role="tablist" aria-label="Panel" className="grid shrink-0 grid-cols-2 border-b border-line">
+          <div role="tablist" aria-label="Panel" className="m-2 mb-0 grid shrink-0 grid-cols-2 gap-0.5 rounded-xl bg-fg/[0.06] p-1">
             {(["incident", "inspect"] as const).map((t) => (
               <button
                 key={t}
@@ -316,15 +316,14 @@ export default function TwinWorkspace() {
                 aria-controls={`panel-${t}`}
                 onClick={() => setTab(t)}
                 className={cn(
-                  "relative h-11 text-[13px] font-medium transition-colors",
-                  tab === t ? "text-fg" : "text-fg-2 hover:text-fg",
+                  "relative h-9 rounded-[9px] text-[13px] font-medium transition-[background-color,color,box-shadow] duration-200",
+                  tab === t ? "bg-panel text-fg shadow-[0_1px_3px_rgb(15_27_45/0.18)]" : "text-fg-2 hover:text-fg",
                 )}
               >
                 {t === "incident" ? "Incident" : "Inspect"}
                 {t === "incident" && incident && !["resolved", "closed_no_action"].includes(incident.phase) && (
                   <span className="ml-2 inline-block size-1.5 rounded-full bg-warn align-middle" aria-label="active" />
                 )}
-                <span aria-hidden className={cn("absolute inset-x-0 -bottom-px h-px bg-fg transition-opacity", tab === t ? "opacity-100" : "opacity-0")} />
               </button>
             ))}
           </div>
@@ -336,7 +335,7 @@ export default function TwinWorkspace() {
         {/* small screens: the same panels as sheets */}
         <div className="pointer-events-auto absolute inset-x-3 bottom-[86px] flex flex-col gap-2 lg:hidden">
           {sheet && <div className="panel scroll-quiet relative max-h-[52svh] overflow-y-auto">{tab === "incident" ? <IncidentPanel /> : <InspectorPanel />}</div>}
-          <div className="panel grid grid-cols-2 text-[13px] font-medium">
+          <div className="panel grid grid-cols-2 gap-1 p-1 text-[13px] font-medium">
             {(
               [
                 ["incident", "Incident"],
@@ -354,7 +353,7 @@ export default function TwinWorkspace() {
                     setTab(k);
                     setSheet("panel");
                   }}
-                  className={cn("h-11 border-l border-line first:border-l-0", on ? "bg-invert text-on-invert" : "text-fg-2")}
+                  className={cn("h-10 rounded-xl transition-colors", on ? "bg-brand-600 text-white" : "text-fg-2")}
                 >
                   {label}
                 </button>
@@ -364,7 +363,7 @@ export default function TwinWorkspace() {
         </div>
 
         {xray && !note && (
-          <p className="eyebrow absolute bottom-[90px] left-[calc(50%-194px)] -translate-x-1/2 whitespace-nowrap border border-line bg-panel/80 px-3 py-1.5 backdrop-blur-sm max-lg:hidden">
+          <p className="eyebrow glass absolute bottom-[90px] left-[calc(50%-194px)] -translate-x-1/2 whitespace-nowrap !rounded-full px-3.5 py-1.5 max-lg:hidden">
             {building?.disclaimer ?? "Simulated hydraulic network — not actual campus engineering drawings."}
           </p>
         )}

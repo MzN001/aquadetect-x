@@ -52,7 +52,7 @@ export function SearchRings({ suspects }: { suspects: Suspect[] }) {
             <Ping radius={r} color={WARN} phase={0.5} speed={i === 0 ? 0.9 : 0.6} />
             {i > 0 && (
               <Html center zIndexRange={[20, 0]} style={{ pointerEvents: "none" }}>
-                <span className="num whitespace-nowrap rounded-full bg-[#0f1c30]/85 px-1.5 py-0.5 text-[10px] text-[#f2a04a] ring-1 ring-[#f2a04a]/50">
+                <span className="num whitespace-nowrap rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-medium text-[#a14e08] shadow-[0_4px_12px_-6px_rgb(15_27_45/0.5)] ring-1 ring-[#f2a04a]/60">
                   {pct(s.p)}
                 </span>
               </Html>
@@ -81,9 +81,9 @@ export function SensorCallouts({ items }: { items: Callout[] }) {
             <Ping radius={0.9} color={WARN} phase={0.2} speed={1.1} />
           </Billboard>
           <Html position={[0, 0.9, 0]} zIndexRange={[25, 0]} style={{ pointerEvents: "none" }}>
-            <div className="-translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md border border-[#f2a04a]/70 bg-[#0f1c30]/90 px-2 py-1 shadow-[0_8px_18px_-10px_rgb(0_0_0/0.6)]">
-              <p className="text-[10.5px] leading-tight text-[#eef4fb]">{c.label}</p>
-              <p className="num text-[11px] font-medium leading-tight text-[#f2a04a]">{signed(c.z, 1)}σ from expected</p>
+            <div className="glass -translate-x-1/2 -translate-y-full whitespace-nowrap border-l-[3px] border-l-[#f2a04a] px-2.5 py-1">
+              <p className="text-[10.5px] leading-tight text-[#0f1b2d]">{c.label}</p>
+              <p className="num text-[11px] font-medium leading-tight text-[#a14e08]">{signed(c.z, 1)}σ from expected</p>
             </div>
           </Html>
         </group>

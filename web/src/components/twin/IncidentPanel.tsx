@@ -31,8 +31,8 @@ function Progress({ phase }: { phase: Phase }) {
           <li key={s.label} aria-current={state === "now" ? "step" : undefined} className="px-2 py-2.5 first:pl-4">
             <span
               className={cn(
-                "block h-0.5 w-full transition-colors duration-300",
-                state === "done" ? "bg-fg" : state === "now" ? "animate-pulse-soft bg-warn" : "bg-line-strong",
+                "block h-1 w-full rounded-full transition-colors duration-500",
+                state === "done" ? "bg-brand-600" : state === "now" ? "animate-pulse-soft bg-warn" : "bg-fg/10",
               )}
             />
             <span className={cn("mt-1.5 block text-[11px]", state === "todo" ? "text-fg-3" : "text-fg")}>{s.label}</span>
@@ -57,9 +57,9 @@ function Block({ title, right, children }: { title: string; right?: ReactNode; c
 
 function Bar({ value, tone = "warn" }: { value: number; tone?: "warn" | "water" }) {
   return (
-    <span className="block h-1 w-full bg-fg/10" aria-hidden>
+    <span className="block h-1.5 w-full overflow-hidden rounded-full bg-fg/[0.08]" aria-hidden>
       <span
-        className={cn("block h-full transition-[width] duration-500 ease-out", tone === "water" ? "bg-water" : "bg-warn")}
+        className={cn("block h-full rounded-full transition-[width] duration-700 ease-out", tone === "water" ? "bg-water" : "bg-gradient-to-r from-warn/70 to-warn")}
         style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%` }}
       />
     </span>
@@ -119,7 +119,7 @@ function Decision({ incident }: { incident: Incident }) {
   return (
     <section
       aria-label="Your decision"
-      className="sticky top-0 z-10 border-b border-brand-600/25 bg-panel px-4 py-3.5 shadow-[0_10px_18px_-16px_rgb(15_27_45/0.55)]"
+      className="animate-rise sticky top-2 z-10 mx-3 my-3 rounded-2xl border border-brand-200 bg-gradient-to-b from-brand-50 to-panel px-4 py-3.5 shadow-[0_12px_28px_-18px_rgb(29_78_216/0.7)]"
     >
       <p className="eyebrow !text-brand-600">Waiting for your approval</p>
       {rec ? (
@@ -176,7 +176,7 @@ function PlanBlock({ incident }: { incident: Incident }) {
               type="button"
               disabled={!a.target}
               onClick={() => a.target && requestFocus(a.target)}
-              className="border border-line-strong px-2 py-1 font-mono text-[11px] hover:border-fg disabled:hover:border-line-strong"
+              className="rounded-lg border border-line bg-fg/[0.03] px-2 py-1 font-mono text-[11px] transition-colors hover:border-brand-400 hover:bg-brand-50 disabled:hover:border-line disabled:hover:bg-fg/[0.03]"
             >
               {actionText(a)}
             </button>
@@ -200,8 +200,8 @@ function PlanBlock({ incident }: { incident: Incident }) {
                   key={c.id}
                   title={c.detail}
                   className={cn(
-                    "inline-flex items-center gap-1 border px-1.5 py-0.5 text-[11px]",
-                    c.passed ? "border-ok/35 text-fg" : "border-fault/50 text-fault",
+                    "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px]",
+                    c.passed ? "border-ok/25 bg-ok/[0.07] text-fg" : "border-fault/40 bg-fault/10 text-fault",
                   )}
                 >
                   {c.passed ? <CheckIcon className="size-3 text-ok" aria-label="Passed" /> : <X className="size-3" aria-label="Failed" />}
@@ -353,13 +353,13 @@ export function IncidentPanel() {
             </Button>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-px border border-line bg-line text-[12px]">
-                <div className="bg-panel p-3">
+              <div className="grid grid-cols-2 gap-2 text-[12px]">
+                <div className="rounded-xl border border-line bg-fg/[0.025] p-3">
                   <p className="eyebrow">Predicted</p>
                   <p className="mt-1.5 font-medium leading-snug">{incident.comparison?.predicted_label ?? "No single suspect"}</p>
                   <p className="num mt-0.5 text-[10.5px] text-fg-2">{incident.comparison?.predicted_id ?? "—"}</p>
                 </div>
-                <div className="bg-panel p-3">
+                <div className="rounded-xl border border-line bg-fg/[0.025] p-3">
                   <p className="eyebrow text-fault">Actual</p>
                   <p className="mt-1.5 font-medium leading-snug">
                     {incident.truth.kind === "none" ? "No fault was injected" : (incident.truth.label ?? incident.truth.element_id)}
@@ -403,7 +403,7 @@ export function IncidentPanel() {
           <a
             href={api.reportUrl(incident.session_id)}
             download
-            className="inline-flex h-10 w-full items-center justify-center gap-2 bg-invert px-4 text-[13px] font-medium text-on-invert transition-opacity hover:opacity-90"
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-brand-500 to-brand-700 px-4 text-[13px] font-medium text-white shadow-[0_6px_16px_-6px_rgb(37_99_235/0.6)] transition-[filter] hover:brightness-110"
           >
             <Download className="size-4" aria-hidden />
             Download incident report (PDF)

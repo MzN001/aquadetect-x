@@ -6,21 +6,22 @@ type Variant = "primary" | "outline" | "quiet" | "danger";
 type Size = "sm" | "md" | "lg";
 
 const base =
-  "group/btn inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium tracking-[-0.01em] " +
-  "transition-[background-color,color,border-color,opacity,transform] duration-[140ms] ease-out " +
-  "active:translate-y-px disabled:pointer-events-none disabled:opacity-40 select-none";
+  "group/btn inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[10px] font-medium tracking-[-0.01em] " +
+  "transition-[background-color,color,border-color,opacity,transform,box-shadow,filter] duration-[160ms] ease-out " +
+  "active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 select-none";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-invert text-on-invert hover:opacity-85",
-  outline: "border border-line-strong text-fg hover:border-fg hover:bg-fg/[0.04]",
+  primary:
+    "bg-gradient-to-b from-brand-500 to-brand-700 text-white shadow-[0_6px_16px_-6px_rgb(37_99_235/0.6),inset_0_1px_0_rgb(255_255_255/0.22)] hover:brightness-110",
+  outline: "border border-line-strong bg-panel/70 text-fg hover:border-brand-400 hover:bg-brand-50/60",
   quiet: "text-fg-2 hover:text-fg hover:bg-fg/[0.06]",
   danger: "border border-fault/50 text-fault hover:bg-fault/10",
 };
 
 const sizes: Record<Size, string> = {
-  sm: "h-8 px-3 text-[13px]",
+  sm: "h-9 px-3.5 text-[13px]",
   md: "h-10 px-4 text-sm",
-  lg: "h-12 px-6 text-[15px]",
+  lg: "h-12 rounded-xl px-6 text-[15px]",
 };
 
 interface Common {

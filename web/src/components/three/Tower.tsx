@@ -319,6 +319,10 @@ export function Tower({ xray, level = null, shadows = true, glow = 0, heal }: To
           : new THREE.MeshStandardMaterial({ color: spec.color, roughness: spec.roughness, metalness: spec.metalness, envMapIntensity: spec.env });
       if (role === "stone") cladding(mat as THREE.MeshStandardMaterial, healU);
       if (role === "glass" && levels.length) glazing(mat as THREE.MeshStandardMaterial, levels, glowU, healU);
+      // Transparent from the start, at full opacity and writing depth, so it draws exactly like a solid
+      // surface. Switching to X-ray then only changes opacity and depth writes, never the shader, so
+      // the first X-ray does not stop the scene to compile a second set of shaders.
+      if (!structural) mat.transparent = true;
       mesh.material = mat;
       mesh.castShadow = shadows && !structural && role !== "hedge";
       mesh.receiveShadow = shadows && !structural;
@@ -396,11 +400,7 @@ export function Tower({ xray, level = null, shadows = true, glow = 0, heal }: To
       const m = e.mat as THREE.MeshStandardMaterial;
       const ghost = GHOST[e.role] * (e.wingA ? 0.32 : 1);
       m.opacity = THREE.MathUtils.lerp(1, ghost, kk);
-      if (m.transparent !== ghosted) {
-        m.transparent = ghosted;
-        m.depthWrite = !ghosted;
-        m.needsUpdate = true;
-      }
+      m.depthWrite = !ghosted;
       if (e.edges) (e.edges.material as THREE.LineBasicMaterial).opacity = 0.22 * kk;
       e.mesh.castShadow = shadows && !ghosted && e.role !== "hedge";
     }

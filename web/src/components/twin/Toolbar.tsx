@@ -41,8 +41,10 @@ function Tool({
       aria-label={label}
       title={label}
       className={cn(
-        "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 px-2.5 text-[12.5px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45",
-        primary ? "bg-brand-600 text-white hover:bg-brand-700" : "border border-line-strong hover:border-fg",
+        "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-[9px] px-2.5 text-[12.5px] font-medium transition-[background-color,border-color,filter,transform] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45",
+        primary
+          ? "bg-gradient-to-b from-brand-500 to-brand-700 text-white shadow-[0_4px_12px_-4px_rgb(37_99_235/0.6)] hover:brightness-110"
+          : "border border-line bg-panel/70 hover:border-brand-300 hover:bg-brand-50/70",
         className,
       )}
     >
@@ -52,7 +54,7 @@ function Tool({
   );
 }
 
-const Divider = () => <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-line-strong" />;
+const Divider = () => <span aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-line" />;
 
 /**
  * Every control of the twin in one slim bar along the top: the scenario, start and stop, speed, the
@@ -85,7 +87,7 @@ export function Toolbar({ onReplayIntro }: { onReplayIntro: () => void }) {
       <div
         role="toolbar"
         aria-label="Simulation controls"
-        className="panel flex max-w-full flex-wrap items-center justify-center gap-1.5 px-2 py-1.5 text-fg"
+        className="panel flex max-w-full flex-wrap items-center justify-center gap-1.5 !rounded-2xl px-2 py-1.5 text-fg"
       >
         <Chip tone={tone} className="mx-1 shrink-0">
           {online ? phaseLabel(phase, incident?.verification) : conn === "connecting" ? "Connecting" : "Offline"}
@@ -100,7 +102,7 @@ export function Toolbar({ onReplayIntro }: { onReplayIntro: () => void }) {
             value={scenario}
             disabled={!online || running}
             onChange={(e) => setPicked(e.target.value as ScenarioId)}
-            className="h-8 w-[156px] appearance-none border border-line-strong bg-transparent pl-2.5 pr-7 text-[12.5px] font-medium text-fg disabled:opacity-60"
+            className="h-8 w-[156px] appearance-none rounded-[9px] border border-line bg-panel/70 pl-2.5 pr-7 text-[12.5px] font-medium text-fg transition-colors hover:border-brand-300 disabled:opacity-60"
           >
             {scenarios.length === 0 && <option value="hidden_leak">Hidden leak</option>}
             {scenarios.map((s) => (
@@ -129,7 +131,7 @@ export function Toolbar({ onReplayIntro }: { onReplayIntro: () => void }) {
             <Tool label="Reset simulation" busy={pending === "reset"} onClick={() => reset()}>
               <RotateCcw className="size-3.5" aria-hidden />
             </Tool>
-            <div role="radiogroup" aria-label="Simulation speed" className="flex h-8 shrink-0 border border-line-strong">
+            <div role="radiogroup" aria-label="Simulation speed" className="flex h-8 shrink-0 gap-0.5 rounded-[9px] bg-fg/[0.06] p-0.5">
               {["1", "2", "4"].map((v) => (
                 <button
                   key={v}
@@ -137,7 +139,10 @@ export function Toolbar({ onReplayIntro }: { onReplayIntro: () => void }) {
                   role="radio"
                   aria-checked={speed === v}
                   onClick={() => setSpeed(Number(v))}
-                  className={cn("num w-9 text-[12px] transition-colors", speed === v ? "bg-invert text-on-invert" : "text-fg-2 hover:text-fg")}
+                  className={cn(
+                    "num w-8 rounded-[7px] text-[12px] transition-[background-color,color,box-shadow] duration-200",
+                    speed === v ? "bg-panel text-fg shadow-[0_1px_3px_rgb(15_27_45/0.2)]" : "text-fg-2 hover:text-fg",
+                  )}
                 >
                   {v}×
                 </button>
@@ -159,8 +164,10 @@ export function Toolbar({ onReplayIntro }: { onReplayIntro: () => void }) {
           aria-checked={xray}
           onClick={() => setXray(!xray)}
           className={cn(
-            "inline-flex h-8 shrink-0 items-center gap-1.5 border px-2.5 text-[12.5px] font-medium transition-colors",
-            xray ? "border-brand-600 bg-brand-600 text-white" : "border-line-strong hover:border-fg",
+            "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[9px] border px-2.5 text-[12.5px] font-medium transition-[background-color,border-color,color] duration-200",
+            xray
+              ? "border-transparent bg-gradient-to-b from-brand-500 to-brand-700 text-white shadow-[0_4px_12px_-4px_rgb(37_99_235/0.6)]"
+              : "border-line bg-panel/70 hover:border-brand-300 hover:bg-brand-50/70",
           )}
         >
           <ScanEye className="size-3.5" aria-hidden />
@@ -177,7 +184,7 @@ export function Toolbar({ onReplayIntro }: { onReplayIntro: () => void }) {
       </div>
 
       {error && (
-        <p role="alert" className="panel flex max-w-[520px] items-start gap-3 px-3 py-2 text-[12px] text-fault">
+        <p role="alert" className="panel flex max-w-[520px] items-start gap-3 !rounded-xl px-3 py-2 text-[12px] text-fault">
           <span className="flex-1">{error}</span>
           <button type="button" onClick={clearError} className="underline underline-offset-2">
             Dismiss

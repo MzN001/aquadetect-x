@@ -493,7 +493,7 @@ export default function WorkflowWorkspace() {
 
       {/* activity and details */}
       <aside className="flex h-[560px] min-h-0 flex-col border-t border-line lg:h-auto lg:border-l lg:border-t-0" aria-label="Execution activity">
-        <div role="tablist" aria-label="Activity or details" className="grid shrink-0 grid-cols-2 border-b border-line">
+        <div role="tablist" aria-label="Activity or details" className="m-2 mb-0 grid shrink-0 grid-cols-2 gap-0.5 rounded-xl bg-fg/[0.06] p-1">
           {(["activity", "details"] as const).map((t) => (
             <button
               key={t}
@@ -501,10 +501,9 @@ export default function WorkflowWorkspace() {
               role="tab"
               aria-selected={tab === t}
               onClick={() => setTab(t)}
-              className={cn("relative h-11 text-[13px] font-medium transition-colors", tab === t ? "text-ink" : "text-ink-2 hover:text-ink")}
+              className={cn("relative h-9 truncate rounded-[9px] px-2 text-[13px] font-medium transition-[background-color,color,box-shadow] duration-200", tab === t ? "bg-white text-ink shadow-[0_1px_3px_rgb(15_27_45/0.18)]" : "text-ink-2 hover:text-ink")}
             >
               {t === "activity" ? "Live activity" : selected ? NODE_BY_ID.get(selected)!.title : "Details"}
-              <span aria-hidden className={cn("absolute inset-x-0 -bottom-px h-0.5 bg-brand-600", tab === t ? "opacity-100" : "opacity-0")} />
             </button>
           ))}
         </div>

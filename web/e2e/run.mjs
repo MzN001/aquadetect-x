@@ -328,7 +328,7 @@ try {
     const stage = { x: 300, y: 80, width: 740, height: 720 }; // the scene between the two side panels
     const before = await look(page, stage);
     await page.getByRole("switch", { name: /X-ray/ }).click();
-    await page.waitForFunction(() => document.querySelector("[data-stage]")?.getAttribute("data-theme") === "night", null, { timeout: 5000 });
+    await page.waitForFunction(() => document.querySelector("[data-stage]")?.getAttribute("data-xray") === "on", null, { timeout: 5000 });
     await page.getByText("not actual campus engineering drawings", { exact: false }).first().waitFor({ timeout: 5000 });
     await page.waitForTimeout(2200);
     const after = await look(page, stage);
@@ -337,7 +337,7 @@ try {
     // X-ray is deep navy with glowing pipes: much of the frame should turn dark compared with the lit
     // dusk facade (which is itself about a fifth dark)
     expect(after.dark > 0.38 && after.dark > before.dark + 0.2, `the scene did not go dark in X-ray (${(before.dark * 100).toFixed(0)}% → ${(after.dark * 100).toFixed(0)}% dark)`);
-    return `pipe pixels ${before.water} → ${after.water} of ${after.pixels}, theme ${await root.getAttribute("data-theme")}`;
+    return `pipe pixels ${before.water} → ${after.water} of ${after.pixels}, x-ray ${await root.getAttribute("data-xray")}`;
   });
 
   await check("twin: floor focus responds", async () => {
