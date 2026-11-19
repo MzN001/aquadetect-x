@@ -1,10 +1,10 @@
 "use client";
 
-// The pipe view, either in the Inspect panel or popped out into its own browser window. Both read
-// the same live state, so the window follows whatever is selected in the twin, tick by tick.
-import { MousePointerClick } from "lucide-react";
-import { useEffect, useMemo } from "react";
-import { createPortal } from "react-dom";
+// The pipe view's data, shared by the Inspect panel and the larger view, and the larger view itself:
+// a window over the page. Both read the same live state, so they move with the simulation.
+import * as Dialog from "@radix-ui/react-dialog";
+import { MousePointerClick, X } from "lucide-react";
+import { useMemo } from "react";
 import { num, pct } from "@/lib/format";
 import { indexNetwork, pipeFlow } from "@/lib/network";
 import { useAqx, useTwinUi } from "@/lib/store";
@@ -13,7 +13,7 @@ import { Hologram, holoScene, holoVelocity, type HoloDamage } from "./Hologram";
 type HologramProps = Parameters<typeof Hologram>[0];
 
 /** What the pipe view shows for the current selection, or null when there is nothing to show. */
-export function useHologramProps(): Omit<HologramProps, "win" | "onPopOut"> | null {
+export function useHologramProps(): Omit<HologramProps, "variant" | "onOpen"> | null {
   const network = useAqx((s) => s.network);
   const twin = useAqx((s) => s.twin);
   const incident = useAqx((s) => s.incident);
@@ -123,99 +123,69 @@ export function useHologramProps(): Omit<HologramProps, "win" | "onPopOut"> | nu
     velocity: holoVelocity(idx, twin, holo.flowPipe),
     stats,
     title: id,
+    name:
+      type === "pipe"
+        ? idx.pipe.get(id)?.label
+        : type === "valve"
+          ? idx.valve.get(id)?.label
+          : type === "sensor"
+            ? idx.sensor.get(id)?.label
+            : type === "node"
+              ? idx.node.get(id)?.label
+              : idx.net.pumps[0]?.label,
     readouts,
     damage,
     label: type === "pipe" ? "Pipe view" : type === "node" ? "Fixture view" : `${type} view`,
   };
 }
 
-const ROOT_ID = "aqx-pipe-view";
-
 /**
- * Opens (or brings forward) the pipe-view window and gives it this page's styles. Called from the
- * click itself, so the browser lets the window open. Returns null when the browser blocks it.
+ * The larger pipe view: a window over the page, not a separate browser window. It reads the same
+ * live state as the panel, so its numbers and damage move with the simulation while it is open.
  */
-export function openHologramWindow(): Window | null {
-  const w = window.open("", "aqx-pipe-view", "popup=yes,width=1180,height=780");
-  if (!w) return null;
-  const d = w.document;
-  if (!d.getElementById(ROOT_ID)) {
-    d.title = "Pipe view · AquaDetect X";
-    const meta = d.createElement("meta");
-    meta.name = "viewport";
-    meta.content = "width=device-width, initial-scale=1";
-    d.head.appendChild(meta);
-    // the same stylesheets and font classes as this page, so the view looks the same in its window
-    document.querySelectorAll<HTMLLinkElement | HTMLStyleElement>('link[rel="stylesheet"], style').forEach((node) => {
-      const copy = node.cloneNode(true) as HTMLLinkElement | HTMLStyleElement;
-      if (copy instanceof HTMLLinkElement) copy.href = (node as HTMLLinkElement).href;
-      d.head.appendChild(copy);
-    });
-    d.documentElement.className = document.documentElement.className;
-    d.body.className = document.body.className;
-    d.body.style.margin = "0";
-    d.body.style.background = "#081226";
-    const root = d.createElement("div");
-    root.id = ROOT_ID;
-    root.style.cssText = "position:fixed;inset:0;padding:12px;box-sizing:border-box";
-    d.body.appendChild(root);
-  }
-  w.focus();
-  return w;
-}
-
-function titleWindow(w: Window, title: string) {
-  w.document.title = title;
-}
-
-/** Lives on the twin page; renders the pipe view into its window while one is open. */
-export function HologramWindow() {
-  const win = useTwinUi((s) => s.holoWindow);
+export function PipeViewDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const props = useHologramProps();
-
-  // closing the window by hand puts the view back in the panel
-  useEffect(() => {
-    if (!win) return;
-    const gone = () => {
-      if (useTwinUi.getState().holoWindow === win) useTwinUi.getState().setHoloWindow(null);
-    };
-    win.addEventListener("pagehide", gone);
-    const check = setInterval(() => win.closed && gone(), 800);
-    return () => {
-      win.removeEventListener("pagehide", gone);
-      clearInterval(check);
-    };
-  }, [win]);
-
-  // leaving the twin page closes the window with it
-  useEffect(
-    () => () => {
-      const w = useTwinUi.getState().holoWindow;
-      if (w && !w.closed) w.close();
-      useTwinUi.getState().setHoloWindow(null);
-    },
-    [],
-  );
-
-  const id = props?.title;
-  useEffect(() => {
-    if (win && !win.closed) titleWindow(win, id ? `${id} · Pipe view · AquaDetect X` : "Pipe view · AquaDetect X");
-  }, [win, id]);
-
-  const root = win && !win.closed ? win.document.getElementById(ROOT_ID) : null;
-  if (!win || !root) return null;
-  return createPortal(
-    props ? (
-      <Hologram {...props} win={win} onPopOut={() => win.close()} />
-    ) : (
-      <div className="grid h-full place-items-center text-center text-[#bae6fd]">
-        <div>
-          <MousePointerClick className="mx-auto size-7" aria-hidden />
-          <p className="mt-3 font-mono text-[12px] uppercase tracking-[0.14em]">Nothing selected</p>
-          <p className="mt-1.5 text-[14px] text-[#e0f2fe]">Click a pipe, valve or sensor in the twin to show it here.</p>
-        </div>
-      </div>
-    ),
-    root,
+  const damage = props?.damage ?? null;
+  const rate = damage?.lines.find(([k]) => k === "Leak rate" || k === "Est. loss")?.[1];
+  const headline = damage ? `${damage.title}${rate && rate !== "—" ? ` · ${rate}` : ""}` : (props?.name ?? "Pipe view");
+  return (
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="aqx-fade fixed inset-0 z-[100] bg-[#0f1b2d]/50 backdrop-blur-[2px]" />
+        <Dialog.Content className="aqx-pop fixed left-1/2 top-1/2 z-[101] flex max-h-[94svh] w-[min(1080px,95vw)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-2xl bg-white p-5 text-fg shadow-[0_30px_80px_-24px_rgb(8_18_38/0.55)] outline-none sm:p-6">
+          <header className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="truncate text-[12.5px] text-fg-2">
+                <span className="num">{props?.title ?? "—"}</span>
+                {props?.name ? ` · ${props.name}` : ""}
+              </p>
+              <Dialog.Title className="mt-1 text-[22px] font-semibold leading-tight tracking-[-0.02em]">{headline}</Dialog.Title>
+            </div>
+            <Dialog.Close
+              aria-label="Close the larger view"
+              className="grid size-9 shrink-0 place-items-center rounded-lg border border-line text-fg-2 transition-colors hover:border-brand-300 hover:text-fg"
+            >
+              <X className="size-4" aria-hidden />
+            </Dialog.Close>
+          </header>
+          <div className="mt-4 h-[min(560px,64svh)] min-h-[320px]">
+            {props ? (
+              <Hologram {...props} variant="dialog" />
+            ) : (
+              <div className="grid h-full place-items-center rounded-2xl bg-[#081226] text-center text-[#bae6fd]">
+                <div>
+                  <MousePointerClick className="mx-auto size-7" aria-hidden />
+                  <p className="mt-3 text-[14px]">Click a pipe, valve or sensor in the twin to show it here.</p>
+                </div>
+              </div>
+            )}
+          </div>
+          <Dialog.Description className="mt-3 text-[13px] leading-relaxed text-fg-2">
+            An illustration drawn from this simulation&rsquo;s readings on a representative network, not a scan of the building. Drag to
+            turn it, scroll to zoom.
+          </Dialog.Description>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

@@ -9,7 +9,6 @@ import { SceneBoundary } from "@/components/ui/SceneBoundary";
 import { cn, num, simClock, SOURCE_LABEL } from "@/lib/format";
 import { ABU_DHABI, leakingKw } from "@/lib/impact";
 import { useAqx, useTwinUi } from "@/lib/store";
-import { HologramWindow } from "./HologramWindow";
 import { ImpactCard } from "./Impact";
 import { IncidentPanel } from "./IncidentPanel";
 import { InspectorPanel } from "./InspectorPanel";
@@ -441,8 +440,6 @@ export default function TwinWorkspace() {
             {tab === "incident" ? <IncidentPanel /> : <InspectorPanel />}
           </div>
         </aside>
-        {/* the pipe view, when popped out into its own window; it stays open whichever tab is showing */}
-        <HologramWindow />
 
         {/* small screens: the same panels as sheets */}
         <div className="pointer-events-auto absolute inset-x-3 bottom-[86px] flex flex-col gap-2 lg:hidden">

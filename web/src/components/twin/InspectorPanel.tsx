@@ -1,13 +1,13 @@
 "use client";
 
-import { Crosshair, ExternalLink, MousePointerClick, ScanEye } from "lucide-react";
-import { useMemo, type ReactNode } from "react";
+import { Crosshair, MousePointerClick, ScanEye } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Chip, Switch } from "@/components/ui/Controls";
 import { num, pct } from "@/lib/format";
 import { indexNetwork, pipeFlow } from "@/lib/network";
 import { useAqx, useTwinUi } from "@/lib/store";
 import { Hologram } from "./Hologram";
-import { openHologramWindow, useHologramProps } from "./HologramWindow";
+import { PipeViewDialog, useHologramProps } from "./PipeView";
 
 function Rows({ rows }: { rows: [string, ReactNode][] }) {
   return (
@@ -41,7 +41,8 @@ export function InspectorPanel() {
   const network = useAqx((s) => s.network);
   const twin = useAqx((s) => s.twin);
   const incident = useAqx((s) => s.incident);
-  const { selection, trace, setTrace, requestFocus, xray, setXray, holoWindow, setHoloWindow } = useTwinUi();
+  const { selection, trace, setTrace, requestFocus, xray, setXray } = useTwinUi();
+  const [large, setLarge] = useState(false);
   const idx = useMemo(() => (network ? indexNetwork(network) : null), [network]);
   const holoProps = useHologramProps();
 
@@ -77,41 +78,20 @@ export function InspectorPanel() {
 
   const { type, id } = selection;
   const suspect = twin?.suspects[id];
-  // the pipe view: here in the panel, or a note pointing at its own window while it is popped out
-  const hologram =
-    holoProps &&
-    (holoWindow ? (
-      <div className="rounded-2xl border border-[#1e3a5f] bg-[radial-gradient(120%_90%_at_50%_100%,#123663_0%,#0b1a33_60%,#081226_100%)] px-4 py-4 text-center">
-        <p className="flex items-center justify-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#bae6fd]">
-          <ExternalLink className="size-3.5" aria-hidden />
-          Pipe view is in its own window
-        </p>
-        <div className="mt-3 flex justify-center gap-2">
-          <button
-            type="button"
-            onClick={() => holoWindow.focus()}
-            className="h-8 rounded-lg border border-[#38bdf8]/40 bg-[#081226]/60 px-3 text-[12px] font-medium text-[#e0f2fe] transition-colors hover:border-[#38bdf8]"
-          >
-            Show the window
-          </button>
-          <button
-            type="button"
-            onClick={() => holoWindow.close()}
-            className="h-8 rounded-lg border border-[#38bdf8]/40 bg-[#081226]/60 px-3 text-[12px] font-medium text-[#e0f2fe] transition-colors hover:border-[#38bdf8]"
-          >
-            Bring it back here
-          </button>
+  // the pipe view, and its larger view in a window over the page; while that is open the panel
+  // shows a quiet stand-in rather than a second live 3D view underneath it
+  const hologram = holoProps && (
+    <>
+      {large ? (
+        <div className="grid h-[120px] place-items-center rounded-2xl border border-[#1e3a5f] bg-[radial-gradient(120%_90%_at_50%_100%,#123663_0%,#0b1a33_60%,#081226_100%)] font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#bae6fd]">
+          Showing in the larger view
         </div>
-      </div>
-    ) : (
-      <Hologram
-        {...holoProps}
-        onPopOut={() => {
-          const w = openHologramWindow();
-          if (w) setHoloWindow(w);
-        }}
-      />
-    ));
+      ) : (
+        <Hologram {...holoProps} onOpen={() => setLarge(true)} />
+      )}
+      <PipeViewDialog open={large} onOpenChange={setLarge} />
+    </>
+  );
   const tools = (
     <div className={`${CARD} px-4 py-3`}>
       <Switch checked={trace} onChange={setTrace} label="Trace supply route" hint="Follow the simulated flow back to the pump" />

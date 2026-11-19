@@ -11,11 +11,11 @@
 // leaks sit at mid-pipe); only the revealed ground truth places it at the actual point.
 //
 // Two looks: "real" (copper, brass and steel under studio light, a corroded split, droplets and a
-// puddle on the floor) and "holo" (the projected wireframe). When there is damage the camera flies
-// in to it and turns around it.
+// puddle on the floor) and "holo" (the projected wireframe), or both side by side in the larger view.
+// When there is damage the camera flies in to it and turns around it.
 import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-three/drei";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Crosshair, ExternalLink, Minimize2, Pause, Play, RotateCcw, TriangleAlert, ZoomOut } from "lucide-react";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { Crosshair, Expand, Pause, Play, RotateCcw, TriangleAlert, ZoomOut } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from "react";
 import * as THREE from "three";
 import { cn } from "@/lib/format";
@@ -296,7 +296,8 @@ function Damage({
   const crack = useRef<THREE.LineSegments>(null);
   const ripple = useRef<THREE.Mesh>(null);
   const colour = DAMAGE_COLOR[damage.level];
-  const leaking = damage.level !== "suspect" && !damage.isolated;
+  const located = damage.level !== "suspect";
+  const leaking = located && !damage.isolated;
   const real = look === "real";
 
   const built = useMemo(() => {
@@ -401,7 +402,8 @@ function Damage({
 
   return (
     <group>
-      {real ? (
+      {/* a suspicion is only a glow on the stretch in question; a crack is drawn once the leak is located */}
+      {real && located ? (
         <>
           <mesh geometry={built.rust} material={realMats.rust} />
           <mesh position={built.split.pos} quaternion={built.split.q} material={realMats.slot}>
@@ -411,7 +413,7 @@ function Damage({
       ) : (
         <mesh geometry={built.zone} material={holo.zone} />
       )}
-      <lineSegments ref={crack} geometry={built.cracks} material={crackMat} />
+      {located && <lineSegments ref={crack} geometry={built.cracks} material={crackMat} />}
       {/* the locator ring stays in both looks, so the damage can be found at a glance */}
       <mesh ref={ring} position={built.c} quaternion={built.q} material={holo.ring}>
         <torusGeometry args={[r * 1.7, r * 0.12, 8, 40]} />
@@ -704,24 +706,6 @@ function CameraRig({ controlsRef, goalRef }: { controlsRef: RefObject<Controls |
   return null;
 }
 
-/**
- * In a popped-out window the frames are driven by that window's own animation clock. The main tab's
- * clock pauses when the tab is hidden or covered, and the view in the other window would freeze.
- */
-function WindowLoop({ win }: { win: Window }) {
-  const advance = useThree((s) => s.advance);
-  useEffect(() => {
-    let id = 0;
-    const tick = (t: number) => {
-      advance(t);
-      id = win.requestAnimationFrame(tick);
-    };
-    id = win.requestAnimationFrame(tick);
-    return () => win.cancelAnimationFrame(id);
-  }, [advance, win]);
-  return null;
-}
-
 // ───────────────────────────────────────────────────────────── frame ──
 
 /** The four corner brackets of the projection frame. */
@@ -758,14 +742,65 @@ function HudButton({ label, onClick, pressed, children, text }: { label: string;
   );
 }
 
-/** Which look the view shows. "both" puts the two side by side, in the popped-out window. */
+/** Which look the view shows. "both" puts the two side by side, in the larger view. */
 export type HoloView = HoloLook | "both";
 
 const VIEW_LABEL: Record<HoloView, string> = { real: "Realistic", holo: "Hologram", both: "Both" };
 
 type Goal = { target: THREE.Vector3; position: THREE.Vector3 };
 
-/** One 3D view of the selection: its canvas, camera, labels and, for the hologram, the scan lines. */
+/** A line from a callout box to the point of the model it describes. */
+interface Leader {
+  key: string;
+  /** the point, in view coordinates */
+  pos: THREE.Vector3;
+  /** the name of the callout box it starts from */
+  anchor: string;
+  /** which side of the view the box sits on; the line runs along its bottom edge, then to the point */
+  side: "left" | "right";
+  color: string;
+}
+
+/** Redraws the leader lines every frame, as the camera moves. */
+function Leaders({
+  leaders,
+  stageRef,
+  linesRef,
+  anchorsRef,
+}: {
+  leaders: Leader[];
+  stageRef: RefObject<HTMLElement | null>;
+  linesRef: RefObject<Map<string, SVGElement>>;
+  anchorsRef: RefObject<Map<string, HTMLElement>>;
+}) {
+  useFrame(({ camera, size }) => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const sr = stage.getBoundingClientRect();
+    for (const l of leaders) {
+      const line = linesRef.current.get(l.key);
+      const dot = linesRef.current.get(`${l.key}:dot`);
+      const box = anchorsRef.current.get(l.anchor);
+      if (!line || !dot || !box) continue;
+      const v = l.pos.clone().project(camera);
+      const tx = ((v.x + 1) / 2) * size.width;
+      const ty = ((1 - v.y) / 2) * size.height;
+      const br = box.getBoundingClientRect();
+      const x0 = br.left - sr.left;
+      const x1 = br.right - sr.left;
+      const y = br.bottom - sr.top;
+      line.setAttribute("points", l.side === "left" ? `${x0},${y} ${x1},${y} ${tx},${ty}` : `${x1},${y} ${x0},${y} ${tx},${ty}`);
+      const show = v.z <= 1 ? "visible" : "hidden";
+      line.setAttribute("visibility", show);
+      dot.setAttribute("visibility", show);
+      dot.setAttribute("cx", String(tx));
+      dot.setAttribute("cy", String(ty));
+    }
+  });
+  return null;
+}
+
+/** One 3D view of the selection: its canvas, camera, labels, leader lines and, for the hologram, the scan lines. */
 function Stage({
   scene,
   layout,
@@ -773,13 +808,14 @@ function Stage({
   damage,
   look,
   labels,
+  leaders,
+  anchorsRef,
   closeIn,
   leakAt,
   home,
   spin,
   onTouch,
-  win,
-  big,
+  large,
   caption,
 }: {
   scene: HoloScene;
@@ -788,6 +824,9 @@ function Stage({
   damage: HoloDamage | null;
   look: HoloLook;
   labels: ScreenLabel[];
+  leaders?: Leader[];
+  /** the callout boxes the leader lines start from, by name */
+  anchorsRef: RefObject<Map<string, HTMLElement>>;
   closeIn: boolean;
   leakAt: THREE.Vector3 | null;
   /** bumped to send the camera back to the whole pipe */
@@ -795,14 +834,15 @@ function Stage({
   spin: boolean;
   /** the viewer took hold of the camera */
   onTouch: () => void;
-  win?: Window;
-  big: boolean;
+  large: boolean;
   /** a small name for this view, shown when two are side by side */
   caption?: string;
 }) {
   const controls = useRef<Controls>(null);
   const goal = useRef<Goal | null>(null);
   const labelNodes = useRef(new Map<string, HTMLElement>());
+  const lineNodes = useRef(new Map<string, SVGElement>());
+  const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (closeIn && leakAt) {
@@ -816,7 +856,7 @@ function Stage({
   }, [closeIn, leakAt, home]);
 
   return (
-    <div aria-hidden className="relative h-full w-full cursor-grab overflow-hidden active:cursor-grabbing">
+    <div ref={box} aria-hidden className="relative h-full w-full cursor-grab overflow-hidden active:cursor-grabbing">
       <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
         {labels.map((l) => (
           <span
@@ -830,7 +870,7 @@ function Stage({
               l.tag
                 ? "rounded-[4px] border px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.1em] backdrop-blur-sm"
                 : "rounded-[3px] bg-[#081226]/70 px-1 py-px text-[9px] tracking-[0.06em]",
-              big && (l.tag ? "text-[12px]" : "text-[11px]"),
+              large && (l.tag ? "text-[12px]" : "text-[11px]"),
             )}
             style={{
               color: l.tone,
@@ -842,23 +882,46 @@ function Stage({
           </span>
         ))}
       </div>
-      <Canvas
-        dpr={[1, big ? 2 : 1.5]}
-        gl={{ antialias: true, alpha: true, powerPreference: big ? "high-performance" : "low-power" }}
-        camera={{ position: [0, 1.1, 4.4], fov: 36 }}
-        // in its own window the frames come from that window, so they keep running when this tab is covered
-        frameloop={win ? "never" : "always"}
-        resize={win ? { polyfill: (win as Window & typeof globalThis).ResizeObserver } : undefined}
-      >
-        {win && <WindowLoop win={win} />}
+      {leaders && (
+        <svg className="pointer-events-none absolute inset-0 z-[35] h-full w-full overflow-visible">
+          {leaders.map((l) => (
+            <g key={l.key}>
+              <polyline
+                ref={(el) => {
+                  if (el) lineNodes.current.set(l.key, el);
+                  else lineNodes.current.delete(l.key);
+                }}
+                fill="none"
+                stroke={l.color}
+                strokeWidth={1.25}
+                strokeOpacity={0.85}
+                visibility="hidden"
+              />
+              <circle
+                ref={(el) => {
+                  if (el) lineNodes.current.set(`${l.key}:dot`, el);
+                  else lineNodes.current.delete(`${l.key}:dot`);
+                }}
+                r={3.5}
+                fill={l.color}
+                stroke="#081226"
+                strokeWidth={1}
+                visibility="hidden"
+              />
+            </g>
+          ))}
+        </svg>
+      )}
+      <Canvas dpr={[1, large ? 2 : 1.5]} gl={{ antialias: true, alpha: true, powerPreference: large ? "high-performance" : "low-power" }} camera={{ position: [0, 1.1, 4.4], fov: 36 }}>
         <Model scene={scene} layout={layout} velocity={velocity} damage={damage} look={look} />
         <ScreenLabels labels={labels} nodesRef={labelNodes} />
+        {leaders && <Leaders leaders={leaders} stageRef={box} linesRef={lineNodes} anchorsRef={anchorsRef} />}
         <OrbitControls
           ref={controls}
           // no `target` prop: it would snap the aim back on every re-render; the rig sets it
           enablePan={false}
-          // in the panel the wheel keeps scrolling the panel; in its own window it zooms
-          enableZoom={big}
+          // in the panel the wheel keeps scrolling the panel; in the larger view it zooms
+          enableZoom={large}
           minDistance={0.7}
           maxDistance={8}
           minPolarAngle={0.25}
@@ -889,37 +952,63 @@ function Stage({
   );
 }
 
+/** The look switch, as tabs: filled when chosen. */
+function ViewTabs({ views, view, onChange, large }: { views: HoloView[]; view: HoloView; onChange: (v: HoloView) => void; large: boolean }) {
+  return (
+    <div role="radiogroup" aria-label="View" className="flex gap-1">
+      {views.map((v) => (
+        <button
+          key={v}
+          type="button"
+          role="radio"
+          aria-checked={view === v}
+          onClick={() => onChange(v)}
+          className={cn(
+            "rounded-[3px] border font-mono font-semibold uppercase tracking-[0.08em] transition-colors",
+            large ? "h-7 px-2.5 text-[11.5px]" : "h-6 px-2 text-[10px]",
+            view === v ? "border-[#38bdf8] bg-[#38bdf8] text-[#06263d]" : "border-[#38bdf8]/45 bg-[#081226]/75 text-[#e0f2fe] hover:border-[#38bdf8]",
+          )}
+        >
+          {VIEW_LABEL[v]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function Hologram({
   scene,
   label,
   title,
+  name,
   readouts = [],
   velocity,
   stats,
   damage = null,
-  win,
-  onPopOut,
+  variant = "panel",
+  onOpen,
 }: {
   scene: HoloScene;
   /** the small caption, e.g. "Pipe view" */
   label: string;
-  /** the large id in the corner, e.g. "P-05-CA" */
+  /** the element's id, e.g. "P-05-CA" */
   title?: string;
+  /** the element's name, e.g. "L05 feed A" */
+  name?: string;
   /** live values beside the title */
   readouts?: [string, string][];
   velocity: number;
   stats?: string;
   damage?: HoloDamage | null;
-  /** set when the view is rendered into its own browser window, which then drives its frames */
-  win?: Window;
-  /** in the panel: open the view in its own window; in the window: put it back */
-  onPopOut?: () => void;
+  /** "panel": the compact view in the Inspect panel; "dialog": the larger view in its window over the page */
+  variant?: "panel" | "dialog";
+  /** in the panel: open the larger view */
+  onOpen?: () => void;
 }) {
-  const big = !!win;
+  const large = variant === "dialog";
   const [spin, setSpin] = useState(true);
-  // the window opens with both looks side by side; the panel has room for one
-  const [chosen, setView] = useState<HoloView>(big ? "both" : "real");
-  const view: HoloView = !big && chosen === "both" ? "real" : chosen;
+  const [chosen, setView] = useState<HoloView>("real");
+  const view: HoloView = !large && chosen === "both" ? "real" : chosen;
   const [home, setHome] = useState(0);
   const tone = damage ? DAMAGE_COLOR[damage.level] : "#38bdf8";
   const alert = damage && !damage.isolated;
@@ -928,7 +1017,7 @@ export function Hologram({
   // where the damage is in the view, for the camera
   const frac = damage ? damage.fraction : null;
   const leakAt = useMemo(() => (frac !== null && layout.curves[0] ? toView(layout, layout.curves[0].getPointAt(clampU(frac))) : null), [frac, layout]);
-  // the camera closes in on new damage by itself (a newly opened window included); once the viewer
+  // the camera closes in on new damage by itself (a newly opened view included); once the viewer
   // pulls back, it stays back for that damage
   const leakKey = leakAt ? `${scene.flowPipe}:${damage?.level}:${leakAt.x.toFixed(3)},${leakAt.y.toFixed(3)},${leakAt.z.toFixed(3)}` : null;
   const [pulledBack, setPulledBack] = useState<string | null>(null);
@@ -950,42 +1039,152 @@ export function Hologram({
       out.push({ key: "end-0", text: scene.ends[0], tone: "#7dd3fc", pos: below(c.getPoint(0)) });
       out.push({ key: "end-1", text: scene.ends[1], tone: "#7dd3fc", pos: below(c.getPoint(1)) });
     }
-    if (leakAt && tagText) out.push({ key: "damage", text: tagText, tone, pos: leakAt.clone().add(new THREE.Vector3(0, r * 8.4 * layout.k, 0)), tag: true });
+    // in the larger view the damage has its own callout box and line, so no floating tag
+    if (!large && leakAt && tagText) out.push({ key: "damage", text: tagText, tone, pos: leakAt.clone().add(new THREE.Vector3(0, r * 8.4 * layout.k, 0)), tag: true });
     return out;
-  }, [scene, layout, leakAt, tagText, tone]);
+  }, [scene, layout, leakAt, tagText, tone, large]);
 
-  const stage = { scene, layout, velocity, damage, labels, closeIn, leakAt, home, spin, win, big, onTouch: () => setSpin(false) };
-  const views: HoloView[] = big ? ["real", "holo", "both"] : ["real", "holo"];
+  // the larger view's callouts: what the element is (to the pipe's middle) and the damage (to the damage)
+  const anchors = useRef(new Map<string, HTMLElement>());
+  const pipeMid = useMemo(() => (layout.curves[0] ? toView(layout, layout.curves[0].getPointAt(0.5)) : null), [layout]);
+  const leaders = useMemo<Leader[] | undefined>(() => {
+    if (!large || view === "both") return undefined;
+    const out: Leader[] = [];
+    if (pipeMid && !(leakAt && closeIn)) out.push({ key: "info", pos: pipeMid, anchor: "info", side: "left", color: "#38bdf8" });
+    if (leakAt && damage) out.push({ key: "damage", pos: leakAt, anchor: "damage", side: "right", color: tone });
+    return out;
+  }, [large, view, pipeMid, leakAt, closeIn, damage, tone]);
 
-  return (
-    <figure
-      className={cn(
-        "relative overflow-hidden rounded-2xl border bg-[radial-gradient(120%_90%_at_50%_100%,#123663_0%,#0b1a33_55%,#081226_100%)] shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_18px_40px_-24px_rgb(8_18_38/0.9)]",
-        !alert ? "border-[#1e3a5f]" : damage?.level === "suspect" ? "border-[#78501a]" : "border-[#7f1d3a]",
-        big && "h-full",
+  const stage = { scene, layout, velocity, damage, labels, anchorsRef: anchors, closeIn, leakAt, home, spin, large, onTouch: () => setSpin(false) };
+  const views: HoloView[] = large ? ["real", "holo", "both"] : ["real", "holo"];
+
+  const controls = (
+    <>
+      {leakKey && (
+        <HudButton
+          label={closeIn ? "Show the whole pipe" : "Zoom to the leak"}
+          text={large ? undefined : closeIn ? "Whole pipe" : "Zoom to leak"}
+          pressed={closeIn}
+          onClick={() => setPulledBack(closeIn ? leakKey : null)}
+        >
+          {closeIn ? <ZoomOut className="size-3.5" aria-hidden /> : <Crosshair className="size-3.5" aria-hidden />}
+        </HudButton>
       )}
-    >
-      <div className={cn("w-full", big ? "h-full" : "h-[320px]", view === "both" && "grid grid-cols-2 gap-px bg-[#1e3a5f]")}>
-        {view === "both" ? (
-          <>
-            <Stage {...stage} look="real" caption="Realistic" />
-            <Stage {...stage} look="holo" caption="Hologram" />
-          </>
-        ) : (
-          <Stage {...stage} look={view} />
-        )}
+      <HudButton label={spin ? "Stop turning" : "Turn automatically"} pressed={spin} onClick={() => setSpin((s) => !s)}>
+        {spin ? <Pause className="size-3.5" aria-hidden /> : <Play className="size-3.5" aria-hidden />}
+      </HudButton>
+      <HudButton
+        label="Reset the view"
+        onClick={() => {
+          setPulledBack(leakKey);
+          setHome((n) => n + 1);
+          setSpin(true);
+        }}
+      >
+        <RotateCcw className="size-3.5" aria-hidden />
+      </HudButton>
+    </>
+  );
+
+  const stages =
+    view === "both" ? (
+      <div className="grid h-full grid-cols-2 gap-px bg-[#1e3a5f]">
+        <Stage {...stage} look="real" caption="Realistic" />
+        <Stage {...stage} look="holo" caption="Hologram" />
       </div>
+    ) : (
+      <Stage {...stage} look={view} leaders={leaders} />
+    );
+
+  const frame = cn(
+    "relative overflow-hidden rounded-2xl border bg-[radial-gradient(120%_90%_at_50%_100%,#123663_0%,#0b1a33_55%,#081226_100%)] shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_18px_40px_-24px_rgb(8_18_38/0.9)]",
+    !alert ? "border-[#1e3a5f]" : damage?.level === "suspect" ? "border-[#78501a]" : "border-[#7f1d3a]",
+  );
+
+  // ── the larger view, laid out like an instrument: callouts with lines, tabs, a status line
+  if (large) {
+    const status = [title, name, damage ? damage.title : "no damage found"].filter(Boolean).join(" · ").toUpperCase();
+    return (
+      <figure className={cn(frame, "h-full")}>
+        {stages}
+        <Brackets tone="#cbd5e1" />
+
+        <figcaption
+          ref={(el) => {
+            if (el) anchors.current.set("info", el);
+            else anchors.current.delete("info");
+          }}
+          className="pointer-events-none absolute left-9 top-9 z-40 max-w-[46%] border-l-2 border-[#38bdf8] bg-[#081226]/80 px-4 py-3 font-mono backdrop-blur-sm"
+        >
+          <span className="block text-[14px] font-semibold uppercase tracking-[0.06em] text-[#7dd3fc]">
+            {label} · {title}
+          </span>
+          <span className="mt-1.5 block text-[13.5px] font-semibold leading-snug text-[#e0f2fe]">
+            {[name, stats].filter(Boolean).join(", ")}
+          </span>
+          {readouts.length > 0 && (
+            <span className="mt-1 block text-[12.5px] text-[#7dd3fc]">
+              {readouts.map(([k, v], i) => (
+                <span key={k}>
+                  {i > 0 && " · "}
+                  {k.toLowerCase()} <span className="text-[#e0f2fe]">{v}</span>
+                </span>
+              ))}
+            </span>
+          )}
+        </figcaption>
+
+        {damage && view !== "both" && (
+          <div
+            ref={(el) => {
+              if (el) anchors.current.set("damage", el);
+              else anchors.current.delete("damage");
+            }}
+            role={alert ? "alert" : "status"}
+            className="pointer-events-none absolute bottom-20 right-9 z-40 max-w-[40%] border-r-2 bg-[#081226]/80 px-4 py-3 font-mono backdrop-blur-sm"
+            style={{ borderColor: tone }}
+          >
+            <p className="flex items-center gap-1.5 text-[14px] font-semibold uppercase tracking-[0.06em]" style={{ color: tone }}>
+              <TriangleAlert aria-hidden className="size-4 shrink-0" strokeWidth={2.4} />
+              {damage.title}
+            </p>
+            <dl className="mt-1.5 space-y-0.5 text-[12.5px] leading-snug">
+              {damage.lines.map(([k, v]) => (
+                <div key={k} className="flex gap-2">
+                  <dt className="shrink-0 text-[#bae6fd]">{k.toLowerCase()}</dt>
+                  <dd className="min-w-0 font-semibold text-[#f8fafc]">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
+
+        <div className="absolute right-9 top-9 z-40 flex gap-1">{controls}</div>
+
+        <div className="absolute bottom-3.5 left-3.5 z-40">
+          <ViewTabs views={views} view={view} onChange={setView} large />
+        </div>
+        <p className="pointer-events-none absolute bottom-4 right-5 z-40 max-w-[55%] truncate font-mono text-[12px] font-semibold tracking-[0.06em]" style={{ color: damage ? tone : "#7dd3fc" }}>
+          {status}
+        </p>
+      </figure>
+    );
+  }
+
+  // ── the compact view in the Inspect panel
+  return (
+    <figure className={frame}>
+      <div className="h-[320px] w-full">{stages}</div>
       <Brackets tone={tone} />
 
-      {/* what it is, and what it is doing now */}
       <figcaption className="pointer-events-none absolute left-4 top-3.5 z-40 max-w-[55%]">
         <span className="flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[0.14em] text-[#bae6fd]">
           <span aria-hidden className="size-1.5 animate-pulse-soft rounded-full" style={{ background: tone }} />
           {label}
         </span>
-        {title && <span className={cn("mt-1 block font-mono font-semibold leading-none tracking-[0.02em] text-[#e0f2fe]", big ? "text-[30px]" : "text-[19px]")}>{title}</span>}
+        {title && <span className="mt-1 block font-mono text-[19px] font-semibold leading-none tracking-[0.02em] text-[#e0f2fe]">{title}</span>}
         {readouts.length > 0 && (
-          <span className={cn("mt-1.5 block space-y-0.5 font-mono leading-tight text-[#7dd3fc]", big ? "text-[14px]" : "text-[10.5px]")}>
+          <span className="mt-1.5 block space-y-0.5 font-mono text-[10.5px] leading-tight text-[#7dd3fc]">
             {readouts.map(([k, v]) => (
               <span key={k} className="block">
                 <span className="uppercase tracking-[0.08em] text-[#7dd3fc]">{k}</span> <span className="text-[#e0f2fe]">{v}</span>
@@ -998,7 +1197,7 @@ export function Hologram({
       {damage && (
         <div
           role={alert ? "alert" : "status"}
-          className={cn("pointer-events-none absolute right-3 top-3 z-40 rounded-md border px-2.5 py-2 font-mono backdrop-blur-sm", big ? "max-w-[34%] origin-top-right scale-125" : "max-w-[46%]")}
+          className="pointer-events-none absolute right-3 top-3 z-40 max-w-[46%] rounded-md border px-2.5 py-2 font-mono backdrop-blur-sm"
           style={{ borderColor: `${tone}aa`, background: "rgb(8 18 38 / 0.78)", boxShadow: `0 0 24px -8px ${tone}` }}
         >
           <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.1em]" style={{ color: tone }}>
@@ -1016,59 +1215,20 @@ export function Hologram({
         </div>
       )}
 
-      {/* the look: realistic, hologram, or (in its own window) both side by side */}
-      <div role="radiogroup" aria-label="View" className="absolute bottom-3 left-3 z-40 flex rounded-md border border-[#38bdf8]/30 bg-[#081226]/75 p-0.5 backdrop-blur-sm">
-        {views.map((v) => (
-          <button
-            key={v}
-            type="button"
-            role="radio"
-            aria-checked={view === v}
-            onClick={() => setView(v)}
-            className={cn(
-              "h-6 rounded-[4px] px-2 font-mono text-[10.5px] uppercase tracking-[0.08em] transition-colors",
-              view === v ? "bg-[#38bdf8]/25 text-white" : "text-[#bae6fd] hover:text-white",
-            )}
-          >
-            {VIEW_LABEL[v]}
-          </button>
-        ))}
+      <div className="absolute bottom-3 left-3 z-40">
+        <ViewTabs views={views} view={view} onChange={setView} large={false} />
       </div>
 
       <div className="absolute bottom-3 right-3 z-40 flex gap-1">
-        {leakKey && (
-          <HudButton
-            label={closeIn ? "Show the whole pipe" : "Zoom to the leak"}
-            text={closeIn ? "Whole pipe" : "Zoom to leak"}
-            pressed={closeIn}
-            onClick={() => setPulledBack(closeIn ? leakKey : null)}
-          >
-            {closeIn ? <ZoomOut className="size-3.5" aria-hidden /> : <Crosshair className="size-3.5" aria-hidden />}
-          </HudButton>
-        )}
-        <HudButton label={spin ? "Stop turning" : "Turn automatically"} pressed={spin} onClick={() => setSpin((s) => !s)}>
-          {spin ? <Pause className="size-3.5" aria-hidden /> : <Play className="size-3.5" aria-hidden />}
-        </HudButton>
-        <HudButton
-          label="Reset the view"
-          onClick={() => {
-            setPulledBack(leakKey);
-            setHome((n) => n + 1);
-            setSpin(true);
-          }}
-        >
-          <RotateCcw className="size-3.5" aria-hidden />
-        </HudButton>
-        {onPopOut && (
-          <HudButton label={big ? "Put the view back in the panel" : "Open in a separate window"} text={big ? "Back to panel" : "Pop out"} onClick={onPopOut}>
-            {big ? <Minimize2 className="size-3.5" aria-hidden /> : <ExternalLink className="size-3.5" aria-hidden />}
+        {controls}
+        {onOpen && (
+          <HudButton label="Open the larger view" text="Expand" onClick={onOpen}>
+            <Expand className="size-3.5" aria-hidden />
           </HudButton>
         )}
       </div>
 
-      {stats && (
-        <p className={cn("pointer-events-none absolute left-4 right-4 z-40 truncate font-mono text-[10.5px] text-[#e0f2fe]", "bottom-12")}>{stats}</p>
-      )}
+      {stats && <p className="pointer-events-none absolute bottom-12 left-4 right-4 z-40 truncate font-mono text-[10.5px] text-[#e0f2fe]">{stats}</p>}
     </figure>
   );
 }

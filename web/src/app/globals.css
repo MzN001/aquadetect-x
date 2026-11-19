@@ -352,17 +352,36 @@
   animation: aqx-indeterminate 1.15s var(--ease-out) infinite;
 }
 
-/* the Inspect panel's hologram: a slow scan sweep over the projected 3D model */
+/* the pipe view's hologram: a slow scan sweep over the projected 3D model, top to bottom whatever its size */
 @keyframes aqx-holo-sweep {
   from {
-    transform: translateY(-40px);
+    top: -40px;
   }
   to {
-    transform: translateY(220px);
+    top: 100%;
   }
 }
 .aqx-holo-sweep {
   animation: aqx-holo-sweep 3.6s linear infinite;
+}
+
+/* the larger pipe view: the page dims and the window rises into place */
+@keyframes aqx-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes aqx-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 10px)) scale(0.985);
+  }
+}
+.aqx-fade {
+  animation: aqx-fade 180ms var(--ease-out);
+}
+.aqx-pop {
+  animation: aqx-pop 220ms var(--ease-out);
 }
 
 @media (prefers-reduced-motion: reduce) {

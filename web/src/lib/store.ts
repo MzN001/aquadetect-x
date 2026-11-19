@@ -306,9 +306,6 @@ interface TwinUi {
   mood: "day" | "dusk";
   /** bumped to play the healing sweep over the building once a fix is verified, from height y */
   heal: { n: number; y: number };
-  /** the pipe view popped out into its own browser window, if it is */
-  holoWindow: Window | null;
-  setHoloWindow: (w: Window | null) => void;
   setXray: (v: boolean) => void;
   setFollow: (v: boolean) => void;
   setMood: (v: "day" | "dusk") => void;
@@ -337,8 +334,6 @@ export const useTwinUi = create<TwinUi>((set) => ({
   follow: true,
   mood: "dusk",
   heal: { n: 0, y: 10 },
-  holoWindow: null,
-  setHoloWindow: (holoWindow) => set({ holoWindow }),
   setXray: (xray) => set({ xray }),
   setFollow: (follow) => set({ follow }),
   setMood: (mood) => set({ mood }),
