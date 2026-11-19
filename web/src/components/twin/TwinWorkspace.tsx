@@ -89,7 +89,7 @@ function IncidentCaption() {
   return (
     <p
       role="status"
-      className="glass animate-rise absolute left-[calc(50%-194px)] top-[calc(var(--nav-h)+70px)] flex max-w-[min(92vw,560px)] -translate-x-1/2 items-center gap-2.5 truncate !rounded-full px-4 py-2 text-[13px] font-medium max-lg:hidden"
+      className="glass animate-rise absolute left-[calc(50%-194px)] top-[calc(var(--nav-h)+70px)] xl:left-[calc(50%-238px)] flex max-w-[min(92vw,560px)] -translate-x-1/2 items-center gap-2.5 truncate !rounded-full px-4 py-2 text-[13px] font-medium max-lg:hidden"
     >
       <span aria-hidden className={cn("size-2 shrink-0 rounded-full", dot)} />
       <span className="truncate">{text}</span>
@@ -400,7 +400,7 @@ export default function TwinWorkspace() {
         )}
         inert={!uiVisible}
       >
-        <div className="absolute inset-x-3 top-[calc(var(--nav-h)+10px)] flex justify-center lg:left-4 lg:right-[404px]">
+        <div className="absolute inset-x-3 top-[calc(var(--nav-h)+10px)] flex justify-center lg:left-4 lg:right-[404px] xl:right-[492px]">
           <Toolbar onReplayIntro={replay} />
         </div>
 
@@ -411,7 +411,7 @@ export default function TwinWorkspace() {
         )}
 
         <aside
-          className="panel pointer-events-auto absolute bottom-[94px] right-4 top-[calc(var(--nav-h)+10px)] hidden w-[372px] flex-col overflow-hidden lg:flex"
+          className="panel pointer-events-auto absolute bottom-[94px] right-4 top-[calc(var(--nav-h)+10px)] hidden w-[372px] flex-col overflow-hidden lg:flex xl:w-[460px]"
           aria-label="Incident and inspection"
         >
           <div role="tablist" aria-label="Panel" className="m-3 mb-0 grid shrink-0 grid-cols-2 gap-0.5 rounded-xl bg-fg/[0.06] p-1">
@@ -472,7 +472,7 @@ export default function TwinWorkspace() {
         </div>
 
         {xray && !note && (
-          <p className="glass absolute bottom-[90px] left-[calc(50%-194px)] flex -translate-x-1/2 items-center gap-2 whitespace-nowrap !rounded-full py-1.5 pl-2 pr-3.5 text-[12px] font-medium text-fg-2 max-lg:hidden">
+          <p className="glass absolute bottom-[90px] left-[calc(50%-194px)] flex xl:left-[calc(50%-238px)] -translate-x-1/2 items-center gap-2 whitespace-nowrap !rounded-full py-1.5 pl-2 pr-3.5 text-[12px] font-medium text-fg-2 max-lg:hidden">
             <span aria-hidden className="grid size-5 place-items-center rounded-full bg-brand-50 text-brand-600">
               <Info className="size-3.5" />
             </span>

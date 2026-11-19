@@ -9,10 +9,14 @@
 // some: cracks in the wall, water escaping and a pulsing ring, amber while the leak is only suspected
 // and red once it is located. Before the reveal the damage sits where the agents put it (the model's
 // leaks sit at mid-pipe); only the revealed ground truth places it at the actual point.
-import { Html, OrbitControls } from "@react-three/drei";
+//
+// Two looks: "real" (copper, brass and steel under studio light, a corroded split, droplets and a
+// puddle on the floor) and "holo" (the projected wireframe). When there is damage the camera flies
+// in to it and turns around it.
+import { ContactShadows, Environment, Html, Lightformer, OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Expand, Minimize2, Pause, Play, RotateCcw, TriangleAlert } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { Box, Crosshair, Expand, Minimize2, Pause, Play, RotateCcw, ScanLine, TriangleAlert, ZoomOut } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from "react";
 import * as THREE from "three";
 import { cn } from "@/lib/format";
 import type { NetIndex } from "@/lib/network";
@@ -203,6 +207,32 @@ const X = new THREE.Vector3(1, 0, 0);
 const Z = new THREE.Vector3(0, 0, 1);
 const along = (axis: THREE.Vector3, dir: Vec3) => new THREE.Quaternion().setFromUnitVectors(axis, new THREE.Vector3(...dir).normalize());
 
+export type HoloLook = "real" | "holo";
+
+/** Height of the floor / projector disc in the view, below the model's centre. */
+const FLOOR = -1.25;
+
+// ───────────────────────────────────────────────────────────── layout ──
+
+interface Layout {
+  centre: THREE.Vector3;
+  /** view units per metre */
+  k: number;
+  curves: THREE.CurvePath<THREE.Vector3>[];
+}
+
+/** Where the model sits in the view: centred, scaled to fit. Shared by the model and the camera. */
+function layoutOf(scene: HoloScene): Layout {
+  const own = [...scene.main.flat(), ...scene.marks.map((m) => m.pos), ...(scene.focus ? [scene.focus] : [])];
+  const pts = own.length ? own : scene.context.flat();
+  const box = new THREE.Box3().setFromPoints(pts.map((p) => new THREE.Vector3(...p)));
+  const centre = box.getCenter(new THREE.Vector3());
+  const r = Math.max(1.6, box.getSize(new THREE.Vector3()).length() / 2);
+  return { centre, k: 1.85 / r, curves: scene.main.map((p) => bentCurve(p, Math.max(0.3, scene.radius * 3.2))) };
+}
+
+const toView = (l: Layout, p: THREE.Vector3) => p.clone().sub(l.centre).multiplyScalar(l.k);
+
 // ───────────────────────────────────────────────────────────── damage ──
 
 export type DamageLevel = "suspect" | "located" | "confirmed";
@@ -220,6 +250,7 @@ export interface HoloDamage {
 }
 
 const DAMAGE_COLOR: Record<DamageLevel, string> = { suspect: "#fbbf24", located: "#fb7185", confirmed: "#f43f5e" };
+const clampU = (f: number) => Math.min(0.97, Math.max(0.03, f));
 
 /** A small seeded generator, so the same pipe always cracks the same way. */
 function seeded(seed: number) {
@@ -242,64 +273,104 @@ function frameAt(curve: THREE.Curve<THREE.Vector3>, u: number) {
   return { c, t, n, b };
 }
 
-const SPRAY = 70;
+const SPRAY = 90;
 
-function Damage({ curve, damage, r, mats }: { curve: THREE.Curve<THREE.Vector3>; damage: HoloDamage; r: number; mats: { zone: THREE.ShaderMaterial; ring: THREE.ShaderMaterial } }) {
+function Damage({
+  curve,
+  damage,
+  r,
+  look,
+  floorY,
+  holo,
+}: {
+  curve: THREE.Curve<THREE.Vector3>;
+  damage: HoloDamage;
+  r: number;
+  look: HoloLook;
+  /** the floor's height in the model's own units, for the puddle */
+  floorY: number;
+  holo: { zone: THREE.ShaderMaterial; ring: THREE.ShaderMaterial };
+}) {
   const ring = useRef<THREE.Mesh>(null);
-  const spray = useRef<THREE.Points>(null);
+  const drops = useRef<THREE.InstancedMesh>(null);
   const crack = useRef<THREE.LineSegments>(null);
+  const ripple = useRef<THREE.Mesh>(null);
   const colour = DAMAGE_COLOR[damage.level];
   const leaking = damage.level !== "suspect" && !damage.isolated;
+  const real = look === "real";
 
   const built = useMemo(() => {
-    const u = Math.min(0.97, Math.max(0.03, damage.fraction));
+    const u = clampU(damage.fraction);
     const { c, t, n, b } = frameAt(curve, u);
     const len = curve.getLength();
-    // the damaged stretch of wall: a slightly fatter, coloured sleeve over the pipe
+    // the damaged stretch of wall: a sleeve over the pipe (a glow in the hologram, corrosion in the real look)
     const half = Math.min(0.16, (r * 7) / Math.max(len, 0.01));
     const pts = Array.from({ length: 9 }, (_, i) => curve.getPointAt(Math.min(1, Math.max(0, u - half + (2 * half * i) / 8))));
-    const zone = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, r * 1.35, 18, false);
+    const sleeve = new THREE.CatmullRomCurve3(pts);
+    const zone = new THREE.TubeGeometry(sleeve, 24, r * 1.35, 18, false);
+    const rust = new THREE.TubeGeometry(sleeve, 24, r * 1.03, 24, false);
     // cracks: short jagged runs across the wall, starting near the damage point
     const rnd = seeded(Math.round(u * 1e4) + Math.round(len * 100));
-    const surface = (ang: number, ax: number) =>
-      c.clone().add(t.clone().multiplyScalar(ax)).add(n.clone().multiplyScalar(Math.cos(ang) * r * 1.25)).add(b.clone().multiplyScalar(Math.sin(ang) * r * 1.25));
+    const surface = (ang: number, ax: number, rad: number) =>
+      c.clone().add(t.clone().multiplyScalar(ax)).add(n.clone().multiplyScalar(Math.cos(ang) * rad)).add(b.clone().multiplyScalar(Math.sin(ang) * rad));
     const seg: number[] = [];
     for (let k = 0; k < 7; k++) {
       let ang = rnd() * Math.PI * 2;
       let ax = (rnd() - 0.5) * r * 1.5;
-      let prev = surface(ang, ax);
+      let prev = surface(ang, ax, r * 1.06);
       for (let s = 0; s < 6; s++) {
         ang += (rnd() - 0.5) * 0.7;
         ax += (rnd() - 0.5) * r * 1.4;
-        const next = surface(ang, ax);
+        const next = surface(ang, ax, r * 1.06);
         seg.push(prev.x, prev.y, prev.z, next.x, next.y, next.z);
         prev = next;
       }
     }
     const cracks = new THREE.BufferGeometry();
     cracks.setAttribute("position", new THREE.Float32BufferAttribute(seg, 3));
-    // water escaping: each droplet leaves the wall on its own heading and falls back
+    // the split itself: a thin dark slot along the pipe, on its upper side
+    const split = { pos: surface(Math.PI / 2, 0, r * 1.0), q: new THREE.Quaternion().setFromUnitVectors(X, t) };
+    // water escaping: each droplet leaves the split on its own heading and falls back
     const heading = Array.from({ length: SPRAY }, () => {
-      const a = rnd() * Math.PI * 2;
+      const a = Math.PI / 2 + (rnd() - 0.5) * 1.6;
       const out = n.clone().multiplyScalar(Math.cos(a)).add(b.clone().multiplyScalar(Math.sin(a)));
-      out.y = Math.abs(out.y) * 0.6 + 0.35; // mostly up and out, the way a pressurised pipe sprays
-      return { dir: out.normalize(), speed: 0.6 + rnd() * 0.8, phase: rnd() };
+      out.add(t.clone().multiplyScalar((rnd() - 0.5) * 0.5));
+      out.y = Math.abs(out.y) * 0.7 + 0.3; // mostly up and out, the way a pressurised pipe sprays
+      return { dir: out.normalize(), speed: 0.55 + rnd() * 0.9, phase: rnd(), size: 0.6 + rnd() * 0.8 };
     });
-    const sprayGeo = new THREE.BufferGeometry();
-    sprayGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(SPRAY * 3), 3));
     const q = new THREE.Quaternion().setFromUnitVectors(Z, t);
-    return { c, zone, cracks, sprayGeo, heading, q, reach: Math.max(r * 9, len * 0.12) };
+    return { c, zone, rust, cracks, split, heading, q, reach: Math.max(r * 9, len * 0.12) };
   }, [curve, damage.fraction, r]);
 
-  const lines = useMemo(() => new THREE.LineBasicMaterial({ color: colour, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }), [colour]);
-  const drops = useMemo(
-    () => new THREE.PointsMaterial({ color: "#bae6fd", size: 0.06, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }),
+  const crackMat = useMemo(
+    () =>
+      real
+        ? new THREE.LineBasicMaterial({ color: "#1c0f08" })
+        : new THREE.LineBasicMaterial({ color: colour, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }),
+    [real, colour],
+  );
+  const dropMat = useMemo(
+    () =>
+      real
+        ? new THREE.MeshStandardMaterial({ color: "#e0f2fe", emissive: "#0c4a6e", roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.85 })
+        : new THREE.MeshBasicMaterial({ color: "#bae6fd", transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }),
+    [real],
+  );
+  const realMats = useMemo(
+    () => ({
+      rust: new THREE.MeshStandardMaterial({ color: "#4a3324", roughness: 0.92, metalness: 0.15 }),
+      slot: new THREE.MeshStandardMaterial({ color: "#0a0705", roughness: 1 }),
+      puddle: new THREE.MeshStandardMaterial({ color: "#0c2f4a", roughness: 0.04, metalness: 0.3, transparent: true, opacity: 0.8 }),
+      ripple: new THREE.MeshBasicMaterial({ color: "#7dd3fc", transparent: true, opacity: 0.5 }),
+    }),
     [],
   );
-  useEffect(() => () => [built.zone, built.cracks, built.sprayGeo].forEach((g) => g.dispose()), [built]);
-  useEffect(() => () => lines.dispose(), [lines]);
-  useEffect(() => () => drops.dispose(), [drops]);
+  useEffect(() => () => [built.zone, built.rust, built.cracks].forEach((g) => g.dispose()), [built]);
+  useEffect(() => () => crackMat.dispose(), [crackMat]);
+  useEffect(() => () => dropMat.dispose(), [dropMat]);
+  useEffect(() => () => Object.values(realMats).forEach((m) => m.dispose()), [realMats]);
 
+  const dummy = useMemo(() => new THREE.Object3D(), []);
   useFrame(({ clock }) => {
     const time = clock.elapsedTime;
     if (ring.current) {
@@ -307,31 +378,61 @@ function Damage({ curve, damage, r, mats }: { curve: THREE.Curve<THREE.Vector3>;
       ring.current.scale.setScalar(1 + p * 1.8);
       (ring.current.material as THREE.ShaderMaterial).uniforms.uOpacity.value = 1 - p;
     }
-    if (crack.current) (crack.current.material as THREE.LineBasicMaterial).opacity = 0.65 + 0.35 * Math.sin(time * 6);
-    const pts = spray.current;
-    if (!pts || !leaking) return;
-    const arr = (pts.geometry.getAttribute("position") as THREE.BufferAttribute).array as Float32Array;
+    if (ripple.current) {
+      const p = (time % 1.8) / 1.8;
+      ripple.current.scale.setScalar(0.3 + p);
+      (ripple.current.material as THREE.MeshBasicMaterial).opacity = 0.5 * (1 - p);
+    }
+    if (crack.current && !real) (crack.current.material as THREE.LineBasicMaterial).opacity = 0.65 + 0.35 * Math.sin(time * 6);
+    const inst = drops.current;
+    if (!inst || !leaking) return;
     const { c, heading, reach } = built;
     heading.forEach((h, i) => {
       const s = (time * 0.9 + h.phase) % 1;
       const d = h.speed * s * reach;
-      arr[i * 3] = c.x + h.dir.x * d;
-      arr[i * 3 + 1] = c.y + h.dir.y * d - 1.6 * reach * s * s;
-      arr[i * 3 + 2] = c.z + h.dir.z * d;
+      const y = c.y + h.dir.y * d - 1.6 * reach * s * s;
+      dummy.position.set(c.x + h.dir.x * d, Math.max(y, floorY + r * 0.2), c.z + h.dir.z * d);
+      dummy.scale.setScalar(r * 0.16 * h.size * (y < floorY ? 0.3 : 1));
+      dummy.updateMatrix();
+      inst.setMatrixAt(i, dummy.matrix);
     });
-    pts.geometry.getAttribute("position").needsUpdate = true;
+    inst.instanceMatrix.needsUpdate = true;
   });
 
   return (
     <group>
-      <mesh geometry={built.zone} material={mats.zone} />
-      <lineSegments ref={crack} geometry={built.cracks} material={lines} />
-      <mesh ref={ring} position={built.c} quaternion={built.q} material={mats.ring}>
+      {real ? (
+        <>
+          <mesh geometry={built.rust} material={realMats.rust} />
+          <mesh position={built.split.pos} quaternion={built.split.q} material={realMats.slot}>
+            <boxGeometry args={[r * 2.2, r * 0.14, r * 0.5]} />
+          </mesh>
+        </>
+      ) : (
+        <mesh geometry={built.zone} material={holo.zone} />
+      )}
+      <lineSegments ref={crack} geometry={built.cracks} material={crackMat} />
+      {/* the locator ring stays in both looks, so the damage can be found at a glance */}
+      <mesh ref={ring} position={built.c} quaternion={built.q} material={holo.ring}>
         <torusGeometry args={[r * 1.7, r * 0.12, 8, 40]} />
       </mesh>
-      {leaking && <points ref={spray} geometry={built.sprayGeo} material={drops} frustumCulled={false} />}
+      {leaking && (
+        <instancedMesh ref={drops} args={[undefined, undefined, SPRAY]} material={dropMat} frustumCulled={false}>
+          <sphereGeometry args={[1, 8, 6]} />
+        </instancedMesh>
+      )}
+      {leaking && real && (
+        <group position={[built.c.x, floorY + r * 0.05, built.c.z]} rotation={[-Math.PI / 2, 0, 0]}>
+          <mesh material={realMats.puddle}>
+            <circleGeometry args={[built.reach * 0.9, 40]} />
+          </mesh>
+          <mesh ref={ripple} position={[0, 0, 0.002]} material={realMats.ripple}>
+            <ringGeometry args={[built.reach * 0.75, built.reach * 0.8, 48]} />
+          </mesh>
+        </group>
+      )}
       {/* a tag above the damage, on a thin stalk */}
-      <mesh position={[built.c.x, built.c.y + r * 4, built.c.z]} material={mats.zone}>
+      <mesh position={[built.c.x, built.c.y + r * 4, built.c.z]} material={holo.zone}>
         <cylinderGeometry args={[r * 0.06, r * 0.06, r * 8, 6]} />
       </mesh>
       <Html position={[built.c.x, built.c.y + r * 8.4, built.c.z]} center zIndexRange={[30, 0]} style={{ pointerEvents: "none" }}>
@@ -359,7 +460,39 @@ function Callout({ at, text, tone = "#bae6fd" }: { at: THREE.Vector3 | Vec3; tex
   );
 }
 
-function Model({ scene, velocity, damage, labels }: { scene: HoloScene; velocity: number; damage: HoloDamage | null; labels: boolean }) {
+/** Studio light for the real look: a key, a fill and soft panels for the metal to reflect. Rendered locally, no files. */
+function Studio() {
+  return (
+    <>
+      <ambientLight intensity={0.35} />
+      <directionalLight position={[3, 5, 4]} intensity={2.4} castShadow={false} />
+      <directionalLight position={[-4, 2, -3]} intensity={0.6} color="#93c5fd" />
+      <Environment resolution={64} frames={1}>
+        <Lightformer form="rect" intensity={2.2} position={[0, 4, -5]} scale={[10, 3, 1]} />
+        <Lightformer form="rect" intensity={1.2} position={[-5, 1, 2]} rotation-y={Math.PI / 2} scale={[6, 2, 1]} />
+        <Lightformer form="rect" intensity={0.8} color="#7dd3fc" position={[5, 1, 0]} rotation-y={-Math.PI / 2} scale={[6, 2, 1]} />
+        <Lightformer form="circle" intensity={1.5} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={3} />
+      </Environment>
+    </>
+  );
+}
+
+function Model({
+  scene,
+  layout,
+  velocity,
+  damage,
+  labels,
+  look,
+}: {
+  scene: HoloScene;
+  layout: Layout;
+  velocity: number;
+  damage: HoloDamage | null;
+  labels: boolean;
+  look: HoloLook;
+}) {
+  const real = look === "real";
   const mats = useMemo(
     () => ({
       pipe: holoMaterial("#22d3ee", 1),
@@ -380,112 +513,145 @@ function Model({ scene, velocity, damage, labels }: { scene: HoloScene; velocity
     }),
     [],
   );
+  // the real look: a copper cold-water line, steel neighbours, a brass valve with a red handwheel
+  const metal = useMemo(
+    () => ({
+      pipe: new THREE.MeshStandardMaterial({ color: "#c27a4e", metalness: 0.9, roughness: 0.3 }),
+      ctx: new THREE.MeshStandardMaterial({ color: "#8b97a5", metalness: 0.75, roughness: 0.42 }),
+      flange: new THREE.MeshStandardMaterial({ color: "#59636e", metalness: 0.85, roughness: 0.35 }),
+      valve: new THREE.MeshStandardMaterial({ color: "#b8913f", metalness: 0.9, roughness: 0.28 }),
+      wheel: new THREE.MeshStandardMaterial({ color: "#c0262d", metalness: 0.2, roughness: 0.45 }),
+      prv: new THREE.MeshStandardMaterial({ color: "#8a6a43", metalness: 0.85, roughness: 0.35 }),
+      sensor: new THREE.MeshStandardMaterial({ color: "#e5e7eb", metalness: 0.1, roughness: 0.4 }),
+      led: new THREE.MeshStandardMaterial({ color: "#0e7490", emissive: "#22d3ee", emissiveIntensity: 2 }),
+      focus: new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: "#bae6fd", emissiveIntensity: 1.2 }),
+      floor: new THREE.MeshStandardMaterial({ color: "#1b2a3d", metalness: 0.1, roughness: 0.85 }),
+    }),
+    [],
+  );
   const dmgColour = damage ? DAMAGE_COLOR[damage.level] : "#f43f5e";
   const dmgMats = useMemo(() => ({ zone: holoMaterial(dmgColour, 1), ring: holoMaterial(dmgColour, 1) }), [dmgColour]);
   const geo = useMemo(() => {
-    const own = [...scene.main.flat(), ...scene.marks.map((m) => m.pos), ...(scene.focus ? [scene.focus] : [])];
-    const pts = own.length ? own : scene.context.flat();
-    const box = new THREE.Box3().setFromPoints(pts.map((p) => new THREE.Vector3(...p)));
-    const centre = box.getCenter(new THREE.Vector3());
-    const r = Math.max(1.6, box.getSize(new THREE.Vector3()).length() / 2);
-    const curves = scene.main.map((p) => bentCurve(p, Math.max(0.3, scene.radius * 3.2)));
+    const curves = layout.curves;
     return {
-      centre,
-      k: 1.85 / r,
-      curves,
-      main: curves.map((c) => new THREE.TubeGeometry(c, Math.max(48, Math.round(c.getLength() * 14)), scene.radius, 18, false)),
+      main: curves.map((c) => new THREE.TubeGeometry(c, Math.max(48, Math.round(c.getLength() * 14)), scene.radius, 24, false)),
       water: curves.map((c) => new THREE.TubeGeometry(c, Math.max(48, Math.round(c.getLength() * 14)), scene.radius * 0.55, 10, false)),
       lengths: curves.map((c) => c.getLength()),
-      ctx: scene.context.map((p) => new THREE.TubeGeometry(bentCurve(p, 0.3), 32, Math.max(0.035, scene.radius * 0.45), 8, false)),
+      ctx: scene.context.map((p) => new THREE.TubeGeometry(bentCurve(p, 0.3), 32, Math.max(0.035, scene.radius * 0.45), 12, false)),
       flanges: curves.flatMap((c) => [
         { pos: c.getPoint(0), dir: c.getTangent(0) },
         { pos: c.getPoint(1), dir: c.getTangent(1) },
       ]),
     };
-  }, [scene]);
+  }, [scene, layout]);
 
   useEffect(() => () => Object.values(mats).forEach((m) => m.dispose()), [mats]);
+  useEffect(() => () => Object.values(metal).forEach((m) => m.dispose()), [metal]);
   useEffect(() => () => Object.values(dmgMats).forEach((m) => m.dispose()), [dmgMats]);
   useEffect(() => () => [...geo.main, ...geo.water, ...geo.ctx].forEach((g) => g.dispose()), [geo]);
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
-    for (const m of [...Object.values(mats), dmgMats.zone]) m.uniforms.uTime.value = t;
     const speed = Math.abs(velocity) > 0.004 ? Math.sign(velocity) * Math.min(2.6, 0.35 + Math.abs(velocity) * 6) : 0;
-    mats.flow.uniforms.uSpeed.value = speed;
-    mats.flow.uniforms.uRepeat.value = Math.max(2, (geo.lengths[0] ?? 4) / 0.7);
+    for (const m of [...Object.values(mats), dmgMats.zone]) {
+      m.uniforms.uTime.value = t;
+      // the water inside the tube moves with the simulated velocity
+      if (m.uniforms.uSpeed) {
+        m.uniforms.uSpeed.value = speed;
+        m.uniforms.uRepeat.value = Math.max(2, (geo.lengths[0] ?? 4) / 0.7);
+      }
+    }
   });
 
   const r = scene.radius;
-  const { centre, k } = geo;
+  const { centre, k } = layout;
   const lift = r * 3.4;
+  const m = real
+    ? { pipe: metal.pipe, ctx: metal.ctx, flange: metal.flange, valve: metal.valve, wheel: metal.wheel, prv: metal.prv, sensor: metal.sensor, tip: metal.led, focus: metal.focus }
+    : { pipe: mats.pipe, ctx: mats.ctx, flange: mats.valve, valve: mats.valve, wheel: mats.valve, prv: mats.prv, sensor: mats.sensor, tip: mats.focus, focus: mats.focus };
   return (
     <>
-      {/* the projector: a ring and polar grid on the floor, a faint beam rising to the model */}
-      <group position={[0, -1.25, 0]}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} material={mats.ctx}>
-          <ringGeometry args={[1.55, 1.68, 64]} />
-        </mesh>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} material={mats.beam}>
-          <circleGeometry args={[1.55, 64]} />
-        </mesh>
-        <polarGridHelper args={[1.5, 12, 4, 64, "#1d6f99", "#123f63"]} />
-        <mesh position={[0, 1.05, 0]} rotation={[Math.PI, 0, 0]} material={mats.beam}>
-          <coneGeometry args={[1.45, 2.1, 48, 1, true]} />
-        </mesh>
-      </group>
+      {real ? (
+        <>
+          <Studio />
+          {/* a plant-room floor with a soft contact shadow under the pipe */}
+          <mesh position={[0, FLOOR - 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]} material={metal.floor}>
+            <circleGeometry args={[6, 64]} />
+          </mesh>
+          <gridHelper args={[12, 24, "#2b3f57", "#22334a"]} position={[0, FLOOR, 0]} />
+          <ContactShadows position={[0, FLOOR + 0.001, 0]} scale={7} blur={2.4} far={3} opacity={0.55} resolution={256} frames={1} />
+        </>
+      ) : (
+        // the projector: a ring and polar grid on the floor, a faint beam rising to the model
+        <group position={[0, FLOOR, 0]}>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} material={mats.ctx}>
+            <ringGeometry args={[1.55, 1.68, 64]} />
+          </mesh>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} material={mats.beam}>
+            <circleGeometry args={[1.55, 64]} />
+          </mesh>
+          <polarGridHelper args={[1.5, 12, 4, 64, "#1d6f99", "#123f63"]} />
+          <mesh position={[0, 1.05, 0]} rotation={[Math.PI, 0, 0]} material={mats.beam}>
+            <coneGeometry args={[1.45, 2.1, 48, 1, true]} />
+          </mesh>
+        </group>
+      )}
       <group scale={k} position={[-centre.x * k, -centre.y * k, -centre.z * k]}>
         {geo.ctx.map((g, i) => (
-          <mesh key={`c${i}`} geometry={g} material={mats.ctx} />
+          <mesh key={`c${i}`} geometry={g} material={m.ctx} />
         ))}
         {geo.main.map((g, i) => (
-          <mesh key={`m${i}`} geometry={g} material={mats.pipe} />
+          <mesh key={`m${i}`} geometry={g} material={m.pipe} />
         ))}
-        {geo.water.map((g, i) => (
-          <mesh key={`w${i}`} geometry={g} material={i === 0 ? mats.flow : mats.ctx} />
-        ))}
+        {/* the water inside is only visible through the hologram's walls */}
+        {!real &&
+          geo.water.map((g, i) => (
+            <mesh key={`w${i}`} geometry={g} material={i === 0 ? mats.flow : mats.ctx} />
+          ))}
         {/* flanges where the pipe meets its neighbours */}
         {geo.flanges.map((e, i) => (
-          <mesh key={`e${i}`} position={e.pos} quaternion={along(Z, [e.dir.x, e.dir.y, e.dir.z])} material={mats.valve}>
-            <torusGeometry args={[r * 1.45, r * 0.28, 8, 24]} />
+          <mesh key={`e${i}`} position={e.pos} quaternion={along(Z, [e.dir.x, e.dir.y, e.dir.z])} material={m.flange}>
+            <torusGeometry args={[r * 1.45, r * 0.28, 12, 32]} />
           </mesh>
         ))}
-        {scene.marks.map((m, i) =>
-          m.kind === "sensor" ? (
-            <group key={`s${i}`} position={m.pos}>
-              <mesh position={[0, r * 1.9, 0]} material={mats.sensor}>
+        {scene.marks.map((mk, i) =>
+          mk.kind === "sensor" ? (
+            <group key={`s${i}`} position={mk.pos}>
+              <mesh position={[0, r * 1.9, 0]} material={m.sensor}>
                 <boxGeometry args={[r * 2.4, r * 1.6, r * 2.4]} />
               </mesh>
-              <mesh position={[0, r * 4.2, 0]} material={mats.sensor}>
+              <mesh position={[0, r * 4.2, 0]} material={m.sensor}>
                 <cylinderGeometry args={[r * 0.22, r * 0.22, r * 3, 8]} />
               </mesh>
-              <mesh position={[0, r * 5.9, 0]} material={mats.focus}>
+              <mesh position={[0, r * 5.9, 0]} material={m.tip}>
                 <sphereGeometry args={[r * 0.55, 12, 8]} />
               </mesh>
             </group>
           ) : (
-            <group key={`v${i}`} position={m.pos}>
+            <group key={`v${i}`} position={mk.pos}>
               {/* the valve body along the pipe, its stem and handwheel (a bell for a PRV) */}
-              <mesh quaternion={along(Y, m.dir)} material={m.kind === "prv" ? mats.prv : mats.valve}>
-                <cylinderGeometry args={[r * 1.9, r * 1.9, r * 4.2, 18]} />
+              <mesh quaternion={along(Y, mk.dir)} material={mk.kind === "prv" ? m.prv : m.valve}>
+                <cylinderGeometry args={[r * 1.9, r * 1.9, r * 4.2, 24]} />
               </mesh>
-              <mesh position={[0, r * 3.2, 0]} material={m.kind === "prv" ? mats.prv : mats.valve}>
-                {m.kind === "prv" ? <coneGeometry args={[r * 2.2, r * 3.4, 18]} /> : <cylinderGeometry args={[r * 0.3, r * 0.3, r * 3.4, 8]} />}
+              <mesh position={[0, r * 3.2, 0]} material={mk.kind === "prv" ? m.prv : m.valve}>
+                {mk.kind === "prv" ? <coneGeometry args={[r * 2.2, r * 3.4, 24]} /> : <cylinderGeometry args={[r * 0.3, r * 0.3, r * 3.4, 10]} />}
               </mesh>
-              {m.kind !== "prv" && (
-                <mesh position={[0, r * 5, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.valve}>
-                  <torusGeometry args={[r * 2.3, r * 0.32, 8, 28]} />
+              {mk.kind !== "prv" && (
+                <mesh position={[0, r * 5, 0]} rotation={[Math.PI / 2, 0, 0]} material={m.wheel}>
+                  <torusGeometry args={[r * 2.3, r * 0.32, 12, 32]} />
                 </mesh>
               )}
             </group>
           ),
         )}
-        {scene.focus && <Focus pos={scene.focus} r={r} mat={mats.focus} beam={mats.beam} />}
-        {damage && geo.curves[0] && <Damage curve={geo.curves[0]} damage={damage} r={r} mats={dmgMats} />}
+        {scene.focus && <Focus pos={scene.focus} r={r} mat={m.focus} beam={mats.beam} />}
+        {damage && layout.curves[0] && (
+          <Damage curve={layout.curves[0]} damage={damage} r={r} look={look} floorY={centre.y + FLOOR / k} holo={dmgMats} />
+        )}
         {labels && (
           <>
-            {scene.marks.map((m) => (
-              <Callout key={`l${m.id}`} at={[m.pos[0], m.pos[1] - lift, m.pos[2]]} text={m.id} tone={m.kind === "sensor" ? "#99f6e4" : m.kind === "prv" ? "#ddd6fe" : "#cffafe"} />
+            {scene.marks.map((mk) => (
+              <Callout key={`l${mk.id}`} at={[mk.pos[0], mk.pos[1] - lift, mk.pos[2]]} text={mk.id} tone={mk.kind === "sensor" ? "#99f6e4" : mk.kind === "prv" ? "#ddd6fe" : "#cffafe"} />
             ))}
             {scene.ends &&
               geo.flanges.slice(0, 2).map((f, i) => <Callout key={`n${i}`} at={[f.pos.x, f.pos.y - lift, f.pos.z]} text={scene.ends![i]} tone="#7dd3fc" />)}
@@ -497,7 +663,7 @@ function Model({ scene, velocity, damage, labels }: { scene: HoloScene; velocity
 }
 
 /** The selected point: a bright core and a ring that keeps expanding from it. */
-function Focus({ pos, r, mat, beam }: { pos: Vec3; r: number; mat: THREE.ShaderMaterial; beam: THREE.ShaderMaterial }) {
+function Focus({ pos, r, mat, beam }: { pos: Vec3; r: number; mat: THREE.Material; beam: THREE.ShaderMaterial }) {
   const ring = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {
     const p = (clock.elapsedTime % 1.6) / 1.6;
@@ -513,6 +679,30 @@ function Focus({ pos, r, mat, beam }: { pos: Vec3; r: number; mat: THREE.ShaderM
       </mesh>
     </group>
   );
+}
+
+// ───────────────────────────────────────────────────────────── camera ──
+
+type Controls = ComponentRef<typeof OrbitControls>;
+
+const HOME = { target: new THREE.Vector3(0, -0.1, 0), position: new THREE.Vector3(0, 1.1, 4.4) };
+
+/**
+ * Flies the camera to a goal and then lets go: to the damage, close in, or back to the whole pipe.
+ * A drag by the viewer cancels the flight.
+ */
+function CameraRig({ controlsRef, goalRef }: { controlsRef: RefObject<Controls | null>; goalRef: RefObject<{ target: THREE.Vector3; position: THREE.Vector3 } | null> }) {
+  useFrame((state, dt) => {
+    const g = goalRef.current;
+    const c = controlsRef.current;
+    if (!g || !c) return;
+    const a = 1 - Math.exp(-Math.min(dt, 0.05) * 3.5);
+    c.target.lerp(g.target, a);
+    state.camera.position.lerp(g.position, a);
+    c.update();
+    if (c.target.distanceTo(g.target) < 0.004 && state.camera.position.distanceTo(g.position) < 0.008) goalRef.current = null;
+  });
+  return null;
 }
 
 // ───────────────────────────────────────────────────────────── frame ──
@@ -545,8 +735,6 @@ function HudButton({ label, onClick, pressed, children }: { label: string; onCli
   );
 }
 
-type Controls = ComponentRef<typeof OrbitControls>;
-
 export function Hologram({
   scene,
   label,
@@ -569,9 +757,31 @@ export function Hologram({
 }) {
   const [spin, setSpin] = useState(true);
   const [big, setBig] = useState(false);
+  const [look, setLook] = useState<HoloLook>("real");
   const controls = useRef<Controls>(null);
+  const goal = useRef<{ target: THREE.Vector3; position: THREE.Vector3 } | null>(null);
   const tone = damage ? DAMAGE_COLOR[damage.level] : "#38bdf8";
   const alert = damage && !damage.isolated;
+
+  const layout = useMemo(() => layoutOf(scene), [scene]);
+  // where the damage is in the view, for the camera
+  const frac = damage ? damage.fraction : null;
+  const leakAt = useMemo(() => (frac !== null && layout.curves[0] ? toView(layout, layout.curves[0].getPointAt(clampU(frac))) : null), [frac, layout]);
+  // the camera closes in on new damage by itself; once the viewer pulls back, it stays back for that damage
+  const leakKey = leakAt ? `${scene.flowPipe}:${damage?.level}:${leakAt.x.toFixed(3)},${leakAt.y.toFixed(3)},${leakAt.z.toFixed(3)}` : null;
+  const [pulledBack, setPulledBack] = useState<string | null>(null);
+  const closeIn = leakKey !== null && pulledBack !== leakKey;
+
+  useEffect(() => {
+    if (closeIn && leakAt) {
+      // keep the current viewing direction, just come in close and aim at the damage
+      const cam = controls.current?.object.position ?? HOME.position;
+      const from = controls.current?.target ?? HOME.target;
+      const dir = cam.clone().sub(from).normalize();
+      if (dir.y < 0.25) dir.setY(0.25).normalize();
+      goal.current = { target: leakAt.clone(), position: leakAt.clone().add(dir.multiplyScalar(1.8)) };
+    } else goal.current = { target: HOME.target.clone(), position: HOME.position.clone() };
+  }, [closeIn, leakAt]);
 
   return (
     <figure
@@ -580,31 +790,39 @@ export function Hologram({
         !alert ? "border-[#1e3a5f]" : damage?.level === "suspect" ? "border-[#78501a]" : "border-[#7f1d3a]",
       )}
     >
-      <div aria-hidden className={cn("w-full cursor-grab transition-[height] duration-300 active:cursor-grabbing", big ? "h-[440px]" : "h-[290px]")}>
+      <div aria-hidden className={cn("w-full cursor-grab transition-[height] duration-300 active:cursor-grabbing", big ? "h-[440px]" : "h-[300px]")}>
         <Canvas dpr={[1, 1.5]} gl={{ antialias: true, alpha: true, powerPreference: "low-power" }} camera={{ position: [0, 1.1, 4.4], fov: 36 }}>
-          <Model scene={scene} velocity={velocity} damage={damage} labels />
+          <Model scene={scene} layout={layout} velocity={velocity} damage={damage} labels look={look} />
           <OrbitControls
             ref={controls}
-            target={[0, -0.1, 0]}
+            // no `target` prop: it would snap the aim back on every re-render; the rig sets it
             enablePan={false}
             // in the small view the wheel keeps scrolling the panel; the large view zooms
             enableZoom={big}
-            minDistance={2.4}
+            minDistance={0.7}
             maxDistance={8}
             minPolarAngle={0.25}
             maxPolarAngle={Math.PI / 2 + 0.15}
             enableDamping
             dampingFactor={0.08}
             autoRotate={spin}
-            autoRotateSpeed={1.6}
-            onStart={() => setSpin(false)}
+            autoRotateSpeed={closeIn ? 0.8 : 1.6}
+            onStart={() => {
+              goal.current = null;
+              setSpin(false);
+            }}
           />
+          <CameraRig controlsRef={controls} goalRef={goal} />
         </Canvas>
       </div>
 
       {/* scan lines and a slow sweep, for the projected look */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(0deg,rgb(255_255_255/0.03)_0px,rgb(255_255_255/0.03)_1px,transparent_1px,transparent_3px)]" />
-      <div aria-hidden className="aqx-holo-sweep pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-transparent via-[#38bdf8]/10 to-transparent" />
+      {look === "holo" && (
+        <>
+          <div aria-hidden className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(0deg,rgb(255_255_255/0.03)_0px,rgb(255_255_255/0.03)_1px,transparent_1px,transparent_3px)]" />
+          <div aria-hidden className="aqx-holo-sweep pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-transparent via-[#38bdf8]/10 to-transparent" />
+        </>
+      )}
       <Brackets tone={tone} />
 
       {/* what it is, and what it is doing now */}
@@ -618,7 +836,7 @@ export function Hologram({
           <span className="mt-1.5 block space-y-0.5 font-mono text-[10.5px] leading-tight text-[#7dd3fc]">
             {readouts.map(([k, v]) => (
               <span key={k} className="block">
-                <span className="uppercase tracking-[0.08em] text-[#7dd3fc]/80">{k}</span> <span className="text-[#e0f2fe]">{v}</span>
+                <span className="uppercase tracking-[0.08em] text-[#7dd3fc]">{k}</span> <span className="text-[#e0f2fe]">{v}</span>
               </span>
             ))}
           </span>
@@ -646,16 +864,25 @@ export function Hologram({
         </div>
       )}
 
-      {stats && <p className="pointer-events-none absolute bottom-3.5 left-4 right-28 z-40 truncate font-mono text-[10.5px] text-[#e0f2fe]">{stats}</p>}
+      {stats && <p className="pointer-events-none absolute bottom-3.5 left-4 right-44 z-40 truncate font-mono text-[10.5px] text-[#e0f2fe]">{stats}</p>}
 
       <div className="absolute bottom-3 right-3 z-40 flex gap-1">
+        <HudButton label={look === "real" ? "Show as hologram" : "Show realistic"} onClick={() => setLook((l) => (l === "real" ? "holo" : "real"))}>
+          {look === "real" ? <ScanLine className="size-3.5" aria-hidden /> : <Box className="size-3.5" aria-hidden />}
+        </HudButton>
+        {leakKey && (
+          <HudButton label={closeIn ? "Show the whole pipe" : "Zoom to the damage"} pressed={closeIn} onClick={() => setPulledBack(closeIn ? leakKey : null)}>
+            {closeIn ? <ZoomOut className="size-3.5" aria-hidden /> : <Crosshair className="size-3.5" aria-hidden />}
+          </HudButton>
+        )}
         <HudButton label={spin ? "Stop turning" : "Turn automatically"} pressed={spin} onClick={() => setSpin((s) => !s)}>
           {spin ? <Pause className="size-3.5" aria-hidden /> : <Play className="size-3.5" aria-hidden />}
         </HudButton>
         <HudButton
           label="Reset the view"
           onClick={() => {
-            controls.current?.reset();
+            setPulledBack(leakKey);
+            goal.current = { target: HOME.target.clone(), position: HOME.position.clone() };
             setSpin(true);
           }}
         >
