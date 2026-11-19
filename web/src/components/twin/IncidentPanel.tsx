@@ -9,6 +9,7 @@ import { cn, num, pct, prose } from "@/lib/format";
 import { elementLabel, indexNetwork, kindOf } from "@/lib/network";
 import { useAqx, useTwinUi } from "@/lib/store";
 import type { Incident, Intervention, InterventionOutcome, Phase } from "@/lib/types";
+import { ImpactBlock } from "./Impact";
 
 const STEPS: { label: string; phases: Phase[] }[] = [
   { label: "Detect", phases: ["anomaly"] },
@@ -340,6 +341,8 @@ export function IncidentPanel() {
           )}
         </Block>
       )}
+
+      <ImpactBlock />
 
       {(canReveal || incident.truth) && (
         <Block title="Ground truth">

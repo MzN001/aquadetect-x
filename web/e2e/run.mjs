@@ -314,7 +314,7 @@ try {
     const root = page.locator("[data-stage]");
     await page.waitForFunction(() => document.querySelector("[data-stage]")?.getAttribute("data-stage") === "twin", null, { timeout: 30000 });
     expect((await page.locator(".maplibregl-canvas").count()) === 0, "the map is still mounted after the handover");
-    await page.getByRole("complementary", { name: "Simulation controls" }).waitFor({ timeout: 10000 });
+    await page.getByRole("toolbar", { name: "Simulation controls" }).waitFor({ timeout: 10000 });
     expect(!new URL(page.url()).searchParams.has("intro"), "the intro flag is still in the address bar");
     return `stage ${await root.getAttribute("data-stage")}`;
   });
@@ -340,17 +340,14 @@ try {
     return `pipe pixels ${before.water} → ${after.water} of ${after.pixels}, theme ${await root.getAttribute("data-theme")}`;
   });
 
-  await check("twin: colour mode, layers and level focus respond", async () => {
-    await page.getByRole("radio", { name: "Flow" }).click();
-    expect((await page.getByRole("radio", { name: "Flow" }).getAttribute("aria-checked")) === "true", "Flow colouring did not switch on");
-    await page.getByRole("radio", { name: "Pressure" }).click();
+  await check("twin: floor focus responds", async () => {
     // floors are focused from their labels in the 3D view; a second click clears the focus
     const level = page.getByRole("button", { name: /^L07, focus/ });
     await level.click();
     expect((await level.getAttribute("aria-pressed")) === "true", "level focus did not switch on");
     await level.click();
     expect((await level.getAttribute("aria-pressed")) === "false", "level focus did not clear");
-    return "pressure/flow, L07 focus";
+    return "L07 focus";
   });
 
   // ── 4. a hidden leak, end to end, through the interface ───────────────────
@@ -428,6 +425,27 @@ try {
     expect(fine, `verification ended as ${v.status}: ${v.summary}`);
     expect((v.status === "verified") === (state.sim.phase === "resolved"), `phase ${state.sim.phase} does not match a ${v.status} verification`);
     return `${rec.title} → ${v.status}`;
+  });
+
+  await check("scenario: after the fix the walls close, the building heals and the savings are shown", async () => {
+    // the camera holds on the fix for a few seconds, then the walls close and the healing sweep runs
+    await page.waitForFunction(
+      () => [...document.querySelectorAll('[role="switch"]')].find((b) => /X-ray/.test(b.textContent ?? ""))?.getAttribute("aria-checked") === "false",
+      null,
+      { timeout: 20000 },
+    );
+    const card = page.getByRole("region", { name: "Impact of the fix" });
+    await card.waitFor({ timeout: 10000 });
+    const text = (await card.innerText()).replace(/\s+/g, " ");
+    for (const unit of ["m³", "kWh", "CO₂", "AED"]) expect(text.includes(unit), `the impact card shows no ${unit}`);
+    await page.getByRole("tab", { name: /Incident/ }).click();
+    const block = (await page.getByRole("region", { name: "Impact in Abu Dhabi" }).innerText()).replace(/\s+/g, " ");
+    expect(/Without · 1 month/.test(block) && /With AquaDetect X/.test(block), "the panel does not compare with and without the system");
+    const saved = text.match(/water saved\s*([\d,.]+)\s*m³/i);
+    expect(saved && Number(saved[1].replace(/,/g, "")) > 1, `the card claims no water saved (${saved?.[1]})`);
+    await page.waitForTimeout(1200);
+    await shot(page, "twin-healed");
+    return `walls closed, ${saved[1]} m³ a month saved`;
   });
 
   await check("scenario: revealing the leak compares it with the diagnosis", async () => {

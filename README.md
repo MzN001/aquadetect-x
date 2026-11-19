@@ -56,8 +56,30 @@ photograph. When an incident starts, **Follow the incident** opens the walls to 
 camera to where the agents are looking: pulsing rings on the suspects they still believe in and
 callouts on the sensors that raised the alarm. Once the agents have located the leak, the line
 that feeds it turns red and the camera pulls back to show the whole floor. After the operator
-approves, the camera closes in on the valve that isolates the leak, and once the fix is verified
-it pulls back with the same line in green. After the reveal it shows the actual leak.
+approves, the camera closes in on the valve that isolates the leak and the line turns green once
+the fix is verified. Then the walls close again, the camera pulls back and a green healing sweep
+runs over the building from the repaired floor. After the reveal it shows the actual leak. All the
+controls sit in one slim bar along the top: scenario, start and pause, speed, the hidden event,
+X-ray and the map approach.
+
+### What a leak costs in Abu Dhabi
+
+Every litre from an Abu Dhabi tap is desalinated seawater, so a leak wastes energy as well as
+water. Once a fix is verified, the twin shows what it saves each month against the same leak left
+to run until the next monthly meter reading, and the status bar shows the desalination power
+carried by the water the building draws, and how much of it is leaking while an incident is open.
+
+| Factor | Value | Source |
+|---|---|---|
+| Energy to make and deliver tap water | 4 kWh per m³ (reverse osmosis takes about 3 at the plant; pumping the rest) | [Taweelah RO plant](https://hydrocarbonprocessing.com/news/2019/09/world-s-largest-reverse-osmosis-desalination-project) |
+| Grid CO₂ | 0.19 kg per kWh, EWEC's 2029 projection (0.33 in 2019), so the CO₂ shown is a floor | [EWEC](https://www.zawya.com/en/business/energy/ewec-leading-energy-sector-decarbonisation-efforts-and-driving-towards-net-zero-spwupfwo) |
+| Tariffs | AED 7.84 per m³ of water, 20 fils per kWh (commercial) | [ADDC 2025](https://www.addc.ae/en-US/business/Pages/RatesAndTariffs2025.aspx) |
+| Without monitoring | a hidden leak runs until the next monthly meter reading (assumed, 30 days) | assumption |
+
+The leak rate and the pump power come from the twin's own readings before and after the fix,
+never from the hidden truth. The water tariff already pays for desalination, so only the
+building's pumping is billed as power. For the seeded hidden leak the fix saves about 640 m³ of
+water, 2,750 kWh, 520 kg of CO₂ and AED 5,000 a month.
 
 ## What is real, what is simulated, what is assumed
 

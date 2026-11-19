@@ -68,10 +68,40 @@ float aqxLine(float x, float hw) {
   );
 }
 
+/** The healing sweep after a verified fix: progress 0..1 (below 0 when idle) and the height it starts from. */
+interface Heal {
+  p: { value: number };
+  y: { value: number };
+}
+
+/** A green band of light that spreads up and down the facade from the repaired floor, and fades. */
+function healing(shader: THREE.WebGLProgramParametersWithUniforms, heal: Heal) {
+  shader.uniforms.uAqxHeal = heal.p;
+  shader.uniforms.uAqxHealY = heal.y;
+  shader.fragmentShader = shader.fragmentShader
+    .replace(
+      "#include <common>",
+      `#include <common>
+uniform float uAqxHeal;
+uniform float uAqxHealY;`,
+    )
+    .replace(
+      "#include <emissivemap_fragment>",
+      `#include <emissivemap_fragment>
+float aqxHR = uAqxHeal * 64.0;
+float aqxHOn = step(0.0, uAqxHeal) * (1.0 - smoothstep(0.7, 1.0, uAqxHeal));
+float aqxHDy = abs(vAqxPos.y - uAqxHealY);
+float aqxHBand = exp(-(aqxHDy - aqxHR) * (aqxHDy - aqxHR) / 2.2) * aqxHOn;
+float aqxHWash = (1.0 - smoothstep(aqxHR - 0.5, aqxHR + 0.5, aqxHDy)) * aqxHOn * 0.22;
+totalEmissiveRadiance += vec3(0.16, 1.0, 0.5) * (aqxHBand * 2.2 + aqxHWash);`,
+    );
+}
+
 /** Cladding panels: 1.5 m by 1.25 m, joints drawn from world position, each panel a shade apart. */
-function cladding(m: THREE.MeshStandardMaterial) {
+function cladding(m: THREE.MeshStandardMaterial, heal: Heal) {
   m.onBeforeCompile = (shader) => {
     withWorld(shader);
+    healing(shader, heal);
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <color_fragment>",
       `#include <color_fragment>
@@ -92,9 +122,10 @@ diffuseColor.rgb *= (0.97 + 0.04 * aqxShade * aqxSide) * (1.0 - 0.12 * aqxJoint)
  * Ribbon glazing: a dark sill strip at the foot of every upper-floor ribbon, as in the photograph, and at
  * dusk the offices behind it lit, bay by bay, mostly cool white with a few warm and a few dark.
  */
-function glazing(m: THREE.MeshStandardMaterial, levels: number[], glow: { value: number }) {
+function glazing(m: THREE.MeshStandardMaterial, levels: number[], glow: { value: number }, heal: Heal) {
   m.onBeforeCompile = (shader) => {
     withWorld(shader);
+    healing(shader, heal);
     shader.uniforms.uAqxLevels = { value: levels };
     shader.uniforms.uAqxGlow = glow;
     shader.fragmentShader = shader.fragmentShader
@@ -160,6 +191,8 @@ interface TowerProps {
   shadows?: boolean;
   /** 0 by day, 1 at dusk: lit offices, the amber light on the core, the sign. Animated internally. */
   glow?: number;
+  /** bumped to play the healing sweep once, from height y */
+  heal?: { n: number; y: number };
 }
 
 /** The amber light lines on both edges of the glazed core, lit warm in the university's night photograph. */
@@ -247,10 +280,12 @@ interface Entry {
   edges?: THREE.LineSegments;
 }
 
-export function Tower({ xray, level = null, shadows = true, glow = 0 }: TowerProps) {
+export function Tower({ xray, level = null, shadows = true, glow = 0, heal }: TowerProps) {
   const gltf = useGLTF(TOWER_URL);
   const k = useRef(xray ? 1 : 0);
   const [glowU] = useState(() => ({ value: glow }));
+  const [healU] = useState<Heal>(() => ({ p: { value: -1 }, y: { value: 10 } }));
+  const healRun = useRef<{ n: number; t0: number | null }>({ n: heal?.n ?? 0, t0: null });
 
   const { root, entries } = useMemo(() => {
     const root = gltf.scene.clone(true);
@@ -282,8 +317,8 @@ export function Tower({ xray, level = null, shadows = true, glow = 0 }: TowerPro
               clearcoatRoughness: 0.12,
             })
           : new THREE.MeshStandardMaterial({ color: spec.color, roughness: spec.roughness, metalness: spec.metalness, envMapIntensity: spec.env });
-      if (role === "stone") cladding(mat as THREE.MeshStandardMaterial);
-      if (role === "glass" && levels.length) glazing(mat as THREE.MeshStandardMaterial, levels, glowU);
+      if (role === "stone") cladding(mat as THREE.MeshStandardMaterial, healU);
+      if (role === "glass" && levels.length) glazing(mat as THREE.MeshStandardMaterial, levels, glowU, healU);
       mesh.material = mat;
       mesh.castShadow = shadows && !structural && role !== "hedge";
       mesh.receiveShadow = shadows && !structural;
@@ -309,7 +344,7 @@ export function Tower({ xray, level = null, shadows = true, glow = 0 }: TowerPro
       entries.push(entry);
     });
     return { root, entries };
-  }, [gltf, shadows, glowU]);
+  }, [gltf, shadows, glowU, healU]);
 
   useEffect(
     () => () => {
@@ -324,7 +359,19 @@ export function Tower({ xray, level = null, shadows = true, glow = 0 }: TowerPro
     [entries],
   );
 
-  useFrame((_, dt) => {
+  useFrame(({ clock }, dt) => {
+    // the healing sweep: about four seconds, once per request
+    const run = healRun.current;
+    if (heal && heal.n !== run.n) {
+      run.n = heal.n;
+      run.t0 = clock.elapsedTime;
+      healU.y.value = heal.y;
+    }
+    if (run.t0 !== null) {
+      const p = (clock.elapsedTime - run.t0) / 4.2;
+      healU.p.value = p >= 1 ? -1 : p;
+      if (p >= 1) run.t0 = null;
+    }
     glowU.value = THREE.MathUtils.damp(glowU.value, glow, 2.4, Math.min(dt, 0.05));
     const target = xray ? 1 : 0;
     const prev = k.current;

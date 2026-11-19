@@ -7,10 +7,12 @@ import { Button } from "@/components/ui/Button";
 import { Spark } from "@/components/ui/Controls";
 import { SceneBoundary } from "@/components/ui/SceneBoundary";
 import { cn, num, simClock, SOURCE_LABEL } from "@/lib/format";
+import { ABU_DHABI, leakingKw } from "@/lib/impact";
 import { useAqx, useTwinUi } from "@/lib/store";
-import { ControlRail } from "./ControlRail";
+import { ImpactCard } from "./Impact";
 import { IncidentPanel } from "./IncidentPanel";
 import { InspectorPanel } from "./InspectorPanel";
+import { Toolbar } from "./Toolbar";
 import type { MapStage } from "./MapIntro";
 
 const TwinScene = dynamic(() => import("@/components/three/TwinScene"), { ssr: false });
@@ -69,7 +71,7 @@ function IncidentCaption() {
         tone = "plain";
         break;
       case "resolved":
-        text = "Verified · the leak is contained";
+        text = "Healed · the leak is isolated and verified";
         tone = "ok";
         break;
       case "not_resolved":
@@ -87,7 +89,7 @@ function IncidentCaption() {
   return (
     <p
       role="status"
-      className="absolute left-1/2 top-[calc(var(--nav-h)+54px)] flex max-w-[min(92vw,560px)] -translate-x-1/2 items-center gap-2.5 truncate rounded-full border border-line bg-panel/90 px-4 py-2 text-[13px] font-medium shadow-panel backdrop-blur-sm max-lg:hidden"
+      className="absolute left-[calc(50%-194px)] top-[calc(var(--nav-h)+70px)] flex max-w-[min(92vw,560px)] -translate-x-1/2 items-center gap-2.5 truncate rounded-full border border-line bg-panel/90 px-4 py-2 text-[13px] font-medium shadow-panel backdrop-blur-sm max-lg:hidden"
     >
       <span aria-hidden className={cn("size-2 shrink-0 rounded-full", dot)} />
       <span className="truncate">{text}</span>
@@ -102,6 +104,10 @@ function StatusStrip() {
   const cell = "flex min-w-0 flex-col justify-center border-l border-line px-4 first:border-l-0";
   // The backend holds simulated time while the agents work and while a plan waits for the operator.
   const held = !!sim && ["investigating", "planning", "awaiting_approval"].includes(sim.phase);
+  // desalination power carried away by water the model cannot account for, while an incident is open
+  // (outside one the difference is meter noise)
+  const open = useAqx((s) => !!s.incident && ["anomaly", "investigating", "planning", "awaiting_approval", "executing"].includes(s.incident.phase));
+  const leaking = open ? leakingKw(twin?.totals.inflow_lps, twin?.totals.expected_inflow_lps) : 0;
 
   return (
     <footer className="panel pointer-events-auto flex h-[62px] items-stretch text-fg" aria-label="Simulation status">
@@ -133,6 +139,17 @@ function StatusStrip() {
           </p>
         </div>
         <Spark a={history.detector_score.slice(-90)} threshold={twin?.detector.threshold} tone="warn" width={110} label="Anomaly score against its alarm limit" />
+      </div>
+      <div
+        className={cn(cell, "hidden shrink-0 lg:flex")}
+        title={`Desalination and supply energy carried by the water this building draws, at ${ABU_DHABI.desalKwhPerM3} kWh per m³`}
+      >
+        <p className="eyebrow">Water energy</p>
+        <p className="num mt-1 text-[15px] leading-none">
+          {num((twin?.totals.inflow_lps ?? 0) * 3.6 * ABU_DHABI.desalKwhPerM3, 1)}
+          <span className="ml-1 text-[11px] text-fg-2">kW</span>
+          {leaking >= 0.3 && <span className="ml-2 text-[11px] text-warn">{num(leaking, 1)} kW leaking</span>}
+        </p>
       </div>
       <div className={cn(cell, "hidden shrink-0 lg:flex")}>
         <p className="eyebrow">Pump</p>
@@ -166,7 +183,7 @@ export default function TwinWorkspace() {
   const [poseOverride, setPose] = useState<"arrival" | "home" | null>(null);
   const [mapStage, setMapStage] = useState<MapStage>("loading");
   const [note, setNote] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<"controls" | "panel" | null>(null);
+  const [sheet, setSheet] = useState<"panel" | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const stage: Stage | null = stageOverride ?? (wantsIntro === null ? null : wantsIntro ? "map" : "twin");
   const pose = poseOverride ?? (stage === "map" ? "arrival" : "home");
@@ -212,6 +229,7 @@ export default function TwinWorkspace() {
   const [sceneOn, setSceneOn] = useState(false);
   if (!sceneOn && (stage === "twin" || stage === "handoff" || (stage === "map" && mapStage !== "loading"))) setSceneOn(true);
   const uiVisible = stage === "twin";
+  const healed = incident?.phase === "resolved" && !!incident.verification && !xray;
   const place = PLACES.find((p) => p.stage === (mapStage === "arrived" ? "campus" : mapStage));
 
   return (
@@ -273,9 +291,15 @@ export default function TwinWorkspace() {
         )}
         inert={!uiVisible}
       >
-        <div className="absolute bottom-[94px] left-4 top-[calc(var(--nav-h)+10px)] hidden lg:flex">
-          <ControlRail onReplayIntro={replay} />
+        <div className="absolute inset-x-3 top-[calc(var(--nav-h)+10px)] flex justify-center lg:left-4 lg:right-[404px]">
+          <Toolbar onReplayIntro={replay} />
         </div>
+
+        {healed && (
+          <div className="absolute left-4 top-[calc(var(--nav-h)+70px)] hidden lg:block">
+            <ImpactCard />
+          </div>
+        )}
 
         <aside
           className="panel pointer-events-auto absolute bottom-[94px] right-4 top-[calc(var(--nav-h)+10px)] hidden w-[372px] flex-col lg:flex"
@@ -311,26 +335,15 @@ export default function TwinWorkspace() {
 
         {/* small screens: the same panels as sheets */}
         <div className="pointer-events-auto absolute inset-x-3 bottom-[86px] flex flex-col gap-2 lg:hidden">
-          {sheet && (
-            <div className="panel scroll-quiet relative max-h-[52svh] overflow-y-auto">
-              {sheet === "controls" ? (
-                <ControlRail onReplayIntro={replay} />
-              ) : tab === "incident" ? (
-                <IncidentPanel />
-              ) : (
-                <InspectorPanel />
-              )}
-            </div>
-          )}
-          <div className="panel grid grid-cols-3 text-[13px] font-medium">
+          {sheet && <div className="panel scroll-quiet relative max-h-[52svh] overflow-y-auto">{tab === "incident" ? <IncidentPanel /> : <InspectorPanel />}</div>}
+          <div className="panel grid grid-cols-2 text-[13px] font-medium">
             {(
               [
-                ["controls", "Controls"],
                 ["incident", "Incident"],
                 ["inspect", "Inspect"],
               ] as const
             ).map(([k, label]) => {
-              const on = k === "controls" ? sheet === "controls" : sheet === "panel" && tab === k;
+              const on = sheet === "panel" && tab === k;
               return (
                 <button
                   key={k}
@@ -338,11 +351,8 @@ export default function TwinWorkspace() {
                   aria-pressed={on}
                   onClick={() => {
                     if (on) return setSheet(null);
-                    if (k === "controls") setSheet("controls");
-                    else {
-                      setTab(k);
-                      setSheet("panel");
-                    }
+                    setTab(k);
+                    setSheet("panel");
                   }}
                   className={cn("h-11 border-l border-line first:border-l-0", on ? "bg-invert text-on-invert" : "text-fg-2")}
                 >
@@ -354,7 +364,7 @@ export default function TwinWorkspace() {
         </div>
 
         {xray && !note && (
-          <p className="eyebrow absolute left-1/2 top-[calc(var(--nav-h)+14px)] -translate-x-1/2 whitespace-nowrap border border-line bg-panel/80 px-3 py-1.5 backdrop-blur-sm max-lg:hidden">
+          <p className="eyebrow absolute bottom-[90px] left-[calc(50%-194px)] -translate-x-1/2 whitespace-nowrap border border-line bg-panel/80 px-3 py-1.5 backdrop-blur-sm max-lg:hidden">
             {building?.disclaimer ?? "Simulated hydraulic network — not actual campus engineering drawings."}
           </p>
         )}

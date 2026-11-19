@@ -254,7 +254,7 @@ function SceneContent({ pose, lite }: { pose: "arrival" | "home"; lite: boolean 
   const network = useAqx((s) => s.network);
   const twin = useAqx((s) => s.twin);
   const incident = useAqx((s) => s.incident);
-  const { xray, colorMode, layers, level, selection, hover, trace, select, setHover, setLevel, mood } = useTwinUi();
+  const { xray, colorMode, layers, level, selection, hover, trace, select, setHover, setLevel, mood, heal } = useTwinUi();
   const dusk = mood === "dusk" ? 1 : 0;
 
   const idx: NetIndex | null = useMemo(() => (network ? indexNetwork(network) : null), [network]);
@@ -393,7 +393,7 @@ function SceneContent({ pose, lite }: { pose: "arrival" | "home"; lite: boolean 
       <SkyReflections mood={mood} />
 
       <CityContext night={xray} visible={layers.context} glow={dusk} />
-      <Tower xray={xray} level={level} glow={dusk} />
+      <Tower xray={xray} level={level} glow={dusk} heal={heal} />
 
       {network && (
         <>

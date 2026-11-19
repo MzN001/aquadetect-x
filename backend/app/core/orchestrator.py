@@ -744,7 +744,8 @@ class Orchestrator:
             self._executed_hydraulic = hydraulic
             restart = self._restart_detector() if hydraulic else None
             inc["executed"] = {"intervention_id": oid, "title": opt["title"], "actions": opt["actions"],
-                               "applied_at": now}
+                               "applied_at": now, "applied_sim_min": round(self.t_min, 1),
+                               "applied_clock": config.clock_label(self.t_min)}
             self._verify_ctx = {"before": before, "option": opt, "t_applied": self.t_min, "hydraulic": hydraulic}
             self._verify_left = config.VERIFY_TICKS
             self._verify_scores = []

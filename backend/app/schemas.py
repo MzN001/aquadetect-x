@@ -532,6 +532,9 @@ class Executed(Model):
     title: str
     actions: list[InterventionAction]
     applied_at: str
+    # simulated time of the action, so the response time can be read against the alarm
+    applied_sim_min: float = 0.0
+    applied_clock: str = ""
 
 
 class Incident(Model):

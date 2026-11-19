@@ -457,7 +457,15 @@ export interface Incident {
   investigation: InvestigationResult | null;
   plan: ResponsePlan | null;
   approval: { status: "pending" | "approved" | "rejected"; intervention_id: string | null; at: string | null } | null;
-  executed: { intervention_id: string; title: string; actions: InterventionAction[]; applied_at: string } | null;
+  executed: {
+    intervention_id: string;
+    title: string;
+    actions: InterventionAction[];
+    applied_at: string;
+    /** simulated minutes and clock when the approved action was applied */
+    applied_sim_min?: number;
+    applied_clock?: string;
+  } | null;
   verification: Verification | null;
   /** null until the operator reveals it */
   truth: GroundTruth | null;

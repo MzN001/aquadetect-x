@@ -290,6 +290,8 @@ interface TwinUi {
   follow: boolean;
   /** light over the scene: midday sun, or dusk with the windows and street lamps lit */
   mood: "day" | "dusk";
+  /** bumped to play the healing sweep over the building once a fix is verified, from height y */
+  heal: { n: number; y: number };
   setXray: (v: boolean) => void;
   setFollow: (v: boolean) => void;
   setMood: (v: "day" | "dusk") => void;
@@ -317,6 +319,7 @@ export const useTwinUi = create<TwinUi>((set) => ({
   focus: { target: "home", n: 0 },
   follow: true,
   mood: "dusk",
+  heal: { n: 0, y: 10 },
   setXray: (xray) => set({ xray }),
   setFollow: (follow) => set({ follow }),
   setMood: (mood) => set({ mood }),
@@ -405,19 +408,27 @@ if (typeof window !== "undefined") {
         if (was !== "executing" && was !== "verifying") fixAt = Date.now();
         if (valve) return fly(valve, true);
       }
-      // verified: once the close-up has been seen, pull back to the floor with the line now green, then
-      // to the whole building with the water flowing everywhere else
+      // verified: once the close-up has shown the line turn green, close the walls again, pull back to
+      // the whole building and let the healing sweep run over it from the repaired floor
       if (phase === "resolved" || phase === "not_resolved") {
         const pipe = located(state);
-        const hold = Math.max(0, FIX_HOLD_MS - (Date.now() - fixAt));
-        if (pipe?.level) later.push(setTimeout(() => fly(pipe.level!, true), hold));
-        later.push(setTimeout(() => fly("home", true), hold + (pipe?.level ? 4500 : 0)));
+        const hold = Math.max(0, FIX_HOLD_MS - (Date.now() - fixAt)) + 1800;
+        const healed = phase === "resolved";
+        const floor = state.network?.levels.find((l) => l.id === pipe?.level);
+        later.push(
+          setTimeout(() => {
+            if (healed) useTwinUi.setState((s) => ({ xray: false, heal: { n: s.heal.n + 1, y: (floor?.elevation ?? 8) + 2 } }));
+            fly("home", true);
+          }, hold),
+        );
         return;
       }
     }
     const truth = inc.truth?.element_id ?? null;
     if (truth && truth !== (prev.incident?.truth?.element_id ?? null)) {
       cancelLater();
+      // the reveal is about the pipe, so the walls open again
+      if (!ui.xray) useTwinUi.setState({ xray: true });
       return fly(truth, true);
     }
     if (truth) return;
