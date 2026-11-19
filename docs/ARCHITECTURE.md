@@ -75,6 +75,29 @@ each level: riser → feed valve → PRV (L00–L05) → tee → two branches wi
 116 pipes, 105 nodes, 49 demand groups, 94 isolation valves, 12 PRVs, one pump,
 11 telemetry sensors and 139 on-demand measurement points.
 
+**Layout.** Floors are not mirror images of each other. The layout follows how towers are
+plumbed: riser A in a shaft in the main core beside the lifts, riser B in the stair core at the
+far end; floor mains along the corridor ceiling with right-angle turns; washrooms stacked floor
+above floor beside the risers; and rooms with special uses where the floor's use puts them: the
+cafeteria kitchen at the back of house and a coffee kiosk by the lobby (L00), ablution beside the
+two prayer rooms (L04, the only floor use the university publishes), lab sinks along the windows
+(L07 to L09) with safety showers at the lab doors (L08, L09). Branch bores follow the load:
+32 mm for washrooms, ablution and the kitchen, 25 mm for labs, 20 mm for pantries.
+
+**References for the arrangement.**
+
+- [Abu Dhabi Water Supply Regulations 2024](https://www.doe.gov.ae/-/media/Project/DOE/Department-Of-Energy/Media-Center-Publications/2024_1_4_Water-Supply-Regulation_Final.pdf)
+  (Department of Energy, DoE/PD/R01/006): in a high-rise building the supply is delivered into
+  the building's first storage tank; a pump may not draw directly from the network without the
+  distribution company's approval (3.3.4); ground storage tanks and roof tanks are considered for
+  high-rise buildings (3.9.1). The twin follows the first two (network, break tank, booster
+  pump). It has no roof tank, which many Abu Dhabi towers do have: the variable-speed booster set
+  is what the energy optimisation acts on.
+- Pressure zoning: PRVs on the floor legs taken off the riser on the lower floors, keeping
+  fixtures within limits while the top floors keep enough head
+  ([PHCP Pros, designing domestic water systems for high rises](https://www.phcppros.com/articles/16415-designing-domestic-water-systems-for-high-rises)).
+  Here the PRVs sit on the floor feeds of L00 to L05.
+
 - **Solver**: EPANET 2.2, Darcy–Weisbach head loss, pressure-driven demand
   (required pressure 10 m). Flow in L/s, pressure in metres of head.
 - **Leaks**: emitters, `q = C·p^0.5`, so leakage falls when pressure falls.
@@ -225,25 +248,25 @@ hours; policy engine):
 | Detection precision | 0.82 | 0.81 | 1.00 |
 | Detection recall | 0.25 | 0.97 | 0.97 |
 | Mean detection delay, min | 112 | 20 | 20 |
-| Exact pipe located | n/a | 17% | 94% |
-| Right zone located | n/a | 43% | 97% |
-| Readings requested per incident | 0 | 0 | 5.0 (21.7 technician-minutes) |
-| Successful interventions | 0% | 28% | 92% |
-| Water lost per leak case, m³ | 2.98 | 2.58 | 0.83 |
-| Pump energy per case, kWh | 11.38 | 11.27 | 10.58 |
-| Unserved demand per case, m³ | 0.40 | 0.55 | 0.19 |
+| Exact pipe located | n/a | 14% | 94% |
+| Right zone located | n/a | 43% | 100% |
+| Readings requested per incident | 0 | 0 | 4.8 (21.3 technician-minutes) |
+| Successful interventions | 0% | 25% | 97% |
+| Water lost per leak case, m³ | 2.98 | 2.75 | 0.67 |
+| Pump energy per case, kWh | 11.38 | 11.33 | 10.42 |
+| Unserved demand per case, m³ | 0.40 | 0.52 | 0.20 |
 | Pressure or protected-group violations | 11 | 0 | 0 |
-| Unnecessary interventions | 2 | 7 | 0 |
+| Unnecessary interventions | 2 | 6 | 0 |
 
 Read it with these in mind:
 
 - AquaDetect X does not beat Baseline B on recall or delay. They share the detector; the gain is
   in what happens after the alarm.
-- Its evidence is not free: about five readings and 22 technician-minutes per incident, and it
+- Its evidence is not free: about five readings and 21 technician-minutes per incident, and it
   acts only after that time has passed in the simulation.
-- It missed 3 of 36 leaks: one of 0.06 L/s that never alarmed within four hours, one roof-tie
-  leak that was found but only sent for inspection, and one roof-tie leak placed at the top of
-  riser B.
+- It missed 1 of 36 leaks: one of 0.06 L/s that never alarmed within four hours. Two leaks on
+  riser B were placed in the right riser section rather than on the exact pipe; both were still
+  isolated successfully.
 - Baseline A's rule shuts a whole riser, and each riser feeds a protected group, so its success
   rate is zero by construction. The file's notes say so.
 - The run used the built-in policy engine. Language-model runs are not part of the benchmark.
@@ -283,7 +306,7 @@ Known limits of the current build:
 | Backend tests (55) | `python -m pytest tests -q` in `backend/` | EPANET toolkit against WNTR, mass balance and emitter law, pump power, detection and inference, agent tools and bounds, safety rejection and revision, the API contract against the TypeScript types, ground-truth isolation, replay, held clock, late approval |
 | Scenario run | `python -m app.smoke all 7` | the five scenarios end to end in one process |
 | Frontend unit tests (18) | `npm test` in `web/` | event-to-diagram folding, network helpers, formatting |
-| End-to-end (33 checks) | `npm run e2e` in `web/`, both servers running | landing, map approach, handover, X-ray, a hidden leak from injection to reveal through the interface, workflow replay, results and PDF, shared IDs, hidden ground truth, a rejected option refused with 422, unwired controls, internal links, console errors, axe-core WCAG 2.2 A/AA rules on each page |
+| End-to-end (31 checks) | `npm run e2e` in `web/`, both servers running | landing, map approach, handover, X-ray, a hidden leak from injection to reveal through the interface, workflow replay, the PDF report, three pages only, shared IDs, hidden ground truth, a rejected option refused with 422, unwired controls, internal links, console errors, axe-core WCAG 2.2 A/AA rules on each page |
 
 ## 11. Map and data licences
 

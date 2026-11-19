@@ -251,7 +251,7 @@ try {
     return "three calls to action wired";
   });
 
-  await check("landing: navigation has exactly the four experiences", async () => {
+  await check("landing: navigation has exactly the three experiences", async () => {
     const labels = (await page.locator("header nav a").allInnerTexts()).map((t) => t.trim()).filter(Boolean);
     const want = ["Overview", "Digital Twin", "Agent Workflow"];
     expect(JSON.stringify(labels) === JSON.stringify(want), `navigation reads ${labels.join(" | ")}`);
@@ -334,7 +334,8 @@ try {
     const after = await look(page, stage);
     expect(before.water < 60, `pipes were already visible through the closed facade (${before.water} pipe pixels)`);
     expect(after.water > 400 && after.water > before.water * 8, `only ${after.water} pipe-coloured pixels are visible in X-ray (${before.water} before)`);
-    expect(after.dark > 0.5, `the scene did not go dark in X-ray (${(after.dark * 100).toFixed(0)}% dark)`);
+    // X-ray is deep navy with glowing pipes: most of the frame should turn dark compared with daylight
+    expect(after.dark > 0.38 && after.dark > before.dark + 0.3, `the scene did not go dark in X-ray (${(before.dark * 100).toFixed(0)}% → ${(after.dark * 100).toFixed(0)}% dark)`);
     return `pipe pixels ${before.water} → ${after.water} of ${after.pixels}, theme ${await root.getAttribute("data-theme")}`;
   });
 

@@ -46,6 +46,15 @@ UAE map → Abu Dhabi → Liwa University → 3D building → water network insi
 There are three pages and nothing else: Overview, Digital Twin, Agent Workflow. The outcome of an
 incident is a PDF report, downloaded from the twin's Incident panel or from the workflow page.
 
+The twin stands in its real street: 408 buildings, the streets with their English and Arabic
+names, parks and car parks from OpenStreetMap within 600 m, with street trees, lamps and parked
+cars along them. The building's materials follow the university's own photograph. **Day** and
+**Dusk** light are one click apart; at dusk the offices, the street lamps and the amber light on
+the core come on, as in that photograph. When an incident starts, **Follow the incident** opens
+the walls to X-ray and flies the camera to where the agents are looking: pulsing rings on the
+suspects they still believe in, callouts on the sensors that raised the alarm, and after the
+reveal, the actual leak.
+
 ## What is real, what is simulated, what is assumed
 
 | | |
@@ -53,7 +62,7 @@ incident is a PDF report, downloaded from the twin's Incident panel or from the 
 | **Real** | Campus address and map pin (published by the university). Building footprint, 12 levels and neighbouring streets (OpenStreetMap). Prayer rooms on the 4th floor (published). |
 | **Reference-based** | The exterior model, built in Blender from the footprint and the university's own exterior photograph, with materials matched to that photograph: pale grey cladding panels, green-teal ribbon glazing in dark frames, a dark glazed core. An architectural approximation, not a survey. |
 | **Illustrative** | Street trees, parked cars, the window pattern and colours of neighbouring towers, and the sky. They are placed along the real OpenStreetMap streets to make the scene read as the place it is; their positions are not surveyed. |
-| **Simulated** | The entire water network and every reading. *Simulated hydraulic network — not actual campus engineering drawings.* |
+| **Simulated** | The entire water network and every reading. *Simulated hydraulic network — not actual campus engineering drawings.* It is laid out the way towers are plumbed: risers in service shafts, washrooms stacked beside them, mains along the corridors, and the kitchen, ablution rooms and lab sinks where each floor's use puts them; see [the architecture notes](docs/ARCHITECTURE.md#3-hydraulic-model) for the references. |
 | **Assumed** | Which half of the Baniyas Towers block is Tower B, level heights, and every floor use except the prayer rooms. All are labelled in the product. |
 
 Full detail, sources, results and known limits are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -98,8 +107,10 @@ interface always states which engine ran. To use a model, copy `backend/.env.exa
 `backend/.env` and set `ANTHROPIC_API_KEY`, or set it as an environment variable. If a model call
 fails, the run records that and continues on the policy.
 
-The language-model engine is covered by tests with a scripted model. It has not been run against
-a live model in this repository.
+The language-model engine is covered by tests with a scripted model and has been run live once
+(claude-opus-5-5, hidden leak, seed 7): the investigation agent found the exact pipe with five
+readings and the response agent's plan was verified. The benchmark and the end-to-end check use
+the policy engine, so they are reproducible and cost nothing to run.
 
 ## A five-minute demonstration
 
@@ -110,8 +121,10 @@ a live model in this repository.
    pressure.
 3. Pick a scenario, **Start simulation**, then **Inject hidden leak**. The location is chosen by
    the backend. You are not told where.
-4. An anomaly alert appears. Open **Agent Workflow** and watch real tool calls move across the
-   diagram: hypotheses simulated, evidence requested, options rejected by the safety validator.
+4. An anomaly alert appears and the twin opens to X-ray on its own, then flies to the agents'
+   leading suspect as the readings come in. Open **Agent Workflow** and watch real tool calls move
+   across the diagram: hypotheses simulated, evidence requested, options rejected by the safety
+   validator.
 5. Back in the twin, review the proposed intervention and **Approve simulated action**.
 6. Press **Reveal actual leak**, then **Download incident report (PDF)**: the comparison, the
    evidence trail, the options, the water and pump energy figures and the benchmark.
@@ -141,15 +154,15 @@ methods and measures outcomes on the hidden plant model over six simulated hours
 | | Baseline A: fixed thresholds, rules | Baseline B: model, fixed sensors | AquaDetect X |
 |---|---|---|---|
 | Detection precision / recall | 0.82 / 0.25 | 0.81 / 0.97 | 1.00 / 0.97 |
-| Exact pipe located | n/a | 17% | 94% |
-| Successful interventions | 0% | 28% | 92% |
-| Water lost per leak case | 2.98 m³ | 2.58 m³ | 0.83 m³ |
-| Pump energy per case | 11.38 kWh | 11.27 kWh | 10.58 kWh |
-| Unnecessary interventions | 2 | 7 | 0 |
+| Exact pipe located | n/a | 14% | 94% |
+| Successful interventions | 0% | 25% | 97% |
+| Water lost per leak case | 2.98 m³ | 2.75 m³ | 0.67 m³ |
+| Pump energy per case | 11.38 kWh | 11.33 kWh | 10.42 kWh |
+| Unnecessary interventions | 2 | 6 | 0 |
 
 It does not win everywhere, and the report says so: recall and detection delay equal
 Baseline B, because they share the detector, and AquaDetect X spends about five requested
-readings (22 technician-minutes) per incident that the baselines do not. Baseline A's rule shuts
+readings (21 technician-minutes) per incident that the baselines do not. Baseline A's rule shuts
 a whole riser, which always cuts a protected group in this building, so its success rate is zero
 by construction. The benchmark ran on the built-in policy engine, not a language model.
 
@@ -167,9 +180,9 @@ npm run e2e                            # both servers running; drives a real bro
 ```
 
 `npm run e2e` uses the Edge or Chrome already installed (set `AQX_BROWSER=chrome` to choose) and
-clicks through the product the way a visitor would. Its 33 checks include: the map loads and
+clicks through the product the way a visitor would. Its 31 checks include: the map loads and
 flies to the campus, the handover to the 3D twin, X-ray exposing the pipes, a hidden leak from
-injection to reveal, the workflow replay reproducing the stored events, the PDF export, the twin
+injection to reveal, the workflow replay reproducing the stored events, the PDF download, the twin
 and the solver sharing one set of IDs, the ground truth staying hidden until revealed, a rejected
 option refused by the API, no unwired control on any page, and the automated accessibility rules
 (axe-core, WCAG 2.2 A and AA). `npm run e2e -- --shots` rewrites the screenshots above.
