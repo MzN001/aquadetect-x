@@ -297,31 +297,21 @@ function crestTexture() {
   return t;
 }
 
-/** The blade beside the core (see build_tower.py): its two side faces, and its top, 4 m above the roofs. */
-const BLADE = { x0: 19.455, x1: 19.855, zMid: 10.05, top: 51.2 };
-const CREST_W = 3.4;
+/**
+ * Tower B's free end (see build_tower.py): the narrow glazed wall over the side entrance, its stone
+ * face at x = -17.875, its middle bay 6.4 m wide around z = 0, the roof slab from 46.9 m. The crest
+ * sits at the top of that bay, as the university's own sits at the top of its narrow glass front.
+ */
+const END_WALL = { x: -17.875, z: 0, top: 46.7 };
+const CREST_W = 4.4;
 const CREST_H = CREST_W / CREST_ASPECT;
-const CREST_Y = BLADE.top - 0.3 - CREST_H / 2;
-/** Tower A's side face of the blade is open only above Tower A's roof: there, the shield alone. */
-const SHIELD_V = 1040 / 1856;
-const SHIELD_W = 2.7;
-const SHIELD_H = (SHIELD_W * 1040) / 1024;
-const SHIELD_Y = BLADE.top - 0.15 - SHIELD_H / 2; // its point stays clear of Tower A's parapet
-
-/** A plane showing only the shield, the top of the crest canvas. */
-function shieldGeometry() {
-  const g = new THREE.PlaneGeometry(SHIELD_W, SHIELD_H);
-  const uv = g.attributes.uv;
-  for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - SHIELD_V + uv.getY(i) * SHIELD_V);
-  return g;
-}
+const CREST_Y = END_WALL.top - CREST_H / 2;
 
 function Decorations({ glow, xray }: { glow: number; xray: boolean }) {
   const lit = useRef(glow);
   const k = useRef(xray ? 1 : 0);
   const tex = useMemo(() => signTexture(), []);
   const crest = useMemo(() => crestTexture(), []);
-  const shieldGeo = useMemo(() => shieldGeometry(), []);
   const mats = useMemo(
     () => ({
       led: new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffb055"), toneMapped: false }),
@@ -336,13 +326,12 @@ function Decorations({ glow, xray }: { glow: number; xray: boolean }) {
     () => () => {
       tex.dispose();
       crest.dispose();
-      shieldGeo.dispose();
       mats.led.dispose();
       mats.sign.dispose();
       mats.crest.dispose();
       mats.backing.dispose();
     },
-    [tex, crest, shieldGeo, mats],
+    [tex, crest, mats],
   );
   useFrame((_, dt) => {
     const d = Math.min(dt, 0.05);
@@ -368,21 +357,14 @@ function Decorations({ glow, xray }: { glow: number; xray: boolean }) {
           <boxGeometry args={[0.09, 50, 0.09]} />
         </mesh>
       ))}
-      {/* the university's crest at the top of the blade, facing the street front of Tower B: shield and name */}
-      <group position={[BLADE.x0, CREST_Y, BLADE.zMid]} rotation={[0, -Math.PI / 2, 0]}>
-        <mesh position={[0, 0, 0.02]} material={mats.backing} raycast={() => {}}>
-          <planeGeometry args={[CREST_W + 0.2, CREST_H + 0.3]} />
+      {/* the university's crest at the top of Tower B's free end, over the side entrance */}
+      <group position={[END_WALL.x, CREST_Y, END_WALL.z]} rotation={[0, -Math.PI / 2, 0]}>
+        <mesh position={[0, 0, 0.03]} material={mats.backing} raycast={() => {}}>
+          <planeGeometry args={[CREST_W + 0.5, CREST_H + 0.4]} />
         </mesh>
-        <mesh position={[0, 0, 0.04]} material={mats.crest} raycast={() => {}}>
+        <mesh position={[0, 0, 0.05]} material={mats.crest} raycast={() => {}}>
           <planeGeometry args={[CREST_W, CREST_H]} />
         </mesh>
-      </group>
-      {/* towards Tower A only the part above its roof is open, so the shield alone */}
-      <group position={[BLADE.x1, SHIELD_Y, BLADE.zMid]} rotation={[0, Math.PI / 2, 0]}>
-        <mesh position={[0, 0, 0.02]} material={mats.backing} raycast={() => {}}>
-          <planeGeometry args={[SHIELD_W + 0.2, SHIELD_H + 0.2]} />
-        </mesh>
-        <mesh position={[0, 0, 0.04]} geometry={shieldGeo} material={mats.crest} raycast={() => {}} />
       </group>
       <mesh position={[17.9, 5.05, 15.06]} material={mats.sign} raycast={() => {}}>
         <planeGeometry args={[11.5, 1.8]} />
