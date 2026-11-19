@@ -6,7 +6,7 @@ import { Chip, Switch } from "@/components/ui/Controls";
 import { num, pct } from "@/lib/format";
 import { indexNetwork, pipeFlow } from "@/lib/network";
 import { useAqx, useTwinUi } from "@/lib/store";
-import { Hologram, holoScene, holoVelocity } from "./Hologram";
+import { Hologram, holoScene, holoVelocity, type HoloDamage } from "./Hologram";
 
 function Rows({ rows }: { rows: [string, ReactNode][] }) {
   return (
@@ -100,11 +100,82 @@ export function InspectorPanel() {
     }
     return twin ? `${num(twin.pump.flow_lps, 3)} L/s · ${num(twin.pump.head_m, 1)} m head` : undefined;
   })();
+  // Damage on the pipe the hologram shows. What it may say follows what is known at this moment:
+  // before the reveal only the agents' belief (amber) or their located leak (red, at mid-pipe, where
+  // the model puts its leaks); the actual point and size only once the operator has revealed them.
+  const damage = ((): HoloDamage | null => {
+    const pipeId = holo?.flowPipe;
+    const pipe = pipeId ? idx.pipe.get(pipeId) : null;
+    if (!pipeId || !pipe || !holo?.ends) return null;
+    const isolated = !!pipeFlow(idx, twin, pipeId)?.closed;
+    const state: [string, string] = ["Status", isolated ? "isolated, no flow" : "water escaping"];
+    const truth = incident?.truth;
+    if (truth?.kind === "leak" && truth.element_id === pipeId) {
+      const at = truth.position_fraction ?? 0.5;
+      return {
+        level: "confirmed",
+        fraction: at,
+        title: isolated ? "Leak isolated" : "Pipe leak, confirmed",
+        lines: [
+          ["Where", `${pct(at, 0)} along from ${pipe.from}`],
+          ["Leak rate", truth.magnitude_lps !== null ? `${num(truth.magnitude_lps, 3)} L/s` : "—"],
+          state,
+        ],
+        isolated,
+      };
+    }
+    const inv = incident?.investigation;
+    const top = inv?.ranking[0];
+    if (inv?.status === "localized" && top?.kind === "leak" && top.element_id === pipeId)
+      return {
+        level: "located",
+        fraction: 0.5,
+        title: isolated ? "Leak isolated" : "Leak located",
+        lines: [
+          ["Confidence", pct(top.probability, 0)],
+          ["Est. loss", `${num(top.best_magnitude_lps, 3)} L/s`],
+          isolated ? state : ["Where", "this pipe; exact point on site"],
+        ],
+        isolated,
+      };
+    const belief = twin?.suspects[pipeId] ?? 0;
+    if (belief > 0.05) {
+      const h = inv?.ranking.find((x) => x.element_id === pipeId);
+      return {
+        level: "suspect",
+        fraction: 0.5,
+        title: "Suspected leak",
+        lines: [
+          ["Agent belief", pct(belief, 0)],
+          ...(h ? ([["Est. loss", `${num(h.best_magnitude_lps, 3)} L/s`]] as [string, string][]) : []),
+          ["Status", "under investigation"],
+        ],
+        isolated: false,
+      };
+    }
+    return null;
+  })();
+  const readouts = ((): [string, string][] => {
+    if (type === "pipe") {
+      const ff = pipeFlow(idx, twin, id);
+      return ff ? [["Flow", `${num(Math.abs(ff.q), 3)} L/s`], ["Pressure", `${num(Math.max(ff.p_from, ff.p_to), 1)} m`]] : [];
+    }
+    if (type === "valve") return [["State", twin?.valves[id] ?? idx.valve.get(id)?.normal ?? "—"]];
+    if (type === "sensor") {
+      const live = twin?.telemetry[id];
+      const s = idx.sensor.get(id);
+      return live && s ? [["Reading", `${num(live.value, 3)} ${s.unit}`], ["Deviation", `${num(live.z, 1)} σ`]] : [];
+    }
+    return [];
+  })();
   const hologram = holo && (
     <Hologram
       scene={holo}
       velocity={holoVelocity(idx, twin, holo.flowPipe)}
       stats={holoStats}
+      title={id}
+      readouts={readouts}
+      damage={damage}
       label={type === "pipe" ? "Pipe hologram" : type === "node" ? "Fixture hologram" : `${type} hologram`}
     />
   );

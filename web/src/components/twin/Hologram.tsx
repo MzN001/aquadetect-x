@@ -4,9 +4,17 @@
 // pipe as a real tube with its bends and flanges, water moving inside it in the simulated direction
 // and at a speed that follows the simulated velocity, valve bodies with their handwheels, sensors,
 // and the pipes it connects to, fainter. Its own small WebGL view, with two short shaders.
+//
+// It can be turned and zoomed by hand, labels what is on the pipe, and draws damage where there is
+// some: cracks in the wall, water escaping and a pulsing ring, amber while the leak is only suspected
+// and red once it is located. Before the reveal the damage sits where the agents put it (the model's
+// leaks sit at mid-pipe); only the revealed ground truth places it at the actual point.
+import { Html, OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { Expand, Minimize2, Pause, Play, RotateCcw, TriangleAlert } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import * as THREE from "three";
+import { cn } from "@/lib/format";
 import type { NetIndex } from "@/lib/network";
 import type { TwinState, Vec3 } from "@/lib/types";
 
@@ -19,7 +27,9 @@ export interface HoloScene {
   radius: number;
   /** fainter tubes for context */
   context: Vec3[][];
-  marks: { pos: Vec3; kind: MarkKind; dir: Vec3 }[];
+  marks: { pos: Vec3; kind: MarkKind; dir: Vec3; id: string }[];
+  /** the node ids at the two ends of the first main tube, for the end callouts */
+  ends: [string, string] | null;
   /** the selected point (valve, sensor, fixture, pump), if any */
   focus: Vec3 | null;
   /** the pipe whose simulated flow moves the water in the first main tube */
@@ -58,13 +68,13 @@ export function holoVelocity(idx: NetIndex, twin: TwinState | null, pipeId: stri
 /** What to draw for a selection. It depends only on the network, so it is built once per selection. */
 export function holoScene(idx: NetIndex, type: string, id: string): HoloScene | null {
   const marksOn = (pipeId: string, path: Vec3[]) => [
-    ...(idx.valvesOnPipe.get(pipeId) ?? []).map((v) => ({ pos: v.pos, kind: (v.type === "prv" ? "prv" : "valve") as MarkKind, dir: dirAt(path, v.pos) })),
-    ...(idx.sensorsOn.get(pipeId) ?? []).map((s) => ({ pos: s.pos, kind: "sensor" as MarkKind, dir: dirAt(path, s.pos) })),
+    ...(idx.valvesOnPipe.get(pipeId) ?? []).map((v) => ({ pos: v.pos, kind: (v.type === "prv" ? "prv" : "valve") as MarkKind, dir: dirAt(path, v.pos), id: v.id })),
+    ...(idx.sensorsOn.get(pipeId) ?? []).map((s) => ({ pos: s.pos, kind: "sensor" as MarkKind, dir: dirAt(path, s.pos), id: s.id })),
   ];
   if (type === "pipe") {
     const p = idx.pipe.get(id);
     if (!p) return null;
-    return { main: [p.path], radius: exaggerate(p.diameter_mm), context: pathsOf(idx, [p.from, p.to], p.id), marks: marksOn(p.id, p.path), focus: null, flowPipe: id };
+    return { main: [p.path], radius: exaggerate(p.diameter_mm), context: pathsOf(idx, [p.from, p.to], p.id), marks: marksOn(p.id, p.path), ends: [p.from, p.to], focus: null, flowPipe: id };
   }
   if (type === "valve" || type === "sensor") {
     const el = type === "valve" ? idx.valve.get(id) : idx.sensor.get(id);
@@ -72,10 +82,18 @@ export function holoScene(idx: NetIndex, type: string, id: string): HoloScene | 
     const hostId = "pipe" in el ? el.pipe : el.target.type === "pipe" ? el.target.id : null;
     const host = hostId ? idx.pipe.get(hostId) : null;
     if (host)
-      return { main: [host.path], radius: exaggerate(host.diameter_mm), context: pathsOf(idx, [host.from, host.to], host.id), marks: marksOn(host.id, host.path), focus: el.pos, flowPipe: host.id };
+      return {
+        main: [host.path],
+        radius: exaggerate(host.diameter_mm),
+        context: pathsOf(idx, [host.from, host.to], host.id),
+        marks: marksOn(host.id, host.path),
+        ends: [host.from, host.to],
+        focus: el.pos,
+        flowPipe: host.id,
+      };
     const nodeId = "target" in el ? el.target.id : null;
     const own = nodeId ? idx.adj.get(nodeId) ?? [] : [];
-    return { main: own.map((p) => p.path), radius: exaggerate(own[0]?.diameter_mm ?? 32), context: [], marks: [], focus: el.pos, flowPipe: own[0]?.id ?? null };
+    return { main: own.map((p) => p.path), radius: exaggerate(own[0]?.diameter_mm ?? 32), context: [], marks: [], ends: null, focus: el.pos, flowPipe: own[0]?.id ?? null };
   }
   if (type === "node") {
     const n = idx.node.get(id);
@@ -87,13 +105,14 @@ export function holoScene(idx: NetIndex, type: string, id: string): HoloScene | 
       radius: exaggerate(own[0]?.diameter_mm ?? 32),
       context: pathsOf(idx, far).filter((pp) => !own.some((p) => p.path === pp)),
       marks: own.flatMap((p) => marksOn(p.id, p.path)),
+      ends: null,
       focus: n.pos,
       flowPipe: own[0]?.id ?? null,
     };
   }
   const pump = idx.net.pumps[0];
   const own = [pump.from, pump.to].flatMap((n) => idx.adj.get(n) ?? []);
-  return { main: own.map((p) => p.path), radius: exaggerate(80), context: [], marks: [], focus: pump.pos, flowPipe: own[0]?.id ?? null };
+  return { main: own.map((p) => p.path), radius: exaggerate(80), context: [], marks: [], ends: null, focus: pump.pos, flowPipe: own[0]?.id ?? null };
 }
 
 // ───────────────────────────────────────────────────────────── shaders ──
@@ -180,11 +199,167 @@ function bentCurve(path: Vec3[], bend: number) {
 }
 
 const Y = new THREE.Vector3(0, 1, 0);
+const X = new THREE.Vector3(1, 0, 0);
 const Z = new THREE.Vector3(0, 0, 1);
 const along = (axis: THREE.Vector3, dir: Vec3) => new THREE.Quaternion().setFromUnitVectors(axis, new THREE.Vector3(...dir).normalize());
 
-function Model({ scene, velocity }: { scene: HoloScene; velocity: number }) {
-  const spin = useRef<THREE.Group>(null);
+// ───────────────────────────────────────────────────────────── damage ──
+
+export type DamageLevel = "suspect" | "located" | "confirmed";
+
+export interface HoloDamage {
+  level: DamageLevel;
+  /** where along the first main tube, 0 at its first point and 1 at its last */
+  fraction: number;
+  /** headline of the alert box, e.g. "Leak located" */
+  title: string;
+  /** key and value lines of the alert box */
+  lines: [string, string][];
+  /** the leak has been cut off from the supply */
+  isolated: boolean;
+}
+
+const DAMAGE_COLOR: Record<DamageLevel, string> = { suspect: "#fbbf24", located: "#fb7185", confirmed: "#f43f5e" };
+
+/** A small seeded generator, so the same pipe always cracks the same way. */
+function seeded(seed: number) {
+  let s = seed >>> 0 || 1;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** A frame at a point on the pipe: the axis and two directions across it. */
+function frameAt(curve: THREE.Curve<THREE.Vector3>, u: number) {
+  const c = curve.getPointAt(u);
+  const t = curve.getTangentAt(u).normalize();
+  const n = new THREE.Vector3().crossVectors(t, Math.abs(t.y) < 0.9 ? Y : X).normalize();
+  const b = new THREE.Vector3().crossVectors(t, n).normalize();
+  return { c, t, n, b };
+}
+
+const SPRAY = 70;
+
+function Damage({ curve, damage, r, mats }: { curve: THREE.Curve<THREE.Vector3>; damage: HoloDamage; r: number; mats: { zone: THREE.ShaderMaterial; ring: THREE.ShaderMaterial } }) {
+  const ring = useRef<THREE.Mesh>(null);
+  const spray = useRef<THREE.Points>(null);
+  const crack = useRef<THREE.LineSegments>(null);
+  const colour = DAMAGE_COLOR[damage.level];
+  const leaking = damage.level !== "suspect" && !damage.isolated;
+
+  const built = useMemo(() => {
+    const u = Math.min(0.97, Math.max(0.03, damage.fraction));
+    const { c, t, n, b } = frameAt(curve, u);
+    const len = curve.getLength();
+    // the damaged stretch of wall: a slightly fatter, coloured sleeve over the pipe
+    const half = Math.min(0.16, (r * 7) / Math.max(len, 0.01));
+    const pts = Array.from({ length: 9 }, (_, i) => curve.getPointAt(Math.min(1, Math.max(0, u - half + (2 * half * i) / 8))));
+    const zone = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, r * 1.35, 18, false);
+    // cracks: short jagged runs across the wall, starting near the damage point
+    const rnd = seeded(Math.round(u * 1e4) + Math.round(len * 100));
+    const surface = (ang: number, ax: number) =>
+      c.clone().add(t.clone().multiplyScalar(ax)).add(n.clone().multiplyScalar(Math.cos(ang) * r * 1.25)).add(b.clone().multiplyScalar(Math.sin(ang) * r * 1.25));
+    const seg: number[] = [];
+    for (let k = 0; k < 7; k++) {
+      let ang = rnd() * Math.PI * 2;
+      let ax = (rnd() - 0.5) * r * 1.5;
+      let prev = surface(ang, ax);
+      for (let s = 0; s < 6; s++) {
+        ang += (rnd() - 0.5) * 0.7;
+        ax += (rnd() - 0.5) * r * 1.4;
+        const next = surface(ang, ax);
+        seg.push(prev.x, prev.y, prev.z, next.x, next.y, next.z);
+        prev = next;
+      }
+    }
+    const cracks = new THREE.BufferGeometry();
+    cracks.setAttribute("position", new THREE.Float32BufferAttribute(seg, 3));
+    // water escaping: each droplet leaves the wall on its own heading and falls back
+    const heading = Array.from({ length: SPRAY }, () => {
+      const a = rnd() * Math.PI * 2;
+      const out = n.clone().multiplyScalar(Math.cos(a)).add(b.clone().multiplyScalar(Math.sin(a)));
+      out.y = Math.abs(out.y) * 0.6 + 0.35; // mostly up and out, the way a pressurised pipe sprays
+      return { dir: out.normalize(), speed: 0.6 + rnd() * 0.8, phase: rnd() };
+    });
+    const sprayGeo = new THREE.BufferGeometry();
+    sprayGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(SPRAY * 3), 3));
+    const q = new THREE.Quaternion().setFromUnitVectors(Z, t);
+    return { c, zone, cracks, sprayGeo, heading, q, reach: Math.max(r * 9, len * 0.12) };
+  }, [curve, damage.fraction, r]);
+
+  const lines = useMemo(() => new THREE.LineBasicMaterial({ color: colour, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }), [colour]);
+  const drops = useMemo(
+    () => new THREE.PointsMaterial({ color: "#bae6fd", size: 0.06, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }),
+    [],
+  );
+  useEffect(() => () => [built.zone, built.cracks, built.sprayGeo].forEach((g) => g.dispose()), [built]);
+  useEffect(() => () => lines.dispose(), [lines]);
+  useEffect(() => () => drops.dispose(), [drops]);
+
+  useFrame(({ clock }) => {
+    const time = clock.elapsedTime;
+    if (ring.current) {
+      const p = (time % 1.4) / 1.4;
+      ring.current.scale.setScalar(1 + p * 1.8);
+      (ring.current.material as THREE.ShaderMaterial).uniforms.uOpacity.value = 1 - p;
+    }
+    if (crack.current) (crack.current.material as THREE.LineBasicMaterial).opacity = 0.65 + 0.35 * Math.sin(time * 6);
+    const pts = spray.current;
+    if (!pts || !leaking) return;
+    const arr = (pts.geometry.getAttribute("position") as THREE.BufferAttribute).array as Float32Array;
+    const { c, heading, reach } = built;
+    heading.forEach((h, i) => {
+      const s = (time * 0.9 + h.phase) % 1;
+      const d = h.speed * s * reach;
+      arr[i * 3] = c.x + h.dir.x * d;
+      arr[i * 3 + 1] = c.y + h.dir.y * d - 1.6 * reach * s * s;
+      arr[i * 3 + 2] = c.z + h.dir.z * d;
+    });
+    pts.geometry.getAttribute("position").needsUpdate = true;
+  });
+
+  return (
+    <group>
+      <mesh geometry={built.zone} material={mats.zone} />
+      <lineSegments ref={crack} geometry={built.cracks} material={lines} />
+      <mesh ref={ring} position={built.c} quaternion={built.q} material={mats.ring}>
+        <torusGeometry args={[r * 1.7, r * 0.12, 8, 40]} />
+      </mesh>
+      {leaking && <points ref={spray} geometry={built.sprayGeo} material={drops} frustumCulled={false} />}
+      {/* a tag above the damage, on a thin stalk */}
+      <mesh position={[built.c.x, built.c.y + r * 4, built.c.z]} material={mats.zone}>
+        <cylinderGeometry args={[r * 0.06, r * 0.06, r * 8, 6]} />
+      </mesh>
+      <Html position={[built.c.x, built.c.y + r * 8.4, built.c.z]} center zIndexRange={[30, 0]} style={{ pointerEvents: "none" }}>
+        <span
+          className="block whitespace-nowrap rounded-[4px] border px-1.5 py-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-[0.1em] backdrop-blur-sm"
+          style={{ color: colour, borderColor: `${colour}99`, background: "rgb(8 18 38 / 0.75)" }}
+        >
+          {damage.isolated ? "Isolated" : damage.level === "suspect" ? "Suspected leak" : "Leak"}
+        </span>
+      </Html>
+    </group>
+  );
+}
+
+// ───────────────────────────────────────────────────────────── model ──
+
+/** A small label pinned to a point of the model. */
+function Callout({ at, text, tone = "#bae6fd" }: { at: THREE.Vector3 | Vec3; text: string; tone?: string }) {
+  return (
+    <Html position={at} center zIndexRange={[20, 0]} style={{ pointerEvents: "none" }}>
+      <span className="block whitespace-nowrap rounded-[3px] bg-[#081226]/70 px-1 py-px font-mono text-[9px] tracking-[0.06em]" style={{ color: tone }}>
+        {text}
+      </span>
+    </Html>
+  );
+}
+
+function Model({ scene, velocity, damage, labels }: { scene: HoloScene; velocity: number; damage: HoloDamage | null; labels: boolean }) {
   const mats = useMemo(
     () => ({
       pipe: holoMaterial("#22d3ee", 1),
@@ -205,6 +380,8 @@ function Model({ scene, velocity }: { scene: HoloScene; velocity: number }) {
     }),
     [],
   );
+  const dmgColour = damage ? DAMAGE_COLOR[damage.level] : "#f43f5e";
+  const dmgMats = useMemo(() => ({ zone: holoMaterial(dmgColour, 1), ring: holoMaterial(dmgColour, 1) }), [dmgColour]);
   const geo = useMemo(() => {
     const own = [...scene.main.flat(), ...scene.marks.map((m) => m.pos), ...(scene.focus ? [scene.focus] : [])];
     const pts = own.length ? own : scene.context.flat();
@@ -214,13 +391,13 @@ function Model({ scene, velocity }: { scene: HoloScene; velocity: number }) {
     const curves = scene.main.map((p) => bentCurve(p, Math.max(0.3, scene.radius * 3.2)));
     return {
       centre,
-      k: 1.55 / r,
-      floor: box.min.y,
+      k: 1.85 / r,
+      curves,
       main: curves.map((c) => new THREE.TubeGeometry(c, Math.max(48, Math.round(c.getLength() * 14)), scene.radius, 18, false)),
       water: curves.map((c) => new THREE.TubeGeometry(c, Math.max(48, Math.round(c.getLength() * 14)), scene.radius * 0.55, 10, false)),
       lengths: curves.map((c) => c.getLength()),
       ctx: scene.context.map((p) => new THREE.TubeGeometry(bentCurve(p, 0.3), 32, Math.max(0.035, scene.radius * 0.45), 8, false)),
-      ends: curves.flatMap((c) => [
+      flanges: curves.flatMap((c) => [
         { pos: c.getPoint(0), dir: c.getTangent(0) },
         { pos: c.getPoint(1), dir: c.getTangent(1) },
       ]),
@@ -228,19 +405,20 @@ function Model({ scene, velocity }: { scene: HoloScene; velocity: number }) {
   }, [scene]);
 
   useEffect(() => () => Object.values(mats).forEach((m) => m.dispose()), [mats]);
+  useEffect(() => () => Object.values(dmgMats).forEach((m) => m.dispose()), [dmgMats]);
   useEffect(() => () => [...geo.main, ...geo.water, ...geo.ctx].forEach((g) => g.dispose()), [geo]);
 
-  useFrame(({ clock }, dt) => {
+  useFrame(({ clock }) => {
     const t = clock.elapsedTime;
-    for (const m of Object.values(mats)) m.uniforms.uTime.value = t;
+    for (const m of [...Object.values(mats), dmgMats.zone]) m.uniforms.uTime.value = t;
     const speed = Math.abs(velocity) > 0.004 ? Math.sign(velocity) * Math.min(2.6, 0.35 + Math.abs(velocity) * 6) : 0;
     mats.flow.uniforms.uSpeed.value = speed;
     mats.flow.uniforms.uRepeat.value = Math.max(2, (geo.lengths[0] ?? 4) / 0.7);
-    if (spin.current) spin.current.rotation.y += Math.min(dt, 0.05) * 0.32;
   });
 
   const r = scene.radius;
   const { centre, k } = geo;
+  const lift = r * 3.4;
   return (
     <>
       {/* the projector: a ring and polar grid on the floor, a faint beam rising to the model */}
@@ -256,55 +434,63 @@ function Model({ scene, velocity }: { scene: HoloScene; velocity: number }) {
           <coneGeometry args={[1.45, 2.1, 48, 1, true]} />
         </mesh>
       </group>
-      <group ref={spin}>
-        <group scale={k} position={[-centre.x * k, -centre.y * k, -centre.z * k]}>
-          {geo.ctx.map((g, i) => (
-            <mesh key={`c${i}`} geometry={g} material={mats.ctx} />
-          ))}
-          {geo.main.map((g, i) => (
-            <mesh key={`m${i}`} geometry={g} material={mats.pipe} />
-          ))}
-          {geo.water.map((g, i) => (
-            <mesh key={`w${i}`} geometry={g} material={i === 0 ? mats.flow : mats.ctx} />
-          ))}
-          {/* flanges where the pipe meets its neighbours */}
-          {geo.ends.map((e, i) => (
-            <mesh key={`e${i}`} position={e.pos} quaternion={along(Z, [e.dir.x, e.dir.y, e.dir.z])} material={mats.valve}>
-              <torusGeometry args={[r * 1.45, r * 0.28, 8, 24]} />
-            </mesh>
-          ))}
-          {scene.marks.map((m, i) =>
-            m.kind === "sensor" ? (
-              <group key={`s${i}`} position={m.pos}>
-                <mesh position={[0, r * 1.9, 0]} material={mats.sensor}>
-                  <boxGeometry args={[r * 2.4, r * 1.6, r * 2.4]} />
+      <group scale={k} position={[-centre.x * k, -centre.y * k, -centre.z * k]}>
+        {geo.ctx.map((g, i) => (
+          <mesh key={`c${i}`} geometry={g} material={mats.ctx} />
+        ))}
+        {geo.main.map((g, i) => (
+          <mesh key={`m${i}`} geometry={g} material={mats.pipe} />
+        ))}
+        {geo.water.map((g, i) => (
+          <mesh key={`w${i}`} geometry={g} material={i === 0 ? mats.flow : mats.ctx} />
+        ))}
+        {/* flanges where the pipe meets its neighbours */}
+        {geo.flanges.map((e, i) => (
+          <mesh key={`e${i}`} position={e.pos} quaternion={along(Z, [e.dir.x, e.dir.y, e.dir.z])} material={mats.valve}>
+            <torusGeometry args={[r * 1.45, r * 0.28, 8, 24]} />
+          </mesh>
+        ))}
+        {scene.marks.map((m, i) =>
+          m.kind === "sensor" ? (
+            <group key={`s${i}`} position={m.pos}>
+              <mesh position={[0, r * 1.9, 0]} material={mats.sensor}>
+                <boxGeometry args={[r * 2.4, r * 1.6, r * 2.4]} />
+              </mesh>
+              <mesh position={[0, r * 4.2, 0]} material={mats.sensor}>
+                <cylinderGeometry args={[r * 0.22, r * 0.22, r * 3, 8]} />
+              </mesh>
+              <mesh position={[0, r * 5.9, 0]} material={mats.focus}>
+                <sphereGeometry args={[r * 0.55, 12, 8]} />
+              </mesh>
+            </group>
+          ) : (
+            <group key={`v${i}`} position={m.pos}>
+              {/* the valve body along the pipe, its stem and handwheel (a bell for a PRV) */}
+              <mesh quaternion={along(Y, m.dir)} material={m.kind === "prv" ? mats.prv : mats.valve}>
+                <cylinderGeometry args={[r * 1.9, r * 1.9, r * 4.2, 18]} />
+              </mesh>
+              <mesh position={[0, r * 3.2, 0]} material={m.kind === "prv" ? mats.prv : mats.valve}>
+                {m.kind === "prv" ? <coneGeometry args={[r * 2.2, r * 3.4, 18]} /> : <cylinderGeometry args={[r * 0.3, r * 0.3, r * 3.4, 8]} />}
+              </mesh>
+              {m.kind !== "prv" && (
+                <mesh position={[0, r * 5, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.valve}>
+                  <torusGeometry args={[r * 2.3, r * 0.32, 8, 28]} />
                 </mesh>
-                <mesh position={[0, r * 4.2, 0]} material={mats.sensor}>
-                  <cylinderGeometry args={[r * 0.22, r * 0.22, r * 3, 8]} />
-                </mesh>
-                <mesh position={[0, r * 5.9, 0]} material={mats.focus}>
-                  <sphereGeometry args={[r * 0.55, 12, 8]} />
-                </mesh>
-              </group>
-            ) : (
-              <group key={`v${i}`} position={m.pos}>
-                {/* the valve body along the pipe, its stem and handwheel (a bell for a PRV) */}
-                <mesh quaternion={along(Y, m.dir)} material={m.kind === "prv" ? mats.prv : mats.valve}>
-                  <cylinderGeometry args={[r * 1.9, r * 1.9, r * 4.2, 18]} />
-                </mesh>
-                <mesh position={[0, r * 3.2, 0]} material={m.kind === "prv" ? mats.prv : mats.valve}>
-                  {m.kind === "prv" ? <coneGeometry args={[r * 2.2, r * 3.4, 18]} /> : <cylinderGeometry args={[r * 0.3, r * 0.3, r * 3.4, 8]} />}
-                </mesh>
-                {m.kind !== "prv" && (
-                  <mesh position={[0, r * 5, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.valve}>
-                    <torusGeometry args={[r * 2.3, r * 0.32, 8, 28]} />
-                  </mesh>
-                )}
-              </group>
-            ),
-          )}
-          {scene.focus && <Focus pos={scene.focus} r={r} mat={mats.focus} beam={mats.beam} />}
-        </group>
+              )}
+            </group>
+          ),
+        )}
+        {scene.focus && <Focus pos={scene.focus} r={r} mat={mats.focus} beam={mats.beam} />}
+        {damage && geo.curves[0] && <Damage curve={geo.curves[0]} damage={damage} r={r} mats={dmgMats} />}
+        {labels && (
+          <>
+            {scene.marks.map((m) => (
+              <Callout key={`l${m.id}`} at={[m.pos[0], m.pos[1] - lift, m.pos[2]]} text={m.id} tone={m.kind === "sensor" ? "#99f6e4" : m.kind === "prv" ? "#ddd6fe" : "#cffafe"} />
+            ))}
+            {scene.ends &&
+              geo.flanges.slice(0, 2).map((f, i) => <Callout key={`n${i}`} at={[f.pos.x, f.pos.y - lift, f.pos.z]} text={scene.ends![i]} tone="#7dd3fc" />)}
+          </>
+        )}
       </group>
     </>
   );
@@ -329,28 +515,156 @@ function Focus({ pos, r, mat, beam }: { pos: Vec3; r: number; mat: THREE.ShaderM
   );
 }
 
-export function Hologram({ scene, label, velocity, stats }: { scene: HoloScene; label: string; velocity: number; stats?: string }) {
+// ───────────────────────────────────────────────────────────── frame ──
+
+/** The four corner brackets of the projection frame. */
+function Brackets({ tone }: { tone: string }) {
+  const base = "pointer-events-none absolute size-3.5 border-current";
   return (
-    <figure className="relative overflow-hidden rounded-2xl border border-[#1e3a5f] bg-[radial-gradient(120%_90%_at_50%_100%,#123663_0%,#0b1a33_55%,#081226_100%)] shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_18px_40px_-24px_rgb(8_18_38/0.9)]">
-      <div aria-hidden className="h-[230px] w-full">
-        <Canvas
-          dpr={[1, 1.5]}
-          gl={{ antialias: true, alpha: true, powerPreference: "low-power" }}
-          camera={{ position: [0, 1.15, 4.6], fov: 34 }}
-          onCreated={({ camera }) => camera.lookAt(0, -0.1, 0)}
-          style={{ pointerEvents: "none" }}
-        >
-          <Model scene={scene} velocity={velocity} />
+    <span aria-hidden className="pointer-events-none absolute inset-2" style={{ color: tone }}>
+      <span className={cn(base, "left-0 top-0 rounded-tl-[3px] border-l-2 border-t-2")} />
+      <span className={cn(base, "right-0 top-0 rounded-tr-[3px] border-r-2 border-t-2")} />
+      <span className={cn(base, "bottom-0 left-0 rounded-bl-[3px] border-b-2 border-l-2")} />
+      <span className={cn(base, "bottom-0 right-0 rounded-br-[3px] border-b-2 border-r-2")} />
+    </span>
+  );
+}
+
+function HudButton({ label, onClick, pressed, children }: { label: string; onClick: () => void; pressed?: boolean; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      aria-pressed={pressed}
+      onClick={onClick}
+      className="grid size-7 place-items-center rounded-md border border-[#38bdf8]/30 bg-[#081226]/70 text-[#bae6fd] backdrop-blur-sm transition-colors hover:border-[#38bdf8]/70 hover:text-white focus-visible:outline-2 focus-visible:outline-[#38bdf8]"
+    >
+      {children}
+    </button>
+  );
+}
+
+type Controls = ComponentRef<typeof OrbitControls>;
+
+export function Hologram({
+  scene,
+  label,
+  title,
+  readouts = [],
+  velocity,
+  stats,
+  damage = null,
+}: {
+  scene: HoloScene;
+  /** the small caption, e.g. "Pipe hologram" */
+  label: string;
+  /** the large id in the corner, e.g. "P-05-CA" */
+  title?: string;
+  /** live values beside the title */
+  readouts?: [string, string][];
+  velocity: number;
+  stats?: string;
+  damage?: HoloDamage | null;
+}) {
+  const [spin, setSpin] = useState(true);
+  const [big, setBig] = useState(false);
+  const controls = useRef<Controls>(null);
+  const tone = damage ? DAMAGE_COLOR[damage.level] : "#38bdf8";
+  const alert = damage && !damage.isolated;
+
+  return (
+    <figure
+      className={cn(
+        "relative overflow-hidden rounded-2xl border bg-[radial-gradient(120%_90%_at_50%_100%,#123663_0%,#0b1a33_55%,#081226_100%)] shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_18px_40px_-24px_rgb(8_18_38/0.9)]",
+        !alert ? "border-[#1e3a5f]" : damage?.level === "suspect" ? "border-[#78501a]" : "border-[#7f1d3a]",
+      )}
+    >
+      <div aria-hidden className={cn("w-full cursor-grab transition-[height] duration-300 active:cursor-grabbing", big ? "h-[440px]" : "h-[290px]")}>
+        <Canvas dpr={[1, 1.5]} gl={{ antialias: true, alpha: true, powerPreference: "low-power" }} camera={{ position: [0, 1.1, 4.4], fov: 36 }}>
+          <Model scene={scene} velocity={velocity} damage={damage} labels />
+          <OrbitControls
+            ref={controls}
+            target={[0, -0.1, 0]}
+            enablePan={false}
+            // in the small view the wheel keeps scrolling the panel; the large view zooms
+            enableZoom={big}
+            minDistance={2.4}
+            maxDistance={8}
+            minPolarAngle={0.25}
+            maxPolarAngle={Math.PI / 2 + 0.15}
+            enableDamping
+            dampingFactor={0.08}
+            autoRotate={spin}
+            autoRotateSpeed={1.6}
+            onStart={() => setSpin(false)}
+          />
         </Canvas>
       </div>
+
       {/* scan lines and a slow sweep, for the projected look */}
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(0deg,rgb(255_255_255/0.03)_0px,rgb(255_255_255/0.03)_1px,transparent_1px,transparent_3px)]" />
       <div aria-hidden className="aqx-holo-sweep pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-transparent via-[#38bdf8]/10 to-transparent" />
-      <figcaption className="absolute left-3 top-2.5 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#bae6fd]">
-        <span aria-hidden className="size-1.5 animate-pulse-soft rounded-full bg-[#22d3ee]" />
-        {label}
+      <Brackets tone={tone} />
+
+      {/* what it is, and what it is doing now */}
+      <figcaption className="pointer-events-none absolute left-4 top-3.5 z-40 max-w-[55%]">
+        <span className="flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[0.14em] text-[#bae6fd]">
+          <span aria-hidden className="size-1.5 animate-pulse-soft rounded-full" style={{ background: tone }} />
+          {label}
+        </span>
+        {title && <span className="mt-1 block font-mono text-[19px] font-semibold leading-none tracking-[0.02em] text-[#e0f2fe]">{title}</span>}
+        {readouts.length > 0 && (
+          <span className="mt-1.5 block space-y-0.5 font-mono text-[10.5px] leading-tight text-[#7dd3fc]">
+            {readouts.map(([k, v]) => (
+              <span key={k} className="block">
+                <span className="uppercase tracking-[0.08em] text-[#7dd3fc]/80">{k}</span> <span className="text-[#e0f2fe]">{v}</span>
+              </span>
+            ))}
+          </span>
+        )}
       </figcaption>
-      {stats && <p className="absolute bottom-2.5 left-3 right-3 truncate font-mono text-[10.5px] text-[#e0f2fe]">{stats}</p>}
+
+      {damage && (
+        <div
+          role={alert ? "alert" : "status"}
+          className="pointer-events-none absolute right-3 top-3 z-40 max-w-[46%] rounded-md border px-2.5 py-2 font-mono backdrop-blur-sm"
+          style={{ borderColor: `${tone}aa`, background: "rgb(8 18 38 / 0.78)", boxShadow: `0 0 24px -8px ${tone}` }}
+        >
+          <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.1em]" style={{ color: tone }}>
+            <TriangleAlert aria-hidden className="size-3.5 shrink-0" strokeWidth={2.4} />
+            {damage.title}
+          </p>
+          <dl className="mt-1.5 space-y-0.5 text-[10px] leading-tight">
+            {damage.lines.map(([k, v]) => (
+              <div key={k} className="flex gap-1.5">
+                <dt className="shrink-0 uppercase tracking-[0.06em] text-[#bae6fd]">{k}</dt>
+                <dd className="min-w-0 text-[#f8fafc]">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
+
+      {stats && <p className="pointer-events-none absolute bottom-3.5 left-4 right-28 z-40 truncate font-mono text-[10.5px] text-[#e0f2fe]">{stats}</p>}
+
+      <div className="absolute bottom-3 right-3 z-40 flex gap-1">
+        <HudButton label={spin ? "Stop turning" : "Turn automatically"} pressed={spin} onClick={() => setSpin((s) => !s)}>
+          {spin ? <Pause className="size-3.5" aria-hidden /> : <Play className="size-3.5" aria-hidden />}
+        </HudButton>
+        <HudButton
+          label="Reset the view"
+          onClick={() => {
+            controls.current?.reset();
+            setSpin(true);
+          }}
+        >
+          <RotateCcw className="size-3.5" aria-hidden />
+        </HudButton>
+        <HudButton label={big ? "Make the hologram smaller" : "Enlarge the hologram"} pressed={big} onClick={() => setBig((b) => !b)}>
+          {big ? <Minimize2 className="size-3.5" aria-hidden /> : <Expand className="size-3.5" aria-hidden />}
+        </HudButton>
+      </div>
     </figure>
   );
 }
