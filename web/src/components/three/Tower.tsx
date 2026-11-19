@@ -222,24 +222,127 @@ function signTexture() {
   return t;
 }
 
+/**
+ * The university's shield, in a 100 x 125 box, inset by d: a flat top, straight sides, and two curves
+ * meeting in a point. Insetting the same outline gives the border and the band the letters follow.
+ */
+function shieldPath(d: number) {
+  const L = d;
+  const R = 100 - d;
+  const S = 66;
+  const B = 125 - d * 1.62;
+  const p = new Path2D();
+  p.moveTo(L, d);
+  p.lineTo(R, d);
+  p.lineTo(R, S);
+  p.bezierCurveTo(R, S + (B - S) * 0.5, 50 + (R - 50) * 0.42, B - (B - S) * 0.16, 50, B);
+  p.bezierCurveTo(50 - (50 - L) * 0.42, B - (B - S) * 0.16, L, S + (B - S) * 0.5, L, S);
+  p.closePath();
+  return p;
+}
+
+/** The shield with its L and U: each letter runs down the shield's side, round its lower edge and up
+ * again near the middle, the L only half way, the U to the top. */
+function drawShield(g: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  g.save();
+  g.translate(x, y);
+  g.scale(s, s);
+  const ring = new Path2D();
+  ring.addPath(shieldPath(0));
+  ring.addPath(shieldPath(8.5));
+  g.fill(ring, "evenodd");
+  const band = new Path2D();
+  band.addPath(shieldPath(18));
+  band.addPath(shieldPath(26.5));
+  g.save();
+  g.clip(band, "evenodd");
+  g.fillRect(0, 26.5, 44, 110);
+  g.fillRect(56, 26.5, 44, 110);
+  g.restore();
+  g.fillRect(18, 18.5, 8.5, 8);
+  g.fillRect(73.5, 18.5, 8.5, 8);
+  g.save();
+  g.clip(shieldPath(18));
+  g.fillRect(35.5, 57, 8.5, 80);
+  g.fillRect(56, 18.5, 8.5, 110);
+  g.restore();
+  g.restore();
+}
+
+/** Crest canvas: 1024 x 1856, so the sign is 0.55 times as wide as it is tall. */
+const CREST_ASPECT = 1024 / 1856;
+
+/** The crest as it stands on the university's facade: the shield, then the name in Arabic and English
+ * and the founding year, in the facade's cream. */
+function crestTexture() {
+  const c = document.createElement("canvas");
+  c.width = 1024;
+  c.height = 1856;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#f4e9cc";
+  drawShield(g, 142, 60, 7.4);
+  g.textAlign = "center";
+  g.textBaseline = "alphabetic";
+  g.direction = "rtl";
+  g.font = "500 190px 'Segoe UI', 'Geeza Pro', Tahoma, Arial, sans-serif";
+  g.fillText("جامعة ليوا", 512, 1290);
+  g.direction = "ltr";
+  g.font = "400 128px Georgia, 'Times New Roman', serif";
+  g.fillText("Liwa University", 512, 1530);
+  g.font = "400 92px Georgia, 'Times New Roman', serif";
+  g.fillText("Est 1993 منذ", 512, 1712);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+/** The blade beside the core (see build_tower.py): its two side faces, and its top, 4 m above the roofs. */
+const BLADE = { x0: 19.455, x1: 19.855, zMid: 10.05, top: 51.2 };
+const CREST_W = 3.4;
+const CREST_H = CREST_W / CREST_ASPECT;
+const CREST_Y = BLADE.top - 0.3 - CREST_H / 2;
+/** Tower A's side face of the blade is open only above Tower A's roof: there, the shield alone. */
+const SHIELD_V = 1040 / 1856;
+const SHIELD_W = 2.7;
+const SHIELD_H = (SHIELD_W * 1040) / 1024;
+const SHIELD_Y = BLADE.top - 0.15 - SHIELD_H / 2; // its point stays clear of Tower A's parapet
+
+/** A plane showing only the shield, the top of the crest canvas. */
+function shieldGeometry() {
+  const g = new THREE.PlaneGeometry(SHIELD_W, SHIELD_H);
+  const uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - SHIELD_V + uv.getY(i) * SHIELD_V);
+  return g;
+}
+
 function Decorations({ glow, xray }: { glow: number; xray: boolean }) {
   const lit = useRef(glow);
   const k = useRef(xray ? 1 : 0);
   const tex = useMemo(() => signTexture(), []);
+  const crest = useMemo(() => crestTexture(), []);
+  const shieldGeo = useMemo(() => shieldGeometry(), []);
   const mats = useMemo(
     () => ({
       led: new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffb055"), toneMapped: false }),
       sign: new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }),
+      crest: new THREE.MeshBasicMaterial({ map: crest, transparent: true, depthWrite: false, toneMapped: false }),
+      // the green glass the crest is mounted on, as on the real facade
+      backing: new THREE.MeshStandardMaterial({ color: "#1d3a39", roughness: 0.06, metalness: 0.85, envMapIntensity: 1.5, transparent: true }),
     }),
-    [tex],
+    [tex, crest],
   );
   useEffect(
     () => () => {
       tex.dispose();
+      crest.dispose();
+      shieldGeo.dispose();
       mats.led.dispose();
       mats.sign.dispose();
+      mats.crest.dispose();
+      mats.backing.dispose();
     },
-    [tex, mats],
+    [tex, crest, shieldGeo, mats],
   );
   useFrame((_, dt) => {
     const d = Math.min(dt, 0.05);
@@ -252,6 +355,11 @@ function Decorations({ glow, xray }: { glow: number; xray: boolean }) {
     mats.led.transparent = k.current > 0.01;
     mats.sign.color.setScalar(0.92 + 1.6 * on);
     mats.sign.opacity = 1 - k.current;
+    // the crest is lit like the real one at night: softly by day, glowing at dusk
+    mats.crest.color.setScalar(0.9 + 1.25 * on);
+    mats.crest.opacity = 1 - k.current;
+    mats.backing.opacity = 1 - k.current;
+    mats.backing.depthWrite = k.current < 0.01;
   });
   return (
     <group>
@@ -260,6 +368,22 @@ function Decorations({ glow, xray }: { glow: number; xray: boolean }) {
           <boxGeometry args={[0.09, 50, 0.09]} />
         </mesh>
       ))}
+      {/* the university's crest at the top of the blade, facing the street front of Tower B: shield and name */}
+      <group position={[BLADE.x0, CREST_Y, BLADE.zMid]} rotation={[0, -Math.PI / 2, 0]}>
+        <mesh position={[0, 0, 0.02]} material={mats.backing} raycast={() => {}}>
+          <planeGeometry args={[CREST_W + 0.2, CREST_H + 0.3]} />
+        </mesh>
+        <mesh position={[0, 0, 0.04]} material={mats.crest} raycast={() => {}}>
+          <planeGeometry args={[CREST_W, CREST_H]} />
+        </mesh>
+      </group>
+      {/* towards Tower A only the part above its roof is open, so the shield alone */}
+      <group position={[BLADE.x1, SHIELD_Y, BLADE.zMid]} rotation={[0, Math.PI / 2, 0]}>
+        <mesh position={[0, 0, 0.02]} material={mats.backing} raycast={() => {}}>
+          <planeGeometry args={[SHIELD_W + 0.2, SHIELD_H + 0.2]} />
+        </mesh>
+        <mesh position={[0, 0, 0.04]} geometry={shieldGeo} material={mats.crest} raycast={() => {}} />
+      </group>
       <mesh position={[17.9, 5.05, 15.06]} material={mats.sign} raycast={() => {}}>
         <planeGeometry args={[11.5, 1.8]} />
       </mesh>

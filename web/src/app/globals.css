@@ -316,15 +316,6 @@
   }
 }
 
-@keyframes aqx-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 @keyframes aqx-appear {
   from {
     opacity: 0;
@@ -336,7 +327,8 @@
   }
 }
 
-/* agent workflow: a message lights its route, and its word rides the wire */
+/* agent workflow: a message lights its route (aqx-fade is defined with the pipe view below),
+   and its word rides the wire */
 .aqx-flow {
   animation: aqx-fade 220ms ease-out both;
 }

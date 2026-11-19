@@ -530,8 +530,8 @@ function Warmup({ onReady }: { onReady?: () => void }) {
       gl.setRenderTarget(prev);
       return done;
     };
-    // development only: lets the profiling scripts read draw calls and scene size
-    if (process.env.NODE_ENV !== "production") Object.assign(window, { __aqx: { gl, scene, ui: useTwinUi } });
+    // development only: lets the profiling scripts read draw calls and scene size, and aim the camera
+    if (process.env.NODE_ENV !== "production") Object.assign(window, { __aqx: { gl, scene, ui: useTwinUi, three: get } });
     const size = () => {
       let n = 0;
       get().scene.traverse(() => n++);
