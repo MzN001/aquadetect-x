@@ -109,6 +109,8 @@ interface PipesProps {
   level?: string | null;
   /** element id → glow colour (linear RGB, premultiplied by intensity) */
   glow?: Map<string, THREE.Color>;
+  /** pipe id → a solid colour that replaces the pressure or flow colour (the leak line, then the fixed line) */
+  paint?: Map<string, THREE.Color>;
   /** multiplies the drawn radii (the landing page views the tower from further away) */
   radiusScale?: number;
   interactive?: boolean;
@@ -128,6 +130,7 @@ export function Pipes({
   colorMode,
   level = null,
   glow,
+  paint,
   radiusScale = 1,
   interactive = false,
   onHover,
@@ -276,6 +279,8 @@ export function Pipes({
         const pb = state.nodeP[nodeIndex.get(p.to) ?? 0] ?? 0;
         ramp(Math.max(0, (pa + pb) / 2) / pMax, tmp);
       }
+      const painted = paint?.get(p.id);
+      if (painted) tmp.copy(painted);
       color.set([tmp.r, tmp.g, tmp.b], i * 3);
       speed[i] = closed ? 0 : Math.sign(q) * Math.abs(v);
       const off = level && p.level !== level;
@@ -296,7 +301,7 @@ export function Pipes({
     };
     write(geo.tubeAttrs, (i) => geo.segs[i].pipe, geo.segs.length, true);
     write(geo.jointAttrs, (i) => geo.jointPipe[i], geo.jointMats.length, false);
-  }, [network, geo, state, colorMode, level, glow]);
+  }, [network, geo, state, colorMode, level, glow, paint]);
 
   // People who ask for reduced motion get the same colours and directions, with the pulses held still.
   const still = useMemo(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);

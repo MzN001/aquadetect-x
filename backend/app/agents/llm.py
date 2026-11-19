@@ -7,7 +7,7 @@ AQX_ENGINE = auto | llm | policy
 
 Default provider is Anthropic through `langchain_anthropic.ChatAnthropic`, which
 wraps the official Anthropic SDK. Request parameters follow the current API:
-  * model `claude-opus-5-5` (override with AQX_LLM_MODEL)
+  * model `claude-sonnet-5-5` (override with AQX_LLM_MODEL)
   * thinking is adaptive and always on for this model; depth is set with
     `output_config.effort` (AQX_LLM_EFFORT, default "low" for a latency-sensitive
     tool loop). No sampling parameters and no forced tool choice are sent: this
@@ -29,7 +29,7 @@ from typing import Any, Callable
 
 from .. import config
 
-DEFAULT_MODEL = "claude-opus-5-5"
+DEFAULT_MODEL = "claude-sonnet-5-5"
 _factory_override: Callable[[], Any] | None = None
 
 

@@ -1,12 +1,20 @@
 "use client";
 
-import { Map as MapLibre, Marker, setWorkerUrl, type LayerSpecification, type StyleSpecification } from "maplibre-gl";
+import {
+  Map as MapLibre,
+  Marker,
+  setWorkerUrl,
+  type LayerSpecification,
+  type StyleSpecification,
+  type VectorTileSource,
+} from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef } from "react";
 import { ARRIVAL_AZIMUTH_DEG, ARRIVAL_PITCH_DEG } from "@/components/three/TwinScene";
 import type { Building } from "@/lib/store";
 
 export type MapStage = "loading" | "uae" | "abudhabi" | "campus" | "arrived";
+const ORDER: MapStage[] = ["loading", "uae", "abudhabi", "campus", "arrived"];
 
 const STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 /** Served from public/ (see scripts/sync-assets.mjs); bundlers do not always resolve the package's own worker URL. */
@@ -15,6 +23,12 @@ const UAE_BOUNDS: [[number, number], [number, number]] = [
   [51.2, 22.3],
   [56.7, 26.4],
 ];
+/** One continuous descent from the whole country to the campus. */
+const FLIGHT_MS = 4200;
+const ARRIVAL_ZOOM = 17.9;
+/** The country view stays at least this long, and at most HOLD_MAX_MS while the flight's tiles and the twin get ready. */
+const HOLD_MIN_MS = 800;
+const HOLD_MAX_MS = 3000;
 
 const P = {
   paper: "#f6f8fb",
@@ -28,10 +42,13 @@ const P = {
   rail: "#cdd5e0",
   building: "#e1e7ef",
   buildingEdge: "#cfd8e3",
+  /** city blocks once they rise: a shade darker than the ground so they read in 3D */
+  block: "#d9e1eb",
   ink: "#0f1b2d",
   ink2: "#56667c",
   /** the campus block, raised in brand blue so it reads at a glance */
   campus: "#2563eb",
+  campusGlow: "#60a5fa",
 };
 
 /** Recolour the OpenFreeMap "positron" style: white land, blue sea, green parks. Geometry is untouched. */
@@ -73,19 +90,46 @@ function toPaper(style: StyleSpecification): StyleSpecification {
   return { ...style, layers };
 }
 
+/**
+ * Fetch the vector tiles the descent will pass through (a 3 × 3 block around the campus at every
+ * zoom level from 7 to 14) while the country view is on screen. The tile server allows caching for
+ * years, so when the camera gets there the map draws them straight from the browser cache.
+ */
+function prefetchTiles(template: string, lon: number, lat: number, signal: AbortSignal): Promise<unknown> {
+  const jobs: Promise<unknown>[] = [];
+  const rad = (lat * Math.PI) / 180;
+  for (let z = 7; z <= 14; z++) {
+    const n = 2 ** z;
+    const x = Math.floor(((lon + 180) / 360) * n);
+    const y = Math.floor(((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * n);
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dy = -1; dy <= 1; dy++) {
+        const url = template.replace("{z}", String(z)).replace("{x}", String(x + dx)).replace("{y}", String(y + dy));
+        jobs.push(
+          fetch(url, { signal })
+            .then((r) => r.arrayBuffer())
+            .catch(() => null),
+        );
+      }
+  }
+  return Promise.allSettled(jobs);
+}
+
 interface Props {
   building: Building;
+  /** resolves once the 3D twin behind the map has compiled, so the flight never competes with it */
+  sceneReady?: Promise<void>;
   onStage: (stage: MapStage) => void;
   onDone: () => void;
   onFail: () => void;
 }
 
-export default function MapIntro({ building, onStage, onDone, onFail }: Props) {
+export default function MapIntro({ building, sceneReady, onStage, onDone, onFail }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const readout = useRef<HTMLParagraphElement>(null);
-  const cb = useRef({ onStage, onDone, onFail });
+  const cb = useRef({ onStage, onDone, onFail, sceneReady });
   useEffect(() => {
-    cb.current = { onStage, onDone, onFail };
+    cb.current = { onStage, onDone, onFail, sceneReady };
   });
 
   useEffect(() => {
@@ -93,6 +137,7 @@ export default function MapIntro({ building, onStage, onDone, onFail }: Props) {
     if (!container) return;
     let cancelled = false;
     let map: MapLibre | null = null;
+    const abort = new AbortController();
     const timers: ReturnType<typeof setTimeout>[] = [];
     const wait = (ms: number) => new Promise<void>((r) => timers.push(setTimeout(r, ms)));
     const fail = () => {
@@ -105,7 +150,7 @@ export default function MapIntro({ building, onStage, onDone, onFail }: Props) {
     (async () => {
       let style: StyleSpecification;
       try {
-        style = toPaper(await (await fetch(STYLE_URL)).json());
+        style = toPaper(await (await fetch(STYLE_URL, { signal: abort.signal })).json());
       } catch {
         return fail();
       }
@@ -121,6 +166,10 @@ export default function MapIntro({ building, onStage, onDone, onFail }: Props) {
         attributionControl: { compact: false },
         maxPitch: 75,
         fadeDuration: 150,
+        // Keep loading the tiles of the zoom levels the camera passes through, so the city fills in
+        // during the descent instead of all at once at the end.
+        cancelPendingTileRequestsWhileZooming: false,
+        maxTileCacheSize: 600,
       });
       const m = map;
       m.on("move", () => {
@@ -136,18 +185,20 @@ export default function MapIntro({ building, onStage, onDone, onFail }: Props) {
       clearTimeout(guard);
       if (cancelled) return;
 
-      // City blocks rise as the camera tilts; the campus block is the only black one.
+      // Soft, high light so the blocks stay pale grey and white rather than dark-walled.
+      m.setLight({ anchor: "viewport", color: "#ffffff", intensity: 0.28, position: [1.5, 210, 35] });
+      // City blocks rise as the camera comes down; the campus is the one blue block among them.
       m.addLayer({
         id: "aqx-buildings-3d",
         type: "fill-extrusion",
         source: "openmaptiles",
         "source-layer": "building",
-        minzoom: 14,
+        minzoom: 13.2,
         paint: {
-          "fill-extrusion-color": P.building,
-          "fill-extrusion-height": ["interpolate", ["linear"], ["zoom"], 14, 0, 15.2, ["coalesce", ["get", "render_height"], 12]],
+          "fill-extrusion-color": P.block,
+          "fill-extrusion-height": ["interpolate", ["linear"], ["zoom"], 13.2, 0, 15.4, ["coalesce", ["get", "render_height"], 10]],
           "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-          "fill-extrusion-opacity": 0.92,
+          "fill-extrusion-opacity": 0.95,
         },
       });
       const ring = geo.footprint_lonlat;
@@ -158,16 +209,28 @@ export default function MapIntro({ building, onStage, onDone, onFail }: Props) {
         type: "geojson",
         data: { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [proud] } },
       });
+      // a soft blue halo on the ground, then the block itself
+      m.addLayer({
+        id: "aqx-campus-glow",
+        type: "line",
+        source: "aqx-campus",
+        minzoom: 12.5,
+        paint: {
+          "line-color": P.campusGlow,
+          "line-width": ["interpolate", ["linear"], ["zoom"], 12.5, 2, 15, 8, 18, 22],
+          "line-blur": ["interpolate", ["linear"], ["zoom"], 12.5, 2, 15, 6, 18, 18],
+          "line-opacity": 0.7,
+        },
+      });
       m.addLayer({
         id: "aqx-campus-3d",
         type: "fill-extrusion",
         source: "aqx-campus",
-        minzoom: 12,
+        minzoom: 12.5,
         paint: {
           "fill-extrusion-color": P.campus,
-          "fill-extrusion-height": ["interpolate", ["linear"], ["zoom"], 13.5, 0, 15.2, building.roof_elevation + 2],
-          "fill-extrusion-opacity": 1,
-          "fill-extrusion-vertical-gradient": false,
+          "fill-extrusion-height": ["interpolate", ["cubic-bezier", 0.25, 0, 0.2, 1], ["zoom"], 13, 0, 15.6, building.roof_elevation + 2],
+          "fill-extrusion-opacity": 0.97,
         },
       });
 
@@ -185,39 +248,53 @@ export default function MapIntro({ building, onStage, onDone, onFail }: Props) {
         geo.wing_center.lat,
       ]);
 
-      const arrive = () => new Promise<void>((r) => m.once("moveend", () => r()));
-      // about ten seconds from the whole country to the campus
+      // The country view holds while the descent's tiles download and the twin compiles behind the map.
+      let stage: MapStage = "uae";
       cb.current.onStage("uae");
-      await wait(1600);
+      const source = m.getSource("openmaptiles") as VectorTileSource | undefined;
+      const template = source?.tiles?.[0];
+      const tiles = template ? prefetchTiles(template, geo.wing_center.lon, geo.wing_center.lat, abort.signal) : Promise.resolve();
+      await Promise.race([Promise.all([tiles, cb.current.sceneReady ?? Promise.resolve(), wait(HOLD_MIN_MS)]), wait(HOLD_MAX_MS)]);
       if (cancelled) return;
 
-      cb.current.onStage("abudhabi");
-      m.flyTo({ center: [geo.abu_dhabi.lon, geo.abu_dhabi.lat], zoom: 11.3, duration: 3100, curve: 1.35 });
-      await arrive();
-      await wait(600);
-      if (cancelled) return;
-
-      cb.current.onStage("campus");
-      city.remove();
-      campus.addTo(m);
+      const advance = (next: MapStage) => {
+        if (ORDER.indexOf(next) <= ORDER.indexOf(stage)) return;
+        stage = next;
+        if (next === "campus") {
+          city.remove();
+          campus.addTo(m);
+        }
+        cb.current.onStage(next);
+      };
+      const onMove = () => {
+        const z = m.getZoom();
+        if (z >= 14) advance("campus");
+        else if (z >= 8.2) advance("abudhabi");
+      };
+      m.on("move", onMove);
+      const arrived = new Promise<void>((r) => m.once("moveend", () => r()));
       m.flyTo({
         center: [geo.wing_center.lon, geo.wing_center.lat],
-        zoom: 17.9,
+        zoom: ARRIVAL_ZOOM,
         pitch: ARRIVAL_PITCH_DEG,
         bearing,
-        duration: 4000,
-        curve: 1.5,
+        duration: FLIGHT_MS,
+        curve: 1.42,
       });
-      await arrive();
-      if (!m.areTilesLoaded()) await Promise.race([new Promise<void>((r) => m.once("idle", () => r())), wait(1800)]);
-      await wait(450);
+      await arrived;
+      m.off("move", onMove);
+      advance("abudhabi");
+      advance("campus");
+      if (!m.areTilesLoaded()) await Promise.race([new Promise<void>((r) => m.once("idle", () => r())), wait(900)]);
+      await wait(250);
       if (cancelled) return;
-      cb.current.onStage("arrived");
+      advance("arrived");
       cb.current.onDone();
     })();
 
     return () => {
       cancelled = true;
+      abort.abort();
       clearTimeout(guard);
       timers.forEach(clearTimeout);
       map?.remove();

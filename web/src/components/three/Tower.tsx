@@ -22,17 +22,18 @@ function roleOf(name: string): Role {
 }
 
 /**
- * Daylight materials matched to the university's own photograph of the building: pale grey cladding
- * panels, green-teal ribbon glazing in dark frames with a dark sill strip under every ribbon, a dark
- * glazed core between the wings, pale concrete roofs and planted hedges.
+ * Materials matched to the university's own photograph of the building: pale grey cladding panels,
+ * green-teal glazing in dark frames with a dark sill strip under every ribbon, a dark glazed core
+ * between the wings, pale concrete roofs and planted hedges. The cladding carries a clear coat and the
+ * glass is close to a mirror, so the facade picks up the dusk sky the way the real one does.
  */
-const SOLID: Record<Role, { color: string; roughness: number; metalness: number; env: number }> = {
-  stone: { color: "#dcd6cc", roughness: 0.62, metalness: 0.05, env: 0.38 },
+const SOLID: Record<Role, { color: string; roughness: number; metalness: number; env: number; coat?: number }> = {
+  stone: { color: "#dedad2", roughness: 0.4, metalness: 0.05, env: 0.62, coat: 0.55 },
   roof: { color: "#cfcac2", roughness: 0.95, metalness: 0, env: 0.2 },
-  glass: { color: "#6fa9a6", roughness: 0.06, metalness: 0.86, env: 1.45 },
-  metal: { color: "#3a4047", roughness: 0.42, metalness: 0.7, env: 0.8 },
+  glass: { color: "#6fa9a6", roughness: 0.025, metalness: 0.9, env: 1.95 },
+  metal: { color: "#3a4047", roughness: 0.28, metalness: 0.75, env: 1.05 },
   plant: { color: "#b5bac0", roughness: 0.5, metalness: 0.6, env: 0.8 },
-  core: { color: "#26343d", roughness: 0.06, metalness: 0.88, env: 1.3 },
+  core: { color: "#26343d", roughness: 0.03, metalness: 0.9, env: 1.75 },
   paving: { color: "#d4ccbe", roughness: 0.96, metalness: 0, env: 0.2 },
   hedge: { color: "#4f7a33", roughness: 0.98, metalness: 0, env: 0.2 },
   slab: { color: "#dbe7f7", roughness: 1, metalness: 0, env: 0 },
@@ -229,6 +230,10 @@ function Decorations({ glow, xray }: { glow: number; xray: boolean }) {
       <mesh position={[17.9, 5.05, 15.06]} material={mats.sign} raycast={() => {}}>
         <planeGeometry args={[11.5, 1.8]} />
       </mesh>
+      {/* over the side entrance on Tower B's free end */}
+      <mesh position={[-21.31, 4.8, 0]} rotation={[0, -Math.PI / 2, 0]} material={mats.sign} raycast={() => {}}>
+        <planeGeometry args={[7.0, 1.1]} />
+      </mesh>
     </group>
   );
 }
@@ -267,7 +272,16 @@ export function Tower({ xray, level = null, shadows = true, glow = 0 }: TowerPro
       const spec = SOLID[role];
       const mat = structural
         ? new THREE.MeshBasicMaterial({ color: spec.color, transparent: true, opacity: 0, depthWrite: false })
-        : new THREE.MeshStandardMaterial({ color: spec.color, roughness: spec.roughness, metalness: spec.metalness, envMapIntensity: spec.env });
+        : spec.coat
+          ? new THREE.MeshPhysicalMaterial({
+              color: spec.color,
+              roughness: spec.roughness,
+              metalness: spec.metalness,
+              envMapIntensity: spec.env,
+              clearcoat: spec.coat,
+              clearcoatRoughness: 0.12,
+            })
+          : new THREE.MeshStandardMaterial({ color: spec.color, roughness: spec.roughness, metalness: spec.metalness, envMapIntensity: spec.env });
       if (role === "stone") cladding(mat as THREE.MeshStandardMaterial);
       if (role === "glass" && levels.length) glazing(mat as THREE.MeshStandardMaterial, levels, glowU);
       mesh.material = mat;

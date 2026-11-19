@@ -50,19 +50,21 @@ incident is a PDF report, downloaded from the twin's Incident panel or from the 
 
 The twin stands in its real street: 408 buildings, the streets with their English and Arabic
 names, parks and car parks from OpenStreetMap within 600 m, with street trees, lamps and parked
-cars along them. The building's materials follow the university's own photograph. **Day** and
-**Dusk** light are one click apart; at dusk the offices, the street lamps and the amber light on
-the core come on, as in that photograph. When an incident starts, **Follow the incident** opens
-the walls to X-ray and flies the camera to where the agents are looking: pulsing rings on the
-suspects they still believe in, callouts on the sensors that raised the alarm, and after the
-reveal, the actual leak.
+cars along them. The building's materials follow the university's own photograph, and the twin
+is shown at dusk, with the offices, the street lamps and the amber light on the core lit as in that
+photograph. When an incident starts, **Follow the incident** opens the walls to X-ray and flies the
+camera to where the agents are looking: pulsing rings on the suspects they still believe in and
+callouts on the sensors that raised the alarm. Once the agents have located the leak, the line
+that feeds it turns red and the camera pulls back to show the whole floor. After the operator
+approves, the camera closes in on the valve that isolates the leak, and once the fix is verified
+it pulls back with the same line in green. After the reveal it shows the actual leak.
 
 ## What is real, what is simulated, what is assumed
 
 | | |
 |---|---|
 | **Real** | Campus address and map pin (published by the university). Building footprint, 12 levels and neighbouring streets (OpenStreetMap). Prayer rooms on the 4th floor (published). |
-| **Reference-based** | The exterior model, built in Blender from the footprint and the university's own exterior photograph, with materials matched to that photograph: pale grey cladding panels, green-teal ribbon glazing in dark frames, a dark glazed core. An architectural approximation, not a survey. |
+| **Reference-based** | The exterior model, built in Blender from the footprint and the university's own exterior photograph, with materials matched to that photograph: pale grey cladding panels, green-teal glazing in dark frames, a dark glazed core, glazed end walls and a side entrance on the street end. An architectural approximation, not a survey. |
 | **Illustrative** | Street trees, parked cars, the window pattern and colours of neighbouring towers, and the sky. They are placed along the real OpenStreetMap streets to make the scene read as the place it is; their positions are not surveyed. |
 | **Simulated** | The entire water network and every reading. *Simulated hydraulic network — not actual campus engineering drawings.* It is laid out the way towers are plumbed: risers in service shafts, washrooms stacked beside them, mains along the corridors, and the kitchen, ablution rooms and lab sinks where each floor's use puts them; see [the architecture notes](docs/ARCHITECTURE.md#3-hydraulic-model) for the references. |
 | **Assumed** | Which half of the Baniyas Towers block is Tower B, level heights, and every floor use except the prayer rooms. All are labelled in the product. |
@@ -120,7 +122,7 @@ The two agents run as LangGraph loops whose decision step is pluggable.
 
 | Engine | When | What decides the next tool call |
 |---|---|---|
-| `llm` | an API key is configured | a language model (Anthropic `claude-opus-5-5` by default) |
+| `llm` | an API key is configured | a language model (Anthropic `claude-sonnet-5-5` by default) |
 | `policy` | no key, and always for the benchmark | the built-in decision policy |
 
 Tools, bounds, logging, stopping rules and the safety validator are identical in both. The
@@ -164,7 +166,9 @@ of the current run is shown under the scenario description.
 | Unsafe isolation | The obvious valve closure would cut off a protected service; the planner must find another way |
 | Energy trade-off | Feasible options that differ in water lost, pump energy and service |
 
-All five use the same simulator and the same two agents. Only the seeded fault differs.
+All four use the same simulator and the same two agents. Only the seeded fault differs. The twin
+offers the two that tell the story best, Hidden leak and Unsafe isolation; the other two run from
+the API, the smoke test and the benchmark.
 
 ## Does the AI add value?
 

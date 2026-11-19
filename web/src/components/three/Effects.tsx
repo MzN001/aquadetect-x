@@ -4,20 +4,20 @@ import { Bloom, EffectComposer, N8AO, SMAA, ToneMapping, Vignette } from "@react
 import { ToneMappingMode } from "postprocessing";
 
 /**
- * The finishing pass for the twin. Ambient occlusion grounds the building, the trees and the cars and
- * darkens window reveals and corners; bloom lets the network, the leak and the warm core light glow;
- * tone mapping keeps sunlit stone from clipping; SMAA smooths the edges.
- * By day the occlusion is strong and the bloom only catches real highlights. In X-ray the occlusion
- * eases off and the bloom opens up, so the pipes carry the picture.
+ * The finishing pass for the twin. Bloom lets the network, the leak and the lit windows glow; tone
+ * mapping keeps bright cladding from clipping; SMAA smooths the edges. Ambient occlusion is available
+ * with ?ao=1 but off by default, for the frame rate. In X-ray the bloom opens up, so the pipes carry
+ * the picture.
  */
-/** Profiling switches: ?fx=0 turns the chain off, ?ao=0 / ?bloom=0 drop one effect. */
-const flag = (k: string) => typeof window !== "undefined" && new URLSearchParams(window.location.search).get(k) === "0";
+/** Profiling switches: ?fx=0 turns the chain off, ?bloom=0 drops the bloom, ?ao=1 adds ambient occlusion. */
+const param = (k: string) => (typeof window !== "undefined" ? new URLSearchParams(window.location.search).get(k) : null);
 
 export function Effects({ xray, lite = false }: { xray: boolean; lite?: boolean }) {
-  if (flag("fx")) return null;
-  // on a slow machine the occlusion goes first; it is the most expensive pass
-  const ao = !flag("ao") && !lite;
-  const bloom = !flag("bloom");
+  if (param("fx") === "0") return null;
+  // Ambient occlusion halves the frame rate on a laptop GPU (24 fps with it, 54 without, at
+  // 1440 x 900), so it is off unless asked for with ?ao=1.
+  const ao = param("ao") === "1" && !lite;
+  const bloom = param("bloom") !== "0";
   return (
     <EffectComposer multisampling={0} enableNormalPass={false}>
       {ao ? <N8AO

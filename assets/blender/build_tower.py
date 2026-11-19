@@ -3,8 +3,9 @@
 A reference-based architectural approximation, NOT a survey. Dimensions come from
 shared/building.json (OpenStreetMap footprint, 12 documented levels). The facade
 composition follows the university's own exterior photograph: a gently bowed street
-front with ribbon glazing between stone spandrels, stone end walls with punched
-windows, and a dark glazed core joining the two wings.
+front with ribbon glazing between stone spandrels, glazed end walls between slim
+stone piers (with a side entrance on Tower B), and a dark glazed core joining the
+two wings.
 
 Geometry is authored in the twin's scene frame (X along the block, Y up, Z towards
 the street) and converted to Blender's Z-up frame, so the exported glTF lines up
@@ -159,13 +160,13 @@ def build_wing(parts, name, xa, xb, end_wall_at):
     fp = front_points(*arc, n=PANELS - 3)
     front = ([(xa, Z_END)] + fp) if end_wall_at == "low" else (fp + [(xb, Z_END)])
     step = STONE_BAY / 3.0
-    bay_windows = [(bay[0] + step * (k + 0.5) - 0.55, bay[0] + step * (k + 0.5) + 0.55) for k in range(3)]
+    bay_windows = [(bay[0] + step * (k + 0.5) - 0.72, bay[0] + step * (k + 0.5) + 0.72) for k in range(3)]
     bay_piers = [(bay[0], bay_windows[0][0]), (bay_windows[0][1], bay_windows[1][0]),
                  (bay_windows[1][1], bay_windows[2][0]), (bay_windows[2][1], bay[1])]
     for y0, y1 in s_bands:
         stone.box(bay[0], bay[1], Z_END - BAND_T, Z_END, y0, y1)
     for i, (g0, g1, _) in enumerate(g_bands):
-        w0, w1 = (g0 + 0.2, g1 - 0.9) if i == 0 else (g0 + 0.45, g1 - 0.45)
+        w0, w1 = (g0 + 0.2, g1 - 0.6) if i == 0 else (g0 + 0.25, g1 - 0.25)
         for x0_, x1_ in bay_piers:
             stone.box(x0_, x1_, Z_END - BAND_T, Z_END, g0, g1)
         for x0_, x1_ in bay_windows:
@@ -203,23 +204,51 @@ def build_wing(parts, name, xa, xb, end_wall_at):
     for x in (xa, xb - pier):
         stone.box(x, x + pier, ZB - 0.02, ZB + 0.5, 0.0, ROOF_Y + PARAPET)
 
-    # ---- free end: stone wall with three punched windows per level
+    # ---- free end: mostly glass, as on the campus: three tall glazed bays per level between slim
+    # stone piers, each bay split by mullions. Tower B's end, which faces a street, has a side
+    # entrance in its middle bay: full-height glass doors under a projecting canopy.
     xe = xa if end_wall_at == "low" else xb
+    out = -1.0 if end_wall_at == "low" else 1.0               # outward direction along x
     inner = xe + BAND_T if end_wall_at == "low" else xe - BAND_T
     lo, hi = min(xe, inner), max(xe, inner)
     zf = Z_END
-    windows = [(-7.4, -5.6), (-1.25, 0.55), (4.9, 6.7)]
+    windows = [(ZB + 1.3, -4.1), (-3.2, 3.2), (4.1, zf - 1.3)]
     piers = [(ZB, windows[0][0]), (windows[0][1], windows[1][0]), (windows[1][1], windows[2][0]), (windows[2][1], zf)]
-    for y0, y1 in s_bands:
-        stone.box(lo, hi, ZB, zf, y0, y1)
-    for g0, g1, _ in g_bands:
+    entrance = name == "TowerB"
+    gx = xe + GLASS_SET if end_wall_at == "low" else xe - GLASS_SET - 0.06
+    mx0, mx1 = (xe + 0.04, xe + GLASS_SET) if end_wall_at == "low" else (xe - GLASS_SET, xe - 0.04)
+    for k, (y0, y1) in enumerate(s_bands):
+        if entrance and k == 0:                             # the plinth band stops at the doors
+            stone.box(lo, hi, ZB, windows[1][0], y0, y1)
+            stone.box(lo, hi, windows[1][1], zf, y0, y1)
+        else:
+            stone.box(lo, hi, ZB, zf, y0, y1)
+    for i, (g0, g1, _) in enumerate(g_bands):
         for za_, zb_ in piers:
             stone.box(lo, hi, za_, zb_, g0, g1)
-        gx = xe + GLASS_SET if end_wall_at == "low" else xe - GLASS_SET - 0.06
-        for za_, zb_ in windows:
-            glass.box(gx, gx + 0.06, za_, zb_, g0 + 0.25, g1 - 0.15)
-            stone.box(lo, hi, za_, zb_, g0, g0 + 0.25)
-            stone.box(lo, hi, za_, zb_, g1 - 0.15, g1)
+        for j, (za_, zb_) in enumerate(windows):
+            door = entrance and i == 0 and j == 1
+            w0, w1 = (0.0, g1 - 0.08) if door else (g0 + 0.12, g1 - 0.1)
+            glass.box(gx, gx + 0.06, za_, zb_, w0, w1)
+            if not door:
+                stone.box(lo, hi, za_, zb_, g0, w0)
+            stone.box(lo, hi, za_, zb_, w1, g1)
+            n = max(2, round((zb_ - za_) / 1.6))
+            for m in range(1, n):
+                z = za_ + (zb_ - za_) * m / n
+                metal.box(mx0, mx1, z - 0.035, z + 0.035, w0, w1)
+            if door:
+                metal.box(mx0, mx1, za_, zb_, 3.3, 3.42)          # door head
+    if entrance:
+        cz0, cz1 = windows[1][0] - 1.0, windows[1][1] + 1.0
+        reach = 3.4
+        x_out = xe + out * reach
+        metal.box(min(xe, x_out), max(xe, x_out), cz0, cz1, 4.2, 4.45)              # canopy
+        f0 = x_out if out < 0 else x_out - 0.12
+        metal.box(f0, f0 + 0.12, cz0, cz1, 3.95, 4.2)                               # fascia
+        for z in (cz0 + 0.45, cz1 - 0.45):
+            c0 = x_out + 0.3 if out < 0 else x_out - 0.52
+            metal.box(c0, c0 + 0.22, z - 0.11, z + 0.11, 0.0, 4.2)                  # columns
 
     # ---- roof: slab, parapet return, projecting visor over the street front
     roof = parts[f"{name}_Roof"]
@@ -269,6 +298,11 @@ def build_ground(parts):
     for k in range(1, 3):                                   # two steps down to the street
         paving.box(xa - 0.35 * k, xb + 0.35 * k, ZB - 1.4, Z_END + BOW + 4.6 + 0.4 * k,
                    GROUND_Y, 0.0 - 0.15 * k)
+    # a landing and two steps in front of the side entrance on Tower B's free end
+    lx = X0 - 1.6
+    paving.box(lx - 4.0, lx, -5.2, 5.2, GROUND_Y, 0.0)
+    for k in range(1, 3):
+        paving.box(lx - 4.0 - 0.35 * k, lx, -5.2 - 0.35 * k, 5.2 + 0.35 * k, GROUND_Y, 0.0 - 0.15 * k)
     # entrance canopy at the core
     z0, z1 = Z_END - 2.0, Z_END + BOW + 3.0
     metal.box(X1 - 7.0, X1 + 7.0, z0, z1, 4.3, 4.55)

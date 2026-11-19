@@ -96,6 +96,35 @@ export function traceSupply(idx: NetIndex, twin: TwinState | null, targetNode: s
   return route;
 }
 
+/**
+ * The pipes that carry water from the pump outlet to a pipe, by the shortest route through normally
+ * open pipes, ending with the pipe itself. Uses the static layout, so the route stays the same after a
+ * valve closes and the flow along it stops.
+ */
+export function supplyPath(idx: NetIndex, pipeId: string, from = "J-POUT"): string[] {
+  const target = idx.pipe.get(pipeId);
+  if (!target) return [];
+  const shut = new Set(idx.net.valves.filter((v) => v.normal === "closed").map((v) => v.pipe));
+  const prev = new Map<string, { node: string; pipe: string } | null>([[from, null]]);
+  const queue = [from];
+  while (queue.length) {
+    const node = queue.shift()!;
+    if (node === target.from || node === target.to) {
+      const out = [pipeId];
+      for (let at = prev.get(node); at; at = prev.get(at.node)) out.unshift(at.pipe);
+      return out;
+    }
+    for (const p of idx.adj.get(node) ?? []) {
+      if (p.id === pipeId || shut.has(p.id)) continue;
+      const next = p.from === node ? p.to : p.from;
+      if (prev.has(next)) continue;
+      prev.set(next, { node, pipe: p.id });
+      queue.push(next);
+    }
+  }
+  return [pipeId];
+}
+
 /** A node id to trace to for any selectable element. */
 export function anchorNode(idx: NetIndex, type: string, id: string): string | null {
   if (type === "node") return id;

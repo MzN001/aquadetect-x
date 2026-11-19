@@ -176,6 +176,12 @@ export default function TwinWorkspace() {
     return () => t.forEach(clearTimeout);
   }, []);
 
+  // A plan waiting for approval always brings the Incident tab forward, with the decision on top.
+  const phase = incident?.phase;
+  useEffect(() => {
+    if (phase === "awaiting_approval") setTab("incident");
+  }, [phase, setTab]);
+
   const land = useCallback((failed = false) => {
     sessionStorage.setItem("aqx-intro", "1");
     // drop only the intro flag; a pinned ?seed= stays in the address bar
@@ -195,7 +201,16 @@ export default function TwinWorkspace() {
     setStage("map");
   }, []);
 
-  const sceneMounted = stage === "twin" || stage === "handoff" || (stage === "map" && (mapStage === "campus" || mapStage === "arrived"));
+  // The twin is built behind the map once the country view is on screen, compiles while that view
+  // holds (about two seconds of shader compilation on a laptop GPU, invisible on a still map), and
+  // stays paused during the flight; once mounted it stays mounted (a replay reuses it).
+  const [warm] = useState(() => {
+    let resolve: () => void = () => {};
+    const promise = new Promise<void>((r) => (resolve = r));
+    return { promise, resolve };
+  });
+  const [sceneOn, setSceneOn] = useState(false);
+  if (!sceneOn && (stage === "twin" || stage === "handoff" || (stage === "map" && mapStage !== "loading"))) setSceneOn(true);
   const uiVisible = stage === "twin";
   const place = PLACES.find((p) => p.stage === (mapStage === "arrived" ? "campus" : mapStage));
 
@@ -207,7 +222,7 @@ export default function TwinWorkspace() {
       className="fixed inset-0 overflow-clip bg-bg text-fg transition-colors duration-700"
     >
       <div className="absolute inset-0">
-        <SceneBoundary>{sceneMounted && <TwinScene pose={pose} />}</SceneBoundary>
+        <SceneBoundary>{sceneOn && <TwinScene pose={pose} paused={stage === "map"} onReady={warm.resolve} />}</SceneBoundary>
       </div>
 
       {/* geographic approach */}
@@ -216,7 +231,7 @@ export default function TwinWorkspace() {
           data-theme="paper"
           className={cn("absolute inset-0 z-10 bg-paper transition-opacity duration-[1100ms] ease-out", stage === "handoff" && "pointer-events-none opacity-0")}
         >
-          <MapIntro building={building} onStage={setMapStage} onDone={() => land()} onFail={() => land(true)} />
+          <MapIntro building={building} sceneReady={warm.promise} onStage={setMapStage} onDone={() => land()} onFail={() => land(true)} />
           {/* paper wash so the caption stays readable once the city blocks rise behind it */}
           <div
             aria-hidden

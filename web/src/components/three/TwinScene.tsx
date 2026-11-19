@@ -5,7 +5,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import * as THREE from "three";
 import { num, pct } from "@/lib/format";
-import { anchorNode, elementLabel, elementPos, indexNetwork, kindOf, pipeFlow, traceSupply, type NetIndex } from "@/lib/network";
+import { anchorNode, elementLabel, elementPos, indexNetwork, kindOf, pipeFlow, supplyPath, traceSupply, type NetIndex } from "@/lib/network";
 import { useAqx, useTwinUi } from "@/lib/store";
 import type { Pipe, Vec3 } from "@/lib/types";
 import { CityContext } from "./CityContext";
@@ -28,11 +28,22 @@ export const ARRIVAL = { pos: [-206, 232, 206] as Vec3, target: [0, 4, 0] as Vec
 export const ARRIVAL_AZIMUTH_DEG = 45;
 export const ARRIVAL_PITCH_DEG = 52;
 
+/** Solid pipe colours for the leak story: the line feeding a located leak, and the same line once fixed. */
+const PAINT = {
+  leak: new THREE.Color("#ff2b2b"),
+  fixed: new THREE.Color("#2ee87f"),
+  partial: new THREE.Color("#f2a04a"),
+};
+
 const GLOW = {
   suspect: new THREE.Color("#f2a04a"),
   truth: new THREE.Color("#f26257"),
   white: new THREE.Color("#ffffff"),
   trace: new THREE.Color("#8fdcf2"),
+  /** the supply line feeding a located leak */
+  leak: new THREE.Color("#ff3b30"),
+  /** the same line once the fix is verified */
+  fixed: new THREE.Color("#22e07a"),
 };
 
 function pointOnPipe(pipe: Pipe, fraction: number): Vec3 {
@@ -262,6 +273,36 @@ function SceneContent({ pose, lite }: { pose: "arrival" | "home"; lite: boolean 
   const truthId = truth?.element_id ?? null;
   const suspects = twin?.suspects;
 
+  // Once the agents have located the leak, the line that feeds it is drawn in red; after an approved
+  // fix is verified, the same line turns green. Built from what the agents concluded, never the truth.
+  const located = useMemo(() => {
+    const top = incident?.investigation?.ranking?.[0];
+    return idx && top && top.probability >= 0.5 && idx.pipe.has(top.element_id) ? top.element_id : null;
+  }, [idx, incident?.investigation]);
+  const route = useMemo(() => (idx && located ? supplyPath(idx, located) : []), [idx, located]);
+  const phase = incident?.phase;
+  const story: "leak" | "fixing" | "fixed" | "partial" | null = !located
+    ? null
+    : phase === "planning" || phase === "awaiting_approval"
+      ? "leak"
+      : phase === "executing" || phase === "verifying"
+        ? "fixing"
+        : phase === "resolved"
+          ? "fixed"
+          : phase === "not_resolved"
+            ? "partial"
+            : null;
+  const paint = useMemo(() => {
+    const m = new Map<string, THREE.Color>();
+    const c = story === "fixed" ? PAINT.fixed : story === "partial" ? PAINT.partial : story ? PAINT.leak : null;
+    if (c) for (const id of route) m.set(id, c);
+    return m;
+  }, [story, route]);
+  const fixValve = useMemo(
+    () => incident?.executed?.actions.find((a) => a.type === "close_valve" && a.target)?.target ?? null,
+    [incident?.executed],
+  );
+
   const glow = useMemo(() => {
     const g = new Map<string, THREE.Color>();
     if (!idx) return g;
@@ -276,11 +317,15 @@ function SceneContent({ pose, lite }: { pose: "arrival" | "home"; lite: boolean 
         g.set(id, GLOW.suspect.clone().multiplyScalar(0.18 + 0.9 * (p / top)));
       }
     }
+    if (story && route.length) {
+      const c = story === "fixed" ? GLOW.fixed : story === "partial" ? GLOW.suspect : GLOW.leak;
+      for (const id of route) g.set(id, c.clone().multiplyScalar(id === located ? (story === "fixed" ? 0.7 : 1.3) : 0.3));
+    }
     if (truthId && idx.pipe.has(truthId)) g.set(truthId, GLOW.truth.clone().multiplyScalar(1.15));
     if (hover?.type === "pipe") g.set(hover.id, GLOW.white.clone().multiplyScalar(0.3));
     if (selection?.type === "pipe") g.set(selection.id, GLOW.white.clone().multiplyScalar(0.65));
     return g;
-  }, [idx, twin, suspects, truthId, hover, selection, trace]);
+  }, [idx, twin, suspects, truthId, hover, selection, trace, story, route, located]);
 
   const planTargets = useMemo(() => {
     const out = new Set<string>();
@@ -298,15 +343,17 @@ function SceneContent({ pose, lite }: { pose: "arrival" | "home"; lite: boolean 
     };
   }, [hover]);
 
+  // once a fix is applied the search is over: the fix tag and the coloured line take over
+  const searchOver = story === "fixing" || story === "fixed" || story === "partial";
   const topSuspect = useMemo(() => {
-    if (!suspects || truthId) return null;
+    if (!suspects || truthId || searchOver) return null;
     const [id, p] = Object.entries(suspects).sort((a, b) => b[1] - a[1])[0] ?? [];
     return id && p >= 0.15 ? { id, p } : null;
-  }, [suspects, truthId]);
+  }, [suspects, truthId, searchOver]);
 
   // where the agents are looking: their own candidates, never the hidden truth
   const searching: Suspect[] = useMemo(() => {
-    if (!idx || !suspects || truthId) return [];
+    if (!idx || !suspects || truthId || searchOver) return [];
     return Object.entries(suspects)
       .filter(([, p]) => p >= 0.05)
       .sort((a, b) => b[1] - a[1])
@@ -316,7 +363,7 @@ function SceneContent({ pose, lite }: { pose: "arrival" | "home"; lite: boolean 
         const pos = kind ? elementPos(idx, kind, id) : null;
         return pos ? [{ id, p, pos, label: elementLabel(idx, kind!, id) }] : [];
       });
-  }, [idx, suspects, truthId]);
+  }, [idx, suspects, truthId, searchOver]);
 
   // the sensors that raised the alarm, while the alarm is fresh
   const callouts: Callout[] = useMemo(() => {
@@ -356,6 +403,7 @@ function SceneContent({ pose, lite }: { pose: "arrival" | "home"; lite: boolean 
             colorMode={colorMode}
             level={level}
             glow={glow}
+            paint={paint}
             radiusScale={1.2}
             interactive={xray}
             onHover={(id) => setHover(id ? { type: "pipe", id } : null)}
@@ -415,6 +463,15 @@ function SceneContent({ pose, lite }: { pose: "arrival" | "home"; lite: boolean 
         </Tag>
       )}
 
+      {xray && idx && fixValve && (story === "fixing" || story === "fixed" || story === "partial") && (
+        <Tag pos={elementPos(idx, "valve", fixValve) ?? [0, 0, 0]} tone={story === "fixing" ? "warn" : "plain"}>
+          <p className={`font-mono text-[10px] uppercase tracking-[0.08em] ${story === "fixing" ? "text-warn" : "text-ok"}`}>
+            {story === "fixing" ? "Applying the fix" : story === "fixed" ? "Fixed · verified" : "Contained · needs repair"}
+          </p>
+          <p className="text-[12px] font-medium leading-tight">Close {elementLabel(idx, "valve", fixValve)}</p>
+        </Tag>
+      )}
+
       {xray && searching.length > 0 && <SearchRings suspects={searching} />}
       {xray && callouts.length > 0 && <SensorCallouts items={callouts} />}
 
@@ -438,7 +495,57 @@ function SceneContent({ pose, lite }: { pose: "arrival" | "home"; lite: boolean 
   );
 }
 
-export default function TwinScene({ pose }: { pose: "arrival" | "home" }) {
+/**
+ * Compile every shader and draw one frame as soon as the scene exists, then report ready. While the
+ * map approach plays, the scene is built and compiled behind it and then sits paused, so the flight
+ * never stutters and the twin appears at once when the map fades.
+ */
+function Warmup({ onReady }: { onReady?: () => void }) {
+  const get = useThree((s) => s.get);
+  const ready = useRef(onReady);
+  useEffect(() => {
+    ready.current = onReady;
+  });
+  useEffect(() => {
+    let raf = 0;
+    let gone = false;
+    let busy = false;
+    let seen = -1;
+    const { gl, scene } = get();
+    // development only: lets the profiling scripts read draw calls and scene size
+    if (process.env.NODE_ENV !== "production") Object.assign(window, { __aqx: { gl, scene } });
+    const size = () => {
+      let n = 0;
+      get().scene.traverse(() => n++);
+      return n;
+    };
+    const warm = (first: boolean) => {
+      const n = size();
+      if (gone || busy || n === seen) return;
+      seen = n;
+      busy = true;
+      const draw = () => {
+        busy = false;
+        if (gone) return;
+        if (get().frameloop === "never") get().advance(performance.now());
+        if (first) raf = requestAnimationFrame(() => ready.current?.());
+      };
+      gl.compileAsync(get().scene, get().camera).then(draw, draw);
+    };
+    warm(true);
+    // Content that arrives later (the city blocks load their own data) is compiled as well while the
+    // scene waits behind the map, so nothing is left to compile when it appears.
+    const timer = setInterval(() => get().frameloop === "never" && warm(false), 500);
+    return () => {
+      gone = true;
+      cancelAnimationFrame(raf);
+      clearInterval(timer);
+    };
+  }, [get]);
+  return null;
+}
+
+export default function TwinScene({ pose, paused = false, onReady }: { pose: "arrival" | "home"; paused?: boolean; onReady?: () => void }) {
   const select = useTwinUi((s) => s.select);
   // Start at full quality; if the machine cannot hold a smooth frame rate, drop the occlusion pass and
   // render at 1x for the rest of the visit (switching back and forth would recompile the effects).
@@ -446,6 +553,7 @@ export default function TwinScene({ pose }: { pose: "arrival" | "home" }) {
   const dpr: [number, number] = lite ? [1, 1] : [1, 1.25];
   return (
     <Canvas
+      frameloop={paused ? "never" : "always"}
       shadows="percentage"
       dpr={dpr}
       // the effect chain renders in linear HDR and applies tone mapping itself
@@ -458,6 +566,7 @@ export default function TwinScene({ pose }: { pose: "arrival" | "home" }) {
       <PerformanceMonitor bounds={() => [24, 200]} onDecline={() => setLite(true)} />
       <Suspense fallback={null}>
         <SceneContent pose={pose} lite={lite} />
+        <Warmup onReady={onReady} />
       </Suspense>
     </Canvas>
   );

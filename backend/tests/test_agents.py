@@ -217,7 +217,7 @@ def test_anthropic_request_follows_the_current_api(monkeypatch):
     bound = model.bind_tools([{"type": "function", "function": {
         "name": "noop", "description": "d", "parameters": {"type": "object", "properties": {}}}}])
     payload = model._get_request_payload([HumanMessage("hi")], **bound.kwargs)
-    assert payload["model"] == "claude-opus-5-5" and payload["max_tokens"] == 16000
+    assert payload["model"] == "claude-sonnet-5-5" and payload["max_tokens"] == 16000
     assert payload["output_config"] == {"effort": "low"}
     assert payload["thinking"]["type"] == "adaptive"
     assert payload["fallbacks"] == "default" and "server-side-fallback-2026-07-01" in payload["betas"]

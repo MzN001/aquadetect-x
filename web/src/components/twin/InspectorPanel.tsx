@@ -35,7 +35,6 @@ function Head({ kind, id, label, children }: { kind: string; id: string; label: 
 
 export function InspectorPanel() {
   const network = useAqx((s) => s.network);
-  const building = useAqx((s) => s.building);
   const twin = useAqx((s) => s.twin);
   const incident = useAqx((s) => s.incident);
   const { selection, trace, setTrace, requestFocus, xray, setXray } = useTwinUi();
@@ -59,24 +58,6 @@ export function InspectorPanel() {
             </button>
           )}
         </div>
-        <section className="border-t border-line px-4 py-4">
-          <h3 className="eyebrow mb-1">Floor directory</h3>
-          <p className="mb-3 text-[11.5px] leading-relaxed text-fg-2">
-            Only uses marked published come from the university. The rest are assumed simulation zones.
-          </p>
-          <ul className="text-[12.5px]">
-            {[...network.levels].reverse().map((lv) => (
-              <li key={lv.id} className="grid grid-cols-[2.4rem_1fr_auto] items-baseline gap-2 border-t border-line py-1.5">
-                <span className="num text-fg-2">{lv.id}</span>
-                <span className="truncate" title={lv.use}>
-                  {lv.use}
-                </span>
-                <span className={lv.documented ? "eyebrow !text-ok" : "eyebrow"}>{lv.documented ? "Published" : "Assumed"}</span>
-              </li>
-            ))}
-          </ul>
-          {building && <p className="mt-3 text-[11.5px] leading-relaxed text-fg-2">{building.disclaimer}</p>}
-        </section>
       </div>
     );
   }
@@ -120,7 +101,6 @@ export function InspectorPanel() {
           ["Pressure", f ? `${num(f.p_from, 1)} m at ${p.from}, ${num(f.p_to, 1)} m at ${p.to}` : "—"],
           ["Bore", `${num(p.diameter_mm, 0)} mm`],
           ["Length", `${num(p.length, 1)} m`],
-          ["Roughness", `${p.roughness_mm} mm`],
           ["Level / zone", `${p.level ?? "Plant"} / ${p.zone}`],
           ["Valves", valves.length ? valves.map((v) => `${v.id} (${twin?.valves[v.id] ?? v.normal})`).join(", ") : "None"],
         ])}
@@ -205,7 +185,6 @@ export function InspectorPanel() {
                 ] as [string, ReactNode][])
               : ([["Reading", "Not read. An agent must request it."]] as [string, ReactNode][])),
           ["Measures", `${s.kind} on ${s.target.id}`],
-          ["Noise (1σ)", `${s.noise.abs} ${s.unit}${s.noise.rel ? ` + ${num(s.noise.rel * 100, 1)}%` : ""}`],
           ...(s.mode === "on_demand" ? ([["Cost to read", `${s.cost_min} technician-minutes`]] as [string, ReactNode][]) : []),
           ["Level / zone", `${s.level ?? "Plant"} / ${s.zone}`],
         ])}
@@ -225,9 +204,6 @@ export function InspectorPanel() {
         ["Head", twin ? `${num(twin.pump.head_m, 1)} m` : "—"],
         ["Electrical power", twin ? `${num(twin.pump.power_kw, 2)} kW` : "—"],
         ["Pump efficiency", twin ? pct(twin.pump.efficiency, 0) : "—"],
-        ["Speed limits", `${num(pump.speed.min * 100, 0)}–${num(pump.speed.max * 100, 0)}%`],
-        ["Curve at full speed", pump.curve.map(([q, h]) => `${q} L/s @ ${h} m`).join(", ")],
-        ["Best efficiency", `${pct(pump.efficiency.bep_efficiency, 0)} at ${pump.efficiency.bep_flow_lps} L/s`],
       ])}
     </div>
   );

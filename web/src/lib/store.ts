@@ -15,6 +15,8 @@ import type {
   WorkflowEvent,
 } from "./types";
 
+const DEMO_SCENARIOS: string[] = ["hidden_leak", "unsafe_isolation"];
+
 export interface Building {
   name: string;
   building: string;
@@ -136,7 +138,8 @@ export const useAqx = create<AqxState>((set, get) => ({
         ]);
         set({
           health,
-          scenarios,
+          // the two scenarios that tell the story best: finding a hidden leak, and refusing an unsafe fix
+          scenarios: scenarios.filter((s) => DEMO_SCENARIOS.includes(s.id)),
           agents,
           sim: snapshot.sim,
           twin: snapshot.twin,
@@ -313,7 +316,7 @@ export const useTwinUi = create<TwinUi>((set) => ({
   alertFor: null,
   focus: { target: "home", n: 0 },
   follow: true,
-  mood: "day",
+  mood: "dusk",
   setXray: (xray) => set({ xray }),
   setFollow: (follow) => set({ follow }),
   setMood: (mood) => set({ mood }),
@@ -363,23 +366,62 @@ if (typeof window !== "undefined") {
     const [id, p] = Object.entries(sus).sort((a, b) => b[1] - a[1])[0] ?? [];
     return id && p >= 0.2 ? id : null;
   };
+  const located = (s: AqxState) => {
+    const top = s.incident?.investigation?.ranking?.[0];
+    return (top && top.probability >= 0.5 && s.network?.pipes.find((p) => p.id === top.element_id)) || null;
+  };
+  // the close-up on the fix lasts at least this long before the camera pulls back
+  const FIX_HOLD_MS = 4000;
+  let fixAt = 0;
+  let later: ReturnType<typeof setTimeout>[] = [];
+  const cancelLater = () => {
+    later.forEach(clearTimeout);
+    later = [];
+  };
   useAqx.subscribe((state, prev) => {
     const ui = useTwinUi.getState();
     const inc = state.incident;
     if (!ui.follow || !inc) {
       if (!inc) lastTarget = "";
+      cancelLater();
       return;
     }
     const phase = inc.phase;
     const was = prev.incident?.id === inc.id ? prev.incident.phase : null;
-    if (phase !== was && (phase === "anomaly" || phase === "investigating")) {
-      if (!ui.xray) useTwinUi.setState({ xray: true });
-      if (phase === "anomaly") fly("home", true);
+    if (phase !== was) cancelLater();
+    if (phase !== was) {
+      if (phase === "anomaly" || phase === "investigating") {
+        if (!ui.xray) useTwinUi.setState({ xray: true });
+        if (phase === "anomaly") fly("home", true);
+      }
+      // located: pull back to the whole floor, with the line that feeds the leak in red
+      if (phase === "planning" || phase === "awaiting_approval") {
+        const pipe = located(state);
+        if (pipe) return fly(pipe.level ?? pipe.id, true);
+      }
+      // approved: close in on the valve that isolates it
+      if (phase === "executing" || phase === "verifying") {
+        const valve = inc.executed?.actions.find((a) => a.type === "close_valve" && a.target)?.target;
+        if (was !== "executing" && was !== "verifying") fixAt = Date.now();
+        if (valve) return fly(valve, true);
+      }
+      // verified: once the close-up has been seen, pull back to the floor with the line now green, then
+      // to the whole building with the water flowing everywhere else
+      if (phase === "resolved" || phase === "not_resolved") {
+        const pipe = located(state);
+        const hold = Math.max(0, FIX_HOLD_MS - (Date.now() - fixAt));
+        if (pipe?.level) later.push(setTimeout(() => fly(pipe.level!, true), hold));
+        later.push(setTimeout(() => fly("home", true), hold + (pipe?.level ? 4500 : 0)));
+        return;
+      }
     }
     const truth = inc.truth?.element_id ?? null;
-    if (truth && truth !== (prev.incident?.truth?.element_id ?? null)) return fly(truth, true);
+    if (truth && truth !== (prev.incident?.truth?.element_id ?? null)) {
+      cancelLater();
+      return fly(truth, true);
+    }
     if (truth) return;
     const top = leading(state);
-    if (top && ["investigating", "planning", "awaiting_approval"].includes(phase)) fly(top);
+    if (top && phase === "investigating") fly(top);
   });
 }

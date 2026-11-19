@@ -77,7 +77,7 @@ The two agents run the same loop (`decide -> run tools -> guard`) with one of tw
 | `llm` | language model; falls back to the policy if the model cannot be built or a call fails |
 | `policy` | built-in deterministic decision policy, no network access |
 
-With a key, the default model is `claude-opus-5-5` through `langchain-anthropic` (adaptive thinking,
+With a key, the default model is `claude-sonnet-5-5` through `langchain-anthropic` (adaptive thinking,
 `effort=low`, no sampling parameters, no forced tool choice, server-side refusal fallback enabled).
 Copy `.env.example` to `.env` to configure it. `GET /api/health` and every `SimStatus` say which engine
 is active, and a model failure during a run is recorded as an event before the policy takes over.

@@ -159,18 +159,7 @@ export function ControlRail({ onReplayIntro }: { onReplayIntro: () => void }) {
           </Group>
 
           <Group title="View">
-            <Segmented
-              label="Light"
-              value={ui.mood}
-              onChange={ui.setMood}
-              options={[
-                { value: "day", label: "Day" },
-                { value: "dusk", label: "Dusk" },
-              ]}
-            />
-            <div className="mt-3">
-              <Switch checked={ui.follow} onChange={ui.setFollow} label="Follow the incident" />
-            </div>
+            <Switch checked={ui.follow} onChange={ui.setFollow} label="Follow the incident" />
             <div className="mt-3">
               <Switch checked={ui.xray} onChange={ui.setXray} label="X-ray" />
             </div>
