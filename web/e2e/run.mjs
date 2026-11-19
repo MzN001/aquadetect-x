@@ -132,7 +132,8 @@ async function scanControls(page, where) {
 /**
  * Measure what is actually on screen in a region. A WebGL canvas cannot be read back once it has
  * been presented, so this takes a screenshot and analyses it inside the page.
- * Returns the number of distinct tones and the share of clearly water-coloured (blue-cyan) pixels.
+ * Returns the number of distinct tones, the count of pipe-coloured pixels (the saturated cyan of the
+ * pressure ramp, which neither the daylight sky nor the tinted glazing reaches) and the dark share.
  */
 async function look(page, clip) {
   const png = (await page.screenshot({ type: "png", clip })).toString("base64");
@@ -154,7 +155,13 @@ async function look(page, clip) {
     for (let i = 0; i < d.length; i += 4) {
       const [r, gr, b] = [d[i], d[i + 1], d[i + 2]];
       tones.add(`${r >> 4},${gr >> 4},${b >> 4}`);
-      if (b > 110 && b > r * 1.6 && gr > r * 1.2) water++;
+      // pipe cyan sits at hue 190-202; daylight sky (about 212) and the green-teal glazing (about 180) do not
+      const max = Math.max(r, gr, b);
+      const span = max - Math.min(r, gr, b);
+      if (max === b && span > 0 && b > 120 && span / max > 0.6) {
+        const hue = 60 * (4 + (r - gr) / span);
+        if (hue >= 190 && hue <= 202) water++;
+      }
       if (r + gr + b < 120) dark++;
     }
     return { tones: tones.size, water, dark: dark / (w * h), pixels: w * h };
@@ -257,15 +264,19 @@ try {
     return "Team MAZE and five members";
   });
 
-  await check("landing: the 3D hero draws", async () => {
+  await check("landing: the 3D hero draws the building, with nothing chasing the pointer", async () => {
     const canvas = page.locator("canvas").first();
     await canvas.waitFor({ timeout: 20000 });
     await page.waitForTimeout(2500);
     const box = await canvas.boundingBox();
-    const seen = await look(page, { x: Math.max(0, box.x), y: Math.max(0, box.y), width: Math.min(box.width, 1440 - Math.max(0, box.x)), height: Math.min(box.height, 900 - Math.max(0, box.y)) });
-    expect(seen.tones > 12, `the hero shows only ${seen.tones} distinct tones`);
-    expect(seen.water > 40, `the hero lens shows only ${seen.water} pipe-coloured pixels`);
-    return `${seen.tones} tones, ${seen.water} pipe pixels inside the lens`;
+    const clip = { x: Math.max(0, box.x), y: Math.max(0, box.y), width: Math.min(box.width, 1440 - Math.max(0, box.x)), height: Math.min(box.height, 900 - Math.max(0, box.y)) };
+    await page.mouse.move(clip.x + clip.width * 0.62, clip.y + clip.height * 0.45);
+    await page.waitForTimeout(600);
+    const seen = await look(page, clip);
+    expect(seen.tones > 40, `the hero shows only ${seen.tones} distinct tones`);
+    // the old X-ray lens was a black disc that followed the mouse; the hero must not darken under it
+    expect(seen.dark < 0.04, `${(seen.dark * 100).toFixed(1)}% of the hero is near-black under the pointer`);
+    return `${seen.tones} tones, ${(seen.dark * 100).toFixed(1)}% near-black under the pointer`;
   });
   await shot(page, "landing");
   await scanControls(page, "landing");
@@ -308,6 +319,7 @@ try {
     return `stage ${await root.getAttribute("data-stage")}`;
   });
   await page.waitForTimeout(2500); // camera settles on the home view
+  await shot(page, "twin");
 
   // ── 3. X-ray ──────────────────────────────────────────────────────────────
   step = "twin";
@@ -320,8 +332,8 @@ try {
     await page.getByText("not actual campus engineering drawings", { exact: false }).first().waitFor({ timeout: 5000 });
     await page.waitForTimeout(2200);
     const after = await look(page, stage);
-    expect(before.water < 20, `pipes were already visible through the closed facade (${before.water} pipe pixels)`);
-    expect(after.water > 400, `only ${after.water} pipe-coloured pixels are visible in X-ray`);
+    expect(before.water < 60, `pipes were already visible through the closed facade (${before.water} pipe pixels)`);
+    expect(after.water > 400 && after.water > before.water * 8, `only ${after.water} pipe-coloured pixels are visible in X-ray (${before.water} before)`);
     expect(after.dark > 0.5, `the scene did not go dark in X-ray (${(after.dark * 100).toFixed(0)}% dark)`);
     return `pipe pixels ${before.water} → ${after.water} of ${after.pixels}, theme ${await root.getAttribute("data-theme")}`;
   });

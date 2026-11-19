@@ -40,7 +40,7 @@ One process, one database file, no queues. The contract between the two halves i
 | Footprint | 71.5 m × 22.6 m, long axis bearing 141.8°, 12 levels | OpenStreetMap way 411573791 (ODbL) |
 | Building area | 9,087 m² | lu.ac.ae, Quick Facts |
 | Published floor use | prayer rooms on the 4th floor | lu.ac.ae, Campus Tour |
-| Exterior | curved ribbon-glazed front, stone end walls, dark glazed core between two wings | official exterior photograph, used as visual reference only |
+| Exterior | curved ribbon-glazed front, stone end walls, dark glazed core between two wings; pale grey cladding panels, green-teal glazing in dark frames with a dark sill strip under each ribbon | official exterior photograph, used as visual reference only |
 
 The OSM footprint is the whole Baniyas Towers block. 9,087 m² over 12 levels is about
 757 m² a floor, which is half the block, so the twin treats one half as Tower B.
@@ -51,6 +51,9 @@ The OSM footprint is the whole Baniyas Towers block. 9,087 m² over 12 levels is
 - Level heights: 5.4 m ground, 3.8 m typical.
 - Every floor use except the 4th-floor prayer rooms.
 - The exterior is a reference-based approximation, not a survey.
+- The street scenery is illustrative: shade trees and palms along the sidewalks, cars parked on the
+  service lanes, and the window pattern of the neighbouring towers are placed procedurally along the
+  real OpenStreetMap streets, not surveyed.
 - The whole water network. Internal plumbing is not public. The twin carries the label
   *"Simulated hydraulic network — not actual campus engineering drawings."*
 

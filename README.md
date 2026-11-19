@@ -11,11 +11,13 @@ Built for the Liwa University hackathon *AI Solutions for Energy Optimization To
 
 ![Landing page](docs/screenshots/landing.jpg)
 
-| Digital twin, X-ray | Agent workflow |
+| Digital twin | Digital twin, X-ray |
 |---|---|
-| ![The pipe network inside the tower, with the leading suspect marked](docs/screenshots/twin-xray.jpg) | ![The two agents and their tools, drawn from recorded events](docs/screenshots/workflow.jpg) |
-| **Map approach** | **Results** |
-| ![The map flying from the UAE to the campus](docs/screenshots/approach.jpg) | ![How each requested reading reduced the uncertainty](docs/screenshots/results-evidence.jpg) |
+| ![Baniyas Tower B in daylight on its own street, materials matched to the university's photograph](docs/screenshots/twin.jpg) | ![The pipe network inside the tower, with the leading suspect marked](docs/screenshots/twin-xray.jpg) |
+| **Agent workflow** | **Results** |
+| ![The two agents and their tools, drawn from recorded events](docs/screenshots/workflow.jpg) | ![How each requested reading reduced the uncertainty](docs/screenshots/results-evidence.jpg) |
+| **Map approach** | |
+| ![The map flying from the UAE to the campus](docs/screenshots/approach.jpg) | |
 
 Every reading in these pictures is simulated. The water network is a representative design, not
 the campus drawings.
@@ -48,7 +50,8 @@ There are four pages and nothing else: Overview, Digital Twin, Agent Workflow, R
 | | |
 |---|---|
 | **Real** | Campus address and map pin (published by the university). Building footprint, 12 levels and neighbouring streets (OpenStreetMap). Prayer rooms on the 4th floor (published). |
-| **Reference-based** | The exterior model, built in Blender from the footprint and the university's own exterior photograph. An architectural approximation, not a survey. |
+| **Reference-based** | The exterior model, built in Blender from the footprint and the university's own exterior photograph, with materials matched to that photograph: pale grey cladding panels, green-teal ribbon glazing in dark frames, a dark glazed core. An architectural approximation, not a survey. |
+| **Illustrative** | Street trees, parked cars, the window pattern and colours of neighbouring towers, and the sky. They are placed along the real OpenStreetMap streets to make the scene read as the place it is; their positions are not surveyed. |
 | **Simulated** | The entire water network and every reading. *Simulated hydraulic network — not actual campus engineering drawings.* |
 | **Assumed** | Which half of the Baniyas Towers block is Tower B, level heights, and every floor use except the prayer rooms. All are labelled in the product. |
 
