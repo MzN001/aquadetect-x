@@ -302,6 +302,43 @@ export function foldStory(events: WorkflowEvent[]): Story {
   };
 }
 
+/** One row of the call log: a tool an agent called, and what came back. */
+export interface CallRow {
+  id: string;
+  /** seconds since the run's first event */
+  t: number;
+  agent: "investigation" | "response";
+  tool: string;
+  asked: string;
+  returned: string | null;
+  status: WorkflowEvent["status"] | null;
+  /** measured compute time of the tool */
+  ms: number | null;
+}
+
+/** Every tool call the two agents made, in order. The backend records each call's result as the very
+ * next event, so a call without one yet is still running. */
+export function callRows(events: WorkflowEvent[]): CallRow[] {
+  const rows: CallRow[] = [];
+  const t0 = events[0]?.t_ms ?? 0;
+  events.forEach((ev, i) => {
+    if (ev.type !== "tool_call" || (ev.actor !== "investigation_agent" && ev.actor !== "response_agent")) return;
+    const next = events[i + 1];
+    const res = next && next.type === "tool_result" && next.tool === ev.tool ? next : null;
+    rows.push({
+      id: ev.id,
+      t: (ev.t_ms - t0) / 1000,
+      agent: ev.actor === "investigation_agent" ? "investigation" : "response",
+      tool: ev.tool ?? "—",
+      asked: plain(ev.title),
+      returned: res ? res.title : null,
+      status: res ? res.status : null,
+      ms: res?.duration_ms ?? null,
+    });
+  });
+  return rows;
+}
+
 /** How long the looped replay stays on an event before showing the next one, in ms: the moments
  * that matter are held long enough to read, the run of tool calls between them goes by briskly. */
 export function beat(ev: WorkflowEvent, next: WorkflowEvent | undefined): number {

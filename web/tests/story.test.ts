@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { beat, foldStory, linkOf, PARENT, route } from "../src/components/workflow/story.ts";
+import { beat, callRows, foldStory, linkOf, PARENT, route } from "../src/components/workflow/story.ts";
 
 let seq = 0;
 const ev = (over: Record<string, unknown>) =>
@@ -101,6 +101,20 @@ test("the shipped example reads end to end: leak found, one option blocked, plan
   assert.equal(s.twin.approved, true);
   assert.equal(s.twin.verified, true);
   assert.ok(s.twin.actions.length > 0);
+});
+
+test("the call log lists every agent tool call with what came back, in order", () => {
+  const rows = callRows(example);
+  const calls = example.filter((e: { type: string; actor: string }) => e.type === "tool_call" && e.actor.endsWith("_agent"));
+  assert.equal(rows.length, calls.length);
+  assert.ok(rows.every((r) => r.returned !== null), "every recorded call has its result");
+  assert.ok(rows.every((r, i) => i === 0 || r.t >= rows[i - 1].t), "rows are in time order");
+  assert.ok(rows.some((r) => r.tool === "validate_safety" && r.status === "rejected"), "the safety rejection shows");
+  assert.equal(rows[0].agent, "investigation");
+  assert.equal(rows.at(-1)!.agent, "response");
+  // a call whose result has not arrived yet is still running
+  const open = callRows([ev({ type: "tool_call", tool: "rank_leak_candidates", title: "Investigation Agent asked for the hypothesis ranking" })]);
+  assert.deepEqual([open[0].asked, open[0].returned, open[0].ms], ["Asked for the hypothesis ranking", null, null]);
 });
 
 test("the loop holds the moments that matter and moves briskly through the rest", () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
@@ -14,16 +15,12 @@ const LINKS = [
   { href: "/consumption", label: "Consumption" },
 ];
 
+/** The team's mark: a shield round a drop that listens, over a pipe with its sensor. */
 export function Wordmark({ className, compact = false }: { className?: string; compact?: boolean }) {
   return (
-    <span className={cn("inline-flex items-center gap-2.5 text-[15px] font-semibold tracking-[-0.02em]", className)}>
-      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
-        <circle cx="9" cy="9" r="8.25" stroke="currentColor" strokeWidth="1.5" />
-        <path d="M9 4.2c2 2.5 3 4.1 3 5.6a3 3 0 1 1-6 0c0-1.5 1-3.1 3-5.6Z" fill="currentColor" />
-      </svg>
-      <span className={cn(compact && "max-[480px]:sr-only")}>
-        AquaDetect <span className="font-mono text-[13px] font-medium">X</span>
-      </span>
+    <span className={cn("inline-flex items-center gap-2.5 text-[16px] font-bold tracking-[-0.025em] text-[#0a1c38]", className)}>
+      <Image src="/brand/aquadetect-mark.png" alt="" width={26} height={28} priority className="h-7 w-auto shrink-0" />
+      <span className={cn(compact && "max-[480px]:sr-only")}>AquaDetect X</span>
     </span>
   );
 }

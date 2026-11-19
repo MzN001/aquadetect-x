@@ -8,7 +8,8 @@ export function Footer() {
       <div className="mx-auto grid max-w-[1680px] gap-12 px-5 py-16 md:grid-cols-12 md:px-8 md:py-20">
         <div className="md:col-span-4">
           <Wordmark />
-          <p className="mt-4 max-w-[30ch] text-sm leading-relaxed text-fg-2">
+          <p className="mt-3 text-[15px] font-medium text-[#0a1c38]">The Invisible, Made Visible.</p>
+          <p className="mt-2 max-w-[30ch] text-sm leading-relaxed text-fg-2">
             Autonomous water infrastructure intelligence.
           </p>
         </div>

@@ -2,12 +2,21 @@
 
 import { RotateCcw, Square } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { Segmented } from "@/components/ui/Controls";
 import { api } from "@/lib/api";
 import { cn, phaseLabel, prose } from "@/lib/format";
 import { useAqx } from "@/lib/store";
 import type { Evaluation, Phase, WorkflowEvent } from "@/lib/types";
+import { CallLog } from "./CallLog";
 import { RoleMark, RunDiagram } from "./RunDiagram";
 import { beat, foldStory, ROLE_NAME } from "./story";
+
+type Speed = "0.5" | "1" | "2";
+const SPEEDS: { value: Speed; label: string }[] = [
+  { value: "0.5", label: "0.5×" },
+  { value: "1", label: "1×" },
+  { value: "2", label: "2×" },
+];
 
 /** Phases in which a live incident is still moving. */
 const OPEN_PHASES: Phase[] = ["anomaly", "investigating", "planning", "awaiting_approval", "executing", "verifying"];
@@ -107,20 +116,22 @@ export default function WorkflowWorkspace() {
   const looping = !hasLive;
   const playing = (looping || replaying) && source.length > 0 && !reduced;
   const [cursor, setCursor] = useState(0);
+  const [speed, setSpeed] = useState<Speed>("1");
   const at = Math.min(cursor, source.length);
 
   useEffect(() => {
     if (!playing) return;
-    const delay = at === 0 ? 1800 : beat(source[at - 1], source[at]);
+    const delay = (at === 0 ? 1800 : beat(source[at - 1], source[at])) / Number(speed);
     const t = setTimeout(() => {
       if (at < source.length) setCursor(at + 1);
       else if (looping) setCursor(0);
       else setReplaying(false);
     }, delay);
     return () => clearTimeout(t);
-  }, [playing, at, source, looping]);
+  }, [playing, at, source, looping, speed]);
 
-  const story = useMemo(() => foldStory(playing ? source.slice(0, at) : source), [playing, source, at]);
+  const shown = useMemo(() => (playing ? source.slice(0, at) : source), [playing, source, at]);
+  const story = useMemo(() => foldStory(shown), [shown]);
 
   const replay = () => {
     setCursor(0);
@@ -136,7 +147,8 @@ export default function WorkflowWorkspace() {
       <article className="panel mx-auto max-w-[1180px] px-5 pb-8 pt-6 sm:px-10 sm:pt-7">
         <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1.5 border-b border-ink/75 pb-3">
           <h1 className="text-[20px] font-semibold leading-tight tracking-[-0.02em]">How an incident runs</h1>
-          <div className="flex min-h-7 items-center gap-3 text-[13px] text-ink-2">
+          <div className="flex min-h-7 flex-wrap items-center gap-3 text-[13px] text-ink-2">
+            {playing && <Segmented label="Playback speed" value={speed} onChange={setSpeed} options={SPEEDS} className="w-[138px]" />}
             {running && !replaying ? (
               <span className="flex items-center gap-2 font-medium text-ink">
                 <span aria-hidden className="size-2 animate-pulse-soft rounded-full bg-[#22c55e]" />
@@ -176,6 +188,8 @@ export default function WorkflowWorkspace() {
         <div className="mt-7">
           <RunDiagram story={story} live={running} />
         </div>
+
+        <CallLog events={shown} />
 
         <ul className="mt-7 grid gap-6 border-t border-line-strong pt-6 sm:grid-cols-3" aria-label="Results in simulated tests">
           <li>
