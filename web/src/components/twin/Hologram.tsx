@@ -15,7 +15,7 @@
 // in to it and turns around it.
 import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Box, Crosshair, ExternalLink, Minimize2, Pause, Play, RotateCcw, ScanLine, TriangleAlert, ZoomOut } from "lucide-react";
+import { Crosshair, ExternalLink, Minimize2, Pause, Play, RotateCcw, TriangleAlert, ZoomOut } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from "react";
 import * as THREE from "three";
 import { cn } from "@/lib/format";
@@ -737,7 +737,7 @@ function Brackets({ tone }: { tone: string }) {
   );
 }
 
-function HudButton({ label, onClick, pressed, children }: { label: string; onClick: () => void; pressed?: boolean; children: ReactNode }) {
+function HudButton({ label, onClick, pressed, children, text }: { label: string; onClick: () => void; pressed?: boolean; children: ReactNode; text?: string }) {
   return (
     <button
       type="button"
@@ -745,10 +745,147 @@ function HudButton({ label, onClick, pressed, children }: { label: string; onCli
       title={label}
       aria-pressed={pressed}
       onClick={onClick}
-      className="grid size-7 place-items-center rounded-md border border-[#38bdf8]/30 bg-[#081226]/70 text-[#bae6fd] backdrop-blur-sm transition-colors hover:border-[#38bdf8]/70 hover:text-white focus-visible:outline-2 focus-visible:outline-[#38bdf8]"
+      className={cn(
+        "flex h-7 items-center justify-center gap-1.5 rounded-md border bg-[#081226]/70 text-[#bae6fd] backdrop-blur-sm transition-colors hover:border-[#38bdf8]/70 hover:text-white focus-visible:outline-2 focus-visible:outline-[#38bdf8]",
+        // the words show where there is room for them; the icon and its name are always there
+        text ? "w-7 text-[11px] font-medium xl:w-auto xl:px-2" : "w-7",
+        pressed ? "border-[#38bdf8]/70" : "border-[#38bdf8]/30",
+      )}
     >
       {children}
+      {text && <span className="hidden whitespace-nowrap xl:inline">{text}</span>}
     </button>
+  );
+}
+
+/** Which look the view shows. "both" puts the two side by side, in the popped-out window. */
+export type HoloView = HoloLook | "both";
+
+const VIEW_LABEL: Record<HoloView, string> = { real: "Realistic", holo: "Hologram", both: "Both" };
+
+type Goal = { target: THREE.Vector3; position: THREE.Vector3 };
+
+/** One 3D view of the selection: its canvas, camera, labels and, for the hologram, the scan lines. */
+function Stage({
+  scene,
+  layout,
+  velocity,
+  damage,
+  look,
+  labels,
+  closeIn,
+  leakAt,
+  home,
+  spin,
+  onTouch,
+  win,
+  big,
+  caption,
+}: {
+  scene: HoloScene;
+  layout: Layout;
+  velocity: number;
+  damage: HoloDamage | null;
+  look: HoloLook;
+  labels: ScreenLabel[];
+  closeIn: boolean;
+  leakAt: THREE.Vector3 | null;
+  /** bumped to send the camera back to the whole pipe */
+  home: number;
+  spin: boolean;
+  /** the viewer took hold of the camera */
+  onTouch: () => void;
+  win?: Window;
+  big: boolean;
+  /** a small name for this view, shown when two are side by side */
+  caption?: string;
+}) {
+  const controls = useRef<Controls>(null);
+  const goal = useRef<Goal | null>(null);
+  const labelNodes = useRef(new Map<string, HTMLElement>());
+
+  useEffect(() => {
+    if (closeIn && leakAt) {
+      // keep the current viewing direction, just come in close and aim at the damage
+      const cam = controls.current?.object.position ?? HOME.position;
+      const from = controls.current?.target ?? HOME.target;
+      const dir = cam.clone().sub(from).normalize();
+      if (dir.y < 0.25) dir.setY(0.25).normalize();
+      goal.current = { target: leakAt.clone(), position: leakAt.clone().add(dir.multiplyScalar(1.8)) };
+    } else goal.current = { target: HOME.target.clone(), position: HOME.position.clone() };
+  }, [closeIn, leakAt, home]);
+
+  return (
+    <div aria-hidden className="relative h-full w-full cursor-grab overflow-hidden active:cursor-grabbing">
+      <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
+        {labels.map((l) => (
+          <span
+            key={l.key}
+            ref={(el) => {
+              if (el) labelNodes.current.set(l.key, el);
+              else labelNodes.current.delete(l.key);
+            }}
+            className={cn(
+              "absolute left-0 top-0 whitespace-nowrap font-mono",
+              l.tag
+                ? "rounded-[4px] border px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.1em] backdrop-blur-sm"
+                : "rounded-[3px] bg-[#081226]/70 px-1 py-px text-[9px] tracking-[0.06em]",
+              big && (l.tag ? "text-[12px]" : "text-[11px]"),
+            )}
+            style={{
+              color: l.tone,
+              transform: "translate(-9999px, 0)",
+              ...(l.tag ? { borderColor: `${l.tone}99`, background: "rgb(8 18 38 / 0.75)" } : {}),
+            }}
+          >
+            {l.text}
+          </span>
+        ))}
+      </div>
+      <Canvas
+        dpr={[1, big ? 2 : 1.5]}
+        gl={{ antialias: true, alpha: true, powerPreference: big ? "high-performance" : "low-power" }}
+        camera={{ position: [0, 1.1, 4.4], fov: 36 }}
+        // in its own window the frames come from that window, so they keep running when this tab is covered
+        frameloop={win ? "never" : "always"}
+        resize={win ? { polyfill: (win as Window & typeof globalThis).ResizeObserver } : undefined}
+      >
+        {win && <WindowLoop win={win} />}
+        <Model scene={scene} layout={layout} velocity={velocity} damage={damage} look={look} />
+        <ScreenLabels labels={labels} nodesRef={labelNodes} />
+        <OrbitControls
+          ref={controls}
+          // no `target` prop: it would snap the aim back on every re-render; the rig sets it
+          enablePan={false}
+          // in the panel the wheel keeps scrolling the panel; in its own window it zooms
+          enableZoom={big}
+          minDistance={0.7}
+          maxDistance={8}
+          minPolarAngle={0.25}
+          maxPolarAngle={Math.PI / 2 + 0.15}
+          enableDamping
+          dampingFactor={0.08}
+          autoRotate={spin}
+          autoRotateSpeed={closeIn ? 0.8 : 1.6}
+          onStart={() => {
+            goal.current = null;
+            onTouch();
+          }}
+        />
+        <CameraRig controlsRef={controls} goalRef={goal} />
+      </Canvas>
+      {look === "holo" && (
+        <>
+          <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(0deg,rgb(255_255_255/0.03)_0px,rgb(255_255_255/0.03)_1px,transparent_1px,transparent_3px)]" />
+          <div className="aqx-holo-sweep pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-transparent via-[#38bdf8]/10 to-transparent" />
+        </>
+      )}
+      {caption && (
+        <span className="pointer-events-none absolute bottom-14 left-1/2 z-40 -translate-x-1/2 rounded-full border border-[#38bdf8]/40 bg-[#081226]/75 px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#bae6fd]">
+          {caption}
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -764,7 +901,7 @@ export function Hologram({
   onPopOut,
 }: {
   scene: HoloScene;
-  /** the small caption, e.g. "Pipe hologram" */
+  /** the small caption, e.g. "Pipe view" */
   label: string;
   /** the large id in the corner, e.g. "P-05-CA" */
   title?: string;
@@ -778,11 +915,12 @@ export function Hologram({
   /** in the panel: open the view in its own window; in the window: put it back */
   onPopOut?: () => void;
 }) {
-  const [spin, setSpin] = useState(true);
   const big = !!win;
-  const [look, setLook] = useState<HoloLook>("real");
-  const controls = useRef<Controls>(null);
-  const goal = useRef<{ target: THREE.Vector3; position: THREE.Vector3 } | null>(null);
+  const [spin, setSpin] = useState(true);
+  // the window opens with both looks side by side; the panel has room for one
+  const [chosen, setView] = useState<HoloView>(big ? "both" : "real");
+  const view: HoloView = !big && chosen === "both" ? "real" : chosen;
+  const [home, setHome] = useState(0);
   const tone = damage ? DAMAGE_COLOR[damage.level] : "#38bdf8";
   const alert = damage && !damage.isolated;
 
@@ -790,21 +928,11 @@ export function Hologram({
   // where the damage is in the view, for the camera
   const frac = damage ? damage.fraction : null;
   const leakAt = useMemo(() => (frac !== null && layout.curves[0] ? toView(layout, layout.curves[0].getPointAt(clampU(frac))) : null), [frac, layout]);
-  // the camera closes in on new damage by itself; once the viewer pulls back, it stays back for that damage
+  // the camera closes in on new damage by itself (a newly opened window included); once the viewer
+  // pulls back, it stays back for that damage
   const leakKey = leakAt ? `${scene.flowPipe}:${damage?.level}:${leakAt.x.toFixed(3)},${leakAt.y.toFixed(3)},${leakAt.z.toFixed(3)}` : null;
   const [pulledBack, setPulledBack] = useState<string | null>(null);
   const closeIn = leakKey !== null && pulledBack !== leakKey;
-
-  useEffect(() => {
-    if (closeIn && leakAt) {
-      // keep the current viewing direction, just come in close and aim at the damage
-      const cam = controls.current?.object.position ?? HOME.position;
-      const from = controls.current?.target ?? HOME.target;
-      const dir = cam.clone().sub(from).normalize();
-      if (dir.y < 0.25) dir.setY(0.25).normalize();
-      goal.current = { target: leakAt.clone(), position: leakAt.clone().add(dir.multiplyScalar(1.8)) };
-    } else goal.current = { target: HOME.target.clone(), position: HOME.position.clone() };
-  }, [closeIn, leakAt]);
 
   // what the labels say and where they are pinned: the valves and sensors, the two pipe ends, the damage
   const tagText = damage ? (damage.isolated ? "Isolated" : damage.level === "suspect" ? "Suspected leak" : "Leak") : null;
@@ -825,7 +953,9 @@ export function Hologram({
     if (leakAt && tagText) out.push({ key: "damage", text: tagText, tone, pos: leakAt.clone().add(new THREE.Vector3(0, r * 8.4 * layout.k, 0)), tag: true });
     return out;
   }, [scene, layout, leakAt, tagText, tone]);
-  const labelNodes = useRef(new Map<string, HTMLElement>());
+
+  const stage = { scene, layout, velocity, damage, labels, closeIn, leakAt, home, spin, win, big, onTouch: () => setSpin(false) };
+  const views: HoloView[] = big ? ["real", "holo", "both"] : ["real", "holo"];
 
   return (
     <figure
@@ -835,73 +965,16 @@ export function Hologram({
         big && "h-full",
       )}
     >
-      <div aria-hidden className={cn("relative w-full cursor-grab active:cursor-grabbing", big ? "h-full" : "h-[300px]")}>
-        <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
-          {labels.map((l) => (
-            <span
-              key={l.key}
-              ref={(el) => {
-                if (el) labelNodes.current.set(l.key, el);
-                else labelNodes.current.delete(l.key);
-              }}
-              className={cn(
-                "absolute left-0 top-0 whitespace-nowrap font-mono",
-                l.tag
-                  ? "rounded-[4px] border px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.1em] backdrop-blur-sm"
-                  : "rounded-[3px] bg-[#081226]/70 px-1 py-px text-[9px] tracking-[0.06em]",
-                big && (l.tag ? "text-[12px]" : "text-[11px]"),
-              )}
-              style={{
-                color: l.tone,
-                transform: "translate(-9999px, 0)",
-                ...(l.tag ? { borderColor: `${l.tone}99`, background: "rgb(8 18 38 / 0.75)" } : {}),
-              }}
-            >
-              {l.text}
-            </span>
-          ))}
-        </div>
-        <Canvas
-          dpr={[1, big ? 2 : 1.5]}
-          gl={{ antialias: true, alpha: true, powerPreference: big ? "high-performance" : "low-power" }}
-          camera={{ position: [0, 1.1, 4.4], fov: 36 }}
-          // in its own window the frames come from that window, so they keep running when this tab is covered
-          frameloop={win ? "never" : "always"}
-          resize={win ? { polyfill: (win as Window & typeof globalThis).ResizeObserver } : undefined}
-        >
-          {win && <WindowLoop win={win} />}
-          <Model scene={scene} layout={layout} velocity={velocity} damage={damage} look={look} />
-          <ScreenLabels labels={labels} nodesRef={labelNodes} />
-          <OrbitControls
-            ref={controls}
-            // no `target` prop: it would snap the aim back on every re-render; the rig sets it
-            enablePan={false}
-            // in the panel the wheel keeps scrolling the panel; in its own window it zooms
-            enableZoom={big}
-            minDistance={0.7}
-            maxDistance={8}
-            minPolarAngle={0.25}
-            maxPolarAngle={Math.PI / 2 + 0.15}
-            enableDamping
-            dampingFactor={0.08}
-            autoRotate={spin}
-            autoRotateSpeed={closeIn ? 0.8 : 1.6}
-            onStart={() => {
-              goal.current = null;
-              setSpin(false);
-            }}
-          />
-          <CameraRig controlsRef={controls} goalRef={goal} />
-        </Canvas>
+      <div className={cn("w-full", big ? "h-full" : "h-[320px]", view === "both" && "grid grid-cols-2 gap-px bg-[#1e3a5f]")}>
+        {view === "both" ? (
+          <>
+            <Stage {...stage} look="real" caption="Realistic" />
+            <Stage {...stage} look="holo" caption="Hologram" />
+          </>
+        ) : (
+          <Stage {...stage} look={view} />
+        )}
       </div>
-
-      {/* scan lines and a slow sweep, for the projected look */}
-      {look === "holo" && (
-        <>
-          <div aria-hidden className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(0deg,rgb(255_255_255/0.03)_0px,rgb(255_255_255/0.03)_1px,transparent_1px,transparent_3px)]" />
-          <div aria-hidden className="aqx-holo-sweep pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-transparent via-[#38bdf8]/10 to-transparent" />
-        </>
-      )}
       <Brackets tone={tone} />
 
       {/* what it is, and what it is doing now */}
@@ -943,14 +1016,33 @@ export function Hologram({
         </div>
       )}
 
-      {stats && <p className="pointer-events-none absolute bottom-3.5 left-4 right-44 z-40 truncate font-mono text-[10.5px] text-[#e0f2fe]">{stats}</p>}
+      {/* the look: realistic, hologram, or (in its own window) both side by side */}
+      <div role="radiogroup" aria-label="View" className="absolute bottom-3 left-3 z-40 flex rounded-md border border-[#38bdf8]/30 bg-[#081226]/75 p-0.5 backdrop-blur-sm">
+        {views.map((v) => (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={view === v}
+            onClick={() => setView(v)}
+            className={cn(
+              "h-6 rounded-[4px] px-2 font-mono text-[10.5px] uppercase tracking-[0.08em] transition-colors",
+              view === v ? "bg-[#38bdf8]/25 text-white" : "text-[#bae6fd] hover:text-white",
+            )}
+          >
+            {VIEW_LABEL[v]}
+          </button>
+        ))}
+      </div>
 
       <div className="absolute bottom-3 right-3 z-40 flex gap-1">
-        <HudButton label={look === "real" ? "Show as hologram" : "Show realistic"} onClick={() => setLook((l) => (l === "real" ? "holo" : "real"))}>
-          {look === "real" ? <ScanLine className="size-3.5" aria-hidden /> : <Box className="size-3.5" aria-hidden />}
-        </HudButton>
         {leakKey && (
-          <HudButton label={closeIn ? "Show the whole pipe" : "Zoom to the damage"} pressed={closeIn} onClick={() => setPulledBack(closeIn ? leakKey : null)}>
+          <HudButton
+            label={closeIn ? "Show the whole pipe" : "Zoom to the leak"}
+            text={closeIn ? "Whole pipe" : "Zoom to leak"}
+            pressed={closeIn}
+            onClick={() => setPulledBack(closeIn ? leakKey : null)}
+          >
             {closeIn ? <ZoomOut className="size-3.5" aria-hidden /> : <Crosshair className="size-3.5" aria-hidden />}
           </HudButton>
         )}
@@ -961,18 +1053,22 @@ export function Hologram({
           label="Reset the view"
           onClick={() => {
             setPulledBack(leakKey);
-            goal.current = { target: HOME.target.clone(), position: HOME.position.clone() };
+            setHome((n) => n + 1);
             setSpin(true);
           }}
         >
           <RotateCcw className="size-3.5" aria-hidden />
         </HudButton>
         {onPopOut && (
-          <HudButton label={big ? "Put the view back in the panel" : "Open in a separate window"} onClick={onPopOut}>
+          <HudButton label={big ? "Put the view back in the panel" : "Open in a separate window"} text={big ? "Back to panel" : "Pop out"} onClick={onPopOut}>
             {big ? <Minimize2 className="size-3.5" aria-hidden /> : <ExternalLink className="size-3.5" aria-hidden />}
           </HudButton>
         )}
       </div>
+
+      {stats && (
+        <p className={cn("pointer-events-none absolute left-4 right-4 z-40 truncate font-mono text-[10.5px] text-[#e0f2fe]", "bottom-12")}>{stats}</p>
+      )}
     </figure>
   );
 }
