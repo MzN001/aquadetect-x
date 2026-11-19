@@ -6,6 +6,7 @@ import { Chip, Switch } from "@/components/ui/Controls";
 import { num, pct } from "@/lib/format";
 import { indexNetwork, pipeFlow } from "@/lib/network";
 import { useAqx, useTwinUi } from "@/lib/store";
+import { Hologram, holoScene, holoVelocity } from "./Hologram";
 
 function Rows({ rows }: { rows: [string, ReactNode][] }) {
   return (
@@ -41,6 +42,8 @@ export function InspectorPanel() {
   const incident = useAqx((s) => s.incident);
   const { selection, trace, setTrace, requestFocus, xray, setXray } = useTwinUi();
   const idx = useMemo(() => (network ? indexNetwork(network) : null), [network]);
+  // the hologram's geometry is built once per selection; only its flow speed follows the ticks
+  const holo = useMemo(() => (idx && selection ? holoScene(idx, selection.type, selection.id) : null), [idx, selection]);
 
   if (!network || !idx) return <p className="px-4 py-8 text-[12.5px] text-fg-2">Loading the network definition…</p>;
 
@@ -74,6 +77,37 @@ export function InspectorPanel() {
 
   const { type, id } = selection;
   const suspect = twin?.suspects[id];
+  // one line under the hologram: what it is and what it is doing
+  const holoStats = (() => {
+    if (type === "pipe") {
+      const pp = idx.pipe.get(id);
+      const ff = pipeFlow(idx, twin, id);
+      return pp ? `Ø ${num(pp.diameter_mm, 0)} mm · ${num(pp.length, 1)} m${ff ? ` · ${num(Math.abs(ff.q), 3)} L/s` : ""}` : undefined;
+    }
+    if (type === "valve") {
+      const vv = idx.valve.get(id);
+      return vv ? `${vv.type === "prv" ? "Pressure-reducing" : "Isolation"} · ${twin?.valves[id] ?? vv.normal} · on ${vv.pipe}` : undefined;
+    }
+    if (type === "sensor") {
+      const ss = idx.sensor.get(id);
+      const live = twin?.telemetry[id];
+      return ss ? `${ss.kind} · ${live ? `${num(live.value, 3)} ${ss.unit}` : ss.mode === "on_demand" ? "read on demand" : "no reading"}` : undefined;
+    }
+    if (type === "node") {
+      const nn = idx.node.get(id);
+      const pr = twin ? twin.node_p[idx.nodeIdx.get(id)!] : null;
+      return nn ? `${nn.demand ? nn.demand.category : nn.kind}${pr !== null ? ` · ${num(pr, 1)} m of pressure` : ""}` : undefined;
+    }
+    return twin ? `${num(twin.pump.flow_lps, 3)} L/s · ${num(twin.pump.head_m, 1)} m head` : undefined;
+  })();
+  const hologram = holo && (
+    <Hologram
+      scene={holo}
+      velocity={holoVelocity(idx, twin, holo.flowPipe)}
+      stats={holoStats}
+      label={type === "pipe" ? "Pipe hologram" : type === "node" ? "Fixture hologram" : `${type} hologram`}
+    />
+  );
   const tools = (
     <div className={`${CARD} px-4 py-3`}>
       <Switch checked={trace} onChange={setTrace} label="Trace supply route" hint="Follow the simulated flow back to the pump" />
@@ -109,6 +143,7 @@ export function InspectorPanel() {
           {incident?.truth?.element_id === id && <Chip tone="fault">Actual leak</Chip>}
           {!p.leak_candidate && <Chip>Exposed plant pipe</Chip>}
         </Head>
+        {hologram}
         {body([
           ["Flow", f ? `${num(Math.abs(f.q), 3)} L/s ${f.q >= 0 ? `→ ${p.to}` : `→ ${p.from}`}` : "—"],
           ["Velocity", f ? `${num(f.v, 2)} m/s` : "—"],
@@ -134,6 +169,7 @@ export function InspectorPanel() {
           {n.kind === "demand" && p !== null && <Chip tone={p >= min ? "ok" : "fault"}>{p >= min ? "Served" : "Below minimum"}</Chip>}
           {suspect !== undefined && suspect > 0.005 && <Chip tone="warn">Demand suspect {pct(suspect)}</Chip>}
         </Head>
+        {hologram}
         {body([
           ["Pressure", p !== null ? `${num(p, 1)} m` : "—"],
           ["Elevation", `${num(n.elevation, 1)} m`],
@@ -162,6 +198,7 @@ export function InspectorPanel() {
           <Chip tone={changed ? "warn" : "plain"}>{state}</Chip>
           {changed && <Chip>Normally {v.normal}</Chip>}
         </Head>
+        {hologram}
         {body([
           ["State", state],
           ["Normal position", v.normal],
@@ -184,6 +221,7 @@ export function InspectorPanel() {
           {live && Math.abs(live.z) >= 3 && <Chip tone="warn">{num(live.z, 1)}σ off expected</Chip>}
           {read && <Chip tone="water">Read by the agent</Chip>}
         </Head>
+        {hologram}
         {body([
           ...(live
             ? ([

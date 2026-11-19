@@ -339,6 +339,32 @@
   animation: aqx-float 6.5s ease-in-out infinite;
 }
 
+/* the twin's loading card: an indeterminate bar that sweeps across */
+@keyframes aqx-indeterminate {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(320%);
+  }
+}
+.aqx-loading-bar {
+  animation: aqx-indeterminate 1.15s var(--ease-out) infinite;
+}
+
+/* the Inspect panel's hologram: a slow scan sweep over the projected 3D model */
+@keyframes aqx-holo-sweep {
+  from {
+    transform: translateY(-40px);
+  }
+  to {
+    transform: translateY(220px);
+  }
+}
+.aqx-holo-sweep {
+  animation: aqx-holo-sweep 3.6s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -442,4 +468,18 @@
     transform: scale(2.6);
     opacity: 0;
   }
+}
+
+/* Consumption page: the water in the gauge rolls; one period of the wave is 50 units */
+@keyframes aqx-wave {
+  to {
+    transform: translateX(-50px);
+  }
+}
+.aqx-wave {
+  animation: aqx-wave 3.4s linear infinite;
+}
+.aqx-wave-back {
+  animation-duration: 5.6s;
+  animation-direction: reverse;
 }
