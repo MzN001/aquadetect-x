@@ -177,7 +177,6 @@ def fit_baseline(net: Network, ts, obs, exp, train_days: int | None = None) -> B
 
 def load_baseline(net: Network, nominal: NominalModel) -> Baseline:
     """Learned baseline, cached on disk (it is a property of the building, not of a scenario)."""
-    config.CACHE_DIR.mkdir(parents=True, exist_ok=True)
     path = config.CACHE_DIR / f"baseline_{_cache_key(net)}.npz"
     if path.exists():
         try:
@@ -189,10 +188,14 @@ def load_baseline(net: Network, nominal: NominalModel) -> Baseline:
             pass
     ts, obs, exp = simulate_normal_history(net, nominal, config.HISTORY_DAYS, config.HISTORY_SEED)
     base = fit_baseline(net, ts, obs, exp)
-    np.savez(path, bias=base.bias, std=base.std, whiten=base.whiten, threshold=base.threshold,
-             t2_sorted=base.t2_sorted, fixed_inflow_max=base.fixed_inflow_max,
-             fixed_night_max=base.fixed_night_max, fixed_pressure_min=base.fixed_pressure_min,
-             days=base.days, ticks=base.ticks)
+    try:
+        config.CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        np.savez(path, bias=base.bias, std=base.std, whiten=base.whiten, threshold=base.threshold,
+                 t2_sorted=base.t2_sorted, fixed_inflow_max=base.fixed_inflow_max,
+                 fixed_night_max=base.fixed_night_max, fixed_pressure_min=base.fixed_pressure_min,
+                 days=base.days, ticks=base.ticks)
+    except OSError:                  # read-only install: keep the fitted baseline in memory
+        pass
     return base
 
 

@@ -409,10 +409,13 @@ def build():
 
 def main():
     net = build()
-    out = SHARED / "network.json"
-    out.write_text(json.dumps(net, indent=1), encoding="utf-8")
+    text = json.dumps(net, indent=1)
+    # shared/ is the source; backend/shared/ is the copy a deployed backend carries
+    for out in (SHARED / "network.json", ROOT / "backend" / "shared" / "network.json"):
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(text.encode("utf-8"))
+        print(f"wrote {out.relative_to(ROOT)}")
     c = net["meta"]["counts"]
-    print(f"wrote {out.relative_to(ROOT)}")
     print("counts:", json.dumps(c))
     print("mean demand", net["meta"]["mean_demand_lps"], "L/s | pipe length", net["meta"]["total_pipe_length_m"], "m")
 

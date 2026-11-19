@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import secrets
 import threading
 from contextlib import asynccontextmanager
 
@@ -27,6 +28,7 @@ from .schemas import ApproveRequest, EvalRequest, SpeedRequest, StartRequest
 from .store.db import Store
 
 SOLVER = f"EPANET 2.2 (via WNTR {wntr.__version__})"
+INSTANCE = secrets.token_hex(4)          # names the serving process; a host may run several
 
 
 def _sse(kind: str, payload) -> str:
@@ -36,20 +38,27 @@ def _sse(kind: str, payload) -> str:
 def create_app(store: Store | None = None, live: bool = True, pacing_ms: int | None = None,
                engine_mode: str | None = None) -> FastAPI:
     state: dict = {"orch": None, "eval": {"running": False, "done": 0, "total": 0, "message": "idle"}}
+    init_lock = threading.Lock()
+
+    def orch() -> Orchestrator:
+        # Built at startup, or on first use where a serverless host skips the ASGI lifespan.
+        if state["orch"] is None:
+            with init_lock:
+                if state["orch"] is None:
+                    state["orch"] = Orchestrator(live=live, store=store, pacing_ms=pacing_ms,
+                                                 engine_mode=engine_mode)
+        return state["orch"]
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
-        state["orch"] = Orchestrator(live=live, store=store, pacing_ms=pacing_ms, engine_mode=engine_mode)
-        _app.state.orch = state["orch"]
+        _app.state.orch = orch()
         yield
-        state["orch"].shutdown()
+        if state["orch"] is not None:
+            state["orch"].shutdown()
 
     app = FastAPI(title="AquaDetect X", version=config.VERSION, lifespan=lifespan)
     app.add_middleware(CORSMiddleware, allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
                        allow_methods=["*"], allow_headers=["*"])
-
-    def orch() -> Orchestrator:
-        return state["orch"]
 
     @app.exception_handler(StateError)
     async def _state_error(_request: Request, exc: StateError):
@@ -67,7 +76,8 @@ def create_app(store: Store | None = None, live: bool = True, pacing_ms: int | N
 
     # ------------------------------------------------------------- reference
     @app.get("/api/health")
-    def health():
+    def health(response: Response):
+        response.headers["X-AQX-Instance"] = INSTANCE
         return {"status": "ok", "version": config.VERSION, "engine": orch().engine, "solver": SOLVER}
 
     @app.get("/api/network")
@@ -201,6 +211,8 @@ def create_app(store: Store | None = None, live: bool = True, pacing_ms: int | N
         q = o.bus.subscribe(asyncio.get_running_loop())
 
         async def gen():
+            loop = asyncio.get_running_loop()
+            opened = loop.time()
             try:
                 snap = o.snapshot()
                 yield _sse("sim", snap["sim"])
@@ -213,6 +225,8 @@ def create_app(store: Store | None = None, live: bool = True, pacing_ms: int | N
                 while True:
                     if await request.is_disconnected():
                         break
+                    if config.STREAM_MAX_S and loop.time() - opened > config.STREAM_MAX_S:
+                        break           # the host caps request length; the browser reconnects at once
                     try:
                         kind, payload = await asyncio.wait_for(q.get(), timeout=1.0)
                         idle = 0
@@ -226,7 +240,8 @@ def create_app(store: Store | None = None, live: bool = True, pacing_ms: int | N
                 o.bus.unsubscribe(q)
 
         return StreamingResponse(gen(), media_type="text/event-stream",
-                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no",
+                                          "X-AQX-Instance": INSTANCE})
 
     return app
 

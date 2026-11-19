@@ -20,6 +20,7 @@ backend/data/cache/
 .env.*
 !.env.example
 .claude/
+.vercel
 
 # OS / editor
 .DS_Store

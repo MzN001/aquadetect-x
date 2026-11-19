@@ -22,6 +22,9 @@ without network access.
 from __future__ import annotations
 
 import os
+import threading
+import time
+from collections import deque
 from typing import Any, Callable
 
 from .. import config
@@ -58,6 +61,25 @@ def want_llm() -> bool:
     if config.ENGINE == "policy":
         return False
     return _has_credentials(config.LLM_PROVIDER)
+
+
+_llm_runs: deque = deque()
+_llm_runs_lock = threading.Lock()
+
+
+def take_llm_run() -> bool:
+    """Count one incident against AQX_LLM_MAX_RUNS_PER_HOUR. False once this hour's runs are used."""
+    cap = config.LLM_MAX_RUNS_PER_HOUR
+    if cap <= 0:
+        return True
+    now = time.monotonic()
+    with _llm_runs_lock:
+        while _llm_runs and now - _llm_runs[0] >= 3600:
+            _llm_runs.popleft()
+        if len(_llm_runs) >= cap:
+            return False
+        _llm_runs.append(now)
+        return True
 
 
 def build_model() -> Any:

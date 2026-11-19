@@ -36,7 +36,7 @@ import numpy as np
 from .. import config
 from ..agents.context import ToolContext
 from ..agents.investigation import run_investigation
-from ..agents.llm import default_pacing_ms, engine_info
+from ..agents.llm import default_pacing_ms, engine_info, take_llm_run, want_llm
 from ..agents.response import run_response
 from ..detect.anomaly import build_anomaly_event
 from ..detect.mewma import CONFIRM_TICKS, MewmaDetector, StateModel, load_baseline
@@ -593,11 +593,16 @@ class Orchestrator:
         try:
             ctx = self._context()
             inc = self.incident
+            mode = self.engine_mode
+            if mode is None and want_llm() and not take_llm_run():
+                mode = "policy"
+                self.engine = engine_info("policy", note="This server's hourly allowance of language-model runs is "
+                                                         "used up, so the built-in policy handles this incident.")
             self._set_phase("investigating")
             self.emit(node="investigation_agent", actor="investigation_agent", type="status", status="running",
                       title="Leak Investigation Agent started on " + inc["anomaly"]["event_id"],
                       detail=f"Decision engine: {self.engine['mode']}", edge=["anomaly_detection", "investigation_agent"])
-            finding, inv, used = run_investigation(ctx, inc["anomaly"], self.engine_mode)
+            finding, inv, used = run_investigation(ctx, inc["anomaly"], mode)
             self._note_engine(used)
             with self.lock:
                 self._inv_session = inv
@@ -616,7 +621,7 @@ class Orchestrator:
                       detail=f"Recommendation from the investigation: {finding['recommendation'].replace('_', ' ')}",
                       edge=["investigation_agent", "response_agent"])
             plan, resp, used2 = run_response(ctx, finding, emitter_for=inv.engine.emitter_for,
-                                             engine_mode=self.engine_mode)
+                                             engine_mode=mode)
             self._note_engine(used2)
             with self.lock:
                 self._resp_session = resp

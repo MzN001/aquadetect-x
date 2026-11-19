@@ -1,0 +1,20 @@
+# What `vercel deploy` leaves out: secrets, local data, and files no build reads.
+.env
+.env.*
+**/.env
+**/.env.*
+.claude
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/.venv
+web/.next
+web/e2e
+web/tests
+backend/tests
+backend/data/*.db
+backend/data/*.db-*
+/docs
+/assets
+/scripts
+/README.md

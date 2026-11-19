@@ -9,6 +9,8 @@ extra evidence is worth gathering, and recommends a safe, energy-aware response.
 Team MAZE: Fuad, Zubair, Abdul Ahad, Sadiq, Farooq · Academic supervisor: Zaid Hadya  
 Built for the Liwa University hackathon *AI Solutions for Energy Optimization Towards Smart Campuses*.
 
+**Live:** https://aquadetect-x.vercel.app
+
 ![Landing page](docs/screenshots/landing.jpg)
 
 | Digital twin | Digital twin, X-ray |
@@ -92,6 +94,25 @@ npm run dev
 ```
 
 Open http://localhost:3000.
+
+### Deploy to Vercel
+
+One Vercel project serves both halves (`vercel.json`, Vercel Services): the Next.js site at `/`
+and the FastAPI backend as a Python function at `/api`, in the Mumbai region (bom1), the closest
+to Abu Dhabi.
+
+```bash
+vercel link --project aquadetect-x
+vercel deploy --prod
+```
+
+The backend keeps the simulation in memory, so a deployment acts as one shared server while
+visitors keep it busy. An idle instance is eventually recycled, and the next visitor starts a
+fresh simulation. A burst of many simultaneous requests can briefly reach a second copy with its
+own state. Without `ANTHROPIC_API_KEY` the deployment runs the built-in policy. With a key, each
+server runs at most 10 incidents an hour on the language model (`AQX_LLM_MAX_RUNS_PER_HOUR`) and
+the policy after that. `backend/shared/` is the deployed backend's copy of `shared/`, and a test
+keeps the two identical.
 
 ### The decision engine
 
@@ -201,6 +222,7 @@ backend/app/
   eval/        seeded benchmark and baselines
   report/      PDF incident report
 shared/        building.json and network.json: one ID per element, used by EPANET and the 3D twin
+backend/shared/  the copy of shared/ that the deployed backend carries
 assets/
   blender/     build_tower.py, which builds the tower and exports the GLB
   osm/         bake_context.py, which converts OpenStreetMap footprints into the scene frame

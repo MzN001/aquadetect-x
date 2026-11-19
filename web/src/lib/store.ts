@@ -155,15 +155,23 @@ export const useAqx = create<AqxState>((set, get) => ({
     const open = () => {
       const es = new EventSource(api.streamUrl());
       source = es;
+      let opened = false;
       es.onopen = () => {
+        opened = true;
         set({ conn: "online" });
         void hydrate();
       };
       es.onerror = () => {
         es.close();
         if (source === es) source = null;
-        set({ conn: "offline" });
         if (retry) clearTimeout(retry);
+        // A stream that was open and then ended (hosts cap request length) reconnects at once
+        // and keeps its status; one that never opened means the backend is down.
+        if (opened) {
+          retry = setTimeout(open, 250);
+          return;
+        }
+        set({ conn: "offline" });
         retry = setTimeout(open, 3000);
       };
       es.addEventListener("sim", (e) => set({ sim: JSON.parse((e as MessageEvent).data) }));

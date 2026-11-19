@@ -12,7 +12,17 @@ import type {
   WorkflowEvent,
 } from "./types";
 
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
+/**
+ * The backend's base URL. NEXT_PUBLIC_API_URL wins when set. Otherwise a page opened on this
+ * machine talks to the local backend on :8000, and a deployed page uses its own origin, where
+ * the host routes /api/* to the backend.
+ */
+export function apiBase(): string {
+  const configured = process.env.NEXT_PUBLIC_API_URL;
+  if (configured !== undefined) return configured.replace(/\/$/, "");
+  const host = typeof window === "undefined" ? "localhost" : window.location.hostname;
+  return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host) ? "http://127.0.0.1:8000" : "";
+}
 
 export class ApiError extends Error {
   constructor(
@@ -27,7 +37,7 @@ export class ApiError extends Error {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(API_URL + path, {
+    res = await fetch(apiBase() + path, {
       ...init,
       headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
       cache: "no-store",
@@ -71,10 +81,10 @@ export const api = {
   sessions: () => request<SessionSummary[]>("/api/sessions"),
   session: (id: string) => request<SessionRecord>(`/api/sessions/${id}`),
   events: (id: string) => request<WorkflowEvent[]>(`/api/sessions/${id}/events`),
-  reportUrl: (id: string) => `${API_URL}/api/sessions/${id}/report.pdf`,
+  reportUrl: (id: string) => `${apiBase()}/api/sessions/${id}/report.pdf`,
 
   evaluation: () => request<Evaluation>("/api/evaluation"),
   runEvaluation: (seed?: number) => post<{ started: boolean }>("/api/evaluation/run", { seed }),
 
-  streamUrl: () => `${API_URL}/api/stream`,
+  streamUrl: () => `${apiBase()}/api/stream`,
 };

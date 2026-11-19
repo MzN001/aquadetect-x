@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 import os
+import tempfile
 from pathlib import Path
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 ROOT = BACKEND_DIR.parent
 SHARED_DIR = ROOT / "shared"
+if not (SHARED_DIR / "network.json").exists():     # a deployed backend ships backend/ only, with a copy
+    SHARED_DIR = BACKEND_DIR / "shared"
 DATA_DIR = BACKEND_DIR / "data"
 CACHE_DIR = DATA_DIR / "cache"
 DB_PATH = DATA_DIR / "aquadetect.db"
@@ -32,8 +35,12 @@ def _load_dotenv() -> None:
 
 _load_dotenv()
 
+ON_VERCEL = bool(os.environ.get("VERCEL"))              # set by Vercel in builds and in functions
+
 if os.environ.get("AQX_DB_PATH", "").strip():           # optional: keep the session database elsewhere
     DB_PATH = Path(os.environ["AQX_DB_PATH"].strip()).expanduser()
+elif ON_VERCEL:                                         # the bundle is read-only; /tmp lasts as long as the instance
+    DB_PATH = Path(tempfile.gettempdir()) / "aquadetect.db"
 
 
 def env_float(name: str, default: float) -> float:
@@ -86,6 +93,14 @@ ENGINE = os.environ.get("AQX_ENGINE", "auto").strip().lower()      # auto | llm 
 LLM_PROVIDER = os.environ.get("AQX_LLM_PROVIDER", "anthropic").strip().lower()
 LLM_MODEL = os.environ.get("AQX_LLM_MODEL", "").strip()
 PACING_MS = env_int("AQX_PACING_MS", -1)                            # -1 → default by engine
+# incidents per hour a language model may run on one server (0 = no limit); a public
+# deployment is capped so a shared link cannot run up the API bill
+LLM_MAX_RUNS_PER_HOUR = env_int("AQX_LLM_MAX_RUNS_PER_HOUR", 10 if ON_VERCEL else 0)
+
+# ---- hosting ----------------------------------------------------------------
+# Vercel ends every request after 300 s, so there the live stream closes itself
+# first and the browser reconnects straight away.
+STREAM_MAX_S = env_float("AQX_STREAM_MAX_S", 240.0 if ON_VERCEL else 0.0)
 
 # ---- embedded-energy assumption (reported, never optimised on) -------------
 EMBEDDED_ENERGY_KWH_PER_M3 = env_float("AQX_EMBEDDED_KWH_PER_M3", 4.0)
