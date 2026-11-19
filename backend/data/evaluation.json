@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-18T21:13:19+00:00",
+ "generated_at": "2026-11-19T06:01:07+00:00",
  "seed": 7,
  "n_cases": 52,
  "composition": {
@@ -14,7 +14,7 @@
   "model": null,
   "note": "Built-in deterministic policy engine, so the benchmark is reproducible and needs no API key."
  },
- "duration_s": 185.8,
+ "duration_s": 152.8,
  "methods": [
   {
    "id": "baseline_a",
@@ -41,7 +41,7 @@
    "response": {
     "n": 36,
     "success_rate": 0.0,
-    "mean_water_loss_m3": 2.9806,
+    "mean_water_loss_m3": 2.981,
     "mean_pump_energy_kwh": 11.3825,
     "mean_unserved_m3": 0.4015,
     "pressure_violations": 11,
@@ -59,11 +59,11 @@
     "tn": 8,
     "precision": 0.814,
     "recall": 0.9722,
-    "mean_delay_min": 20.29
+    "mean_delay_min": 20.43
    },
    "localization": {
     "n": 35,
-    "pipe_accuracy": 0.1714,
+    "pipe_accuracy": 0.1429,
     "zone_accuracy": 0.4286
    },
    "measurements": {
@@ -72,12 +72,12 @@
    },
    "response": {
     "n": 36,
-    "success_rate": 0.2778,
-    "mean_water_loss_m3": 2.5788,
-    "mean_pump_energy_kwh": 11.2672,
-    "mean_unserved_m3": 0.5531,
+    "success_rate": 0.25,
+    "mean_water_loss_m3": 2.7454,
+    "mean_pump_energy_kwh": 11.3285,
+    "mean_unserved_m3": 0.5243,
     "pressure_violations": 0,
-    "unnecessary_interventions": 7
+    "unnecessary_interventions": 6
    }
   },
   {
@@ -91,23 +91,23 @@
     "tn": 16,
     "precision": 1.0,
     "recall": 0.9722,
-    "mean_delay_min": 20.29
+    "mean_delay_min": 20.43
    },
    "localization": {
     "n": 35,
     "pipe_accuracy": 0.9429,
-    "zone_accuracy": 0.9714
+    "zone_accuracy": 1.0
    },
    "measurements": {
-    "mean_count": 4.9767,
-    "mean_cost_min": 21.6512
+    "mean_count": 4.8372,
+    "mean_cost_min": 21.3023
    },
    "response": {
     "n": 36,
-    "success_rate": 0.9167,
-    "mean_water_loss_m3": 0.827,
-    "mean_pump_energy_kwh": 10.5815,
-    "mean_unserved_m3": 0.1925,
+    "success_rate": 0.9722,
+    "mean_water_loss_m3": 0.6744,
+    "mean_pump_energy_kwh": 10.4197,
+    "mean_unserved_m3": 0.2022,
     "pressure_violations": 0,
     "unnecessary_interventions": 0
    }
@@ -124,14 +124,14 @@
     "label": "L11 branch to pantry",
     "zone": "L11-A",
     "level": "L11",
-    "magnitude_lps": 0.2885,
+    "magnitude_lps": 0.2857,
     "position_fraction": 0.693,
     "injected_at_min": 180.0
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 0.2596,
-     "pump_energy_kwh": 6.9305,
+     "water_loss_m3": 0.2572,
+     "pump_energy_kwh": 6.9303,
      "unserved_m3": 3.7805,
      "violation": true,
      "detected": true,
@@ -145,8 +145,8 @@
      "success": false
     },
     "baseline_b": {
-     "water_loss_m3": 0.5192,
-     "pump_energy_kwh": 8.9111,
+     "water_loss_m3": 0.5143,
+     "pump_energy_kwh": 8.9107,
      "unserved_m3": 0.2548,
      "violation": false,
      "detected": true,
@@ -160,8 +160,8 @@
      "success": true
     },
     "aquadetect": {
-     "water_loss_m3": 1.0383,
-     "pump_energy_kwh": 9.0541,
+     "water_loss_m3": 0.9428,
+     "pump_energy_kwh": 8.9288,
      "unserved_m3": 0.0729,
      "violation": false,
      "detected": true,
@@ -169,8 +169,8 @@
      "predicted_id": "P-11-D4",
      "pipe_match": true,
      "zone_match": true,
-     "measurements": 6,
-     "cost_min": 28.0,
+     "measurements": 5,
+     "cost_min": 22.0,
      "action": "close V-11-D4, pump speed 0.89",
      "success": true
     }
@@ -207,18 +207,18 @@
      "success": false
     },
     "baseline_b": {
-     "water_loss_m3": 1.8939,
-     "pump_energy_kwh": 12.9487,
-     "unserved_m3": 0.57,
+     "water_loss_m3": 1.8933,
+     "pump_energy_kwh": 12.9624,
+     "unserved_m3": 0.4303,
      "violation": false,
      "detected": true,
      "delay_min": 15.0,
-     "predicted_id": "P-07-D2",
+     "predicted_id": "P-07-D3",
      "pipe_match": false,
      "zone_match": true,
      "measurements": 0,
      "cost_min": 0.0,
-     "action": "close V-07-D2",
+     "action": "close V-07-D3",
      "success": false
     },
     "aquadetect": {
@@ -254,8 +254,8 @@
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 1.3085,
-     "pump_energy_kwh": 12.8948,
+     "water_loss_m3": 1.3075,
+     "pump_energy_kwh": 12.8947,
      "unserved_m3": 0.0,
      "violation": false,
      "detected": false,
@@ -269,8 +269,8 @@
      "success": false
     },
     "baseline_b": {
-     "water_loss_m3": 1.3085,
-     "pump_energy_kwh": 12.8948,
+     "water_loss_m3": 1.3075,
+     "pump_energy_kwh": 12.8947,
      "unserved_m3": 0.0,
      "violation": false,
      "detected": false,
@@ -284,8 +284,8 @@
      "success": false
     },
     "aquadetect": {
-     "water_loss_m3": 1.3085,
-     "pump_energy_kwh": 12.8948,
+     "water_loss_m3": 1.3075,
+     "pump_energy_kwh": 12.8947,
      "unserved_m3": 0.0,
      "violation": false,
      "detected": false,
@@ -310,14 +310,14 @@
     "label": "L10 cross-connection",
     "zone": "L10-A",
     "level": "L10",
-    "magnitude_lps": 0.2389,
+    "magnitude_lps": 0.2388,
     "position_fraction": 0.478,
     "injected_at_min": 690.0
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 5.2806,
-     "pump_energy_kwh": 13.0949,
+     "water_loss_m3": 5.2795,
+     "pump_energy_kwh": 13.0947,
      "unserved_m3": 0.0,
      "violation": false,
      "detected": false,
@@ -331,8 +331,8 @@
      "success": false
     },
     "baseline_b": {
-     "water_loss_m3": 5.2908,
-     "pump_energy_kwh": 13.0344,
+     "water_loss_m3": 5.2897,
+     "pump_energy_kwh": 13.0343,
      "unserved_m3": 0.6251,
      "violation": false,
      "detected": true,
@@ -346,7 +346,7 @@
      "success": false
     },
     "aquadetect": {
-     "water_loss_m3": 0.7916,
+     "water_loss_m3": 0.7914,
      "pump_energy_kwh": 11.6631,
      "unserved_m3": 0.5895,
      "violation": false,
@@ -417,7 +417,7 @@
      "predicted_id": "P-RB-07",
      "pipe_match": false,
      "zone_match": true,
-     "measurements": 8,
+     "measurements": 9,
      "cost_min": 40.0,
      "action": "close V-06-CB, close V-07-CB, close V-08-CB, close V-RB-2, close V-RB-3, open V-06-XC, open V-07-XC, open V-08-XC, pump speed 0.89",
      "success": true
@@ -434,14 +434,14 @@
     "label": "L03 branch to washrooms, far end",
     "zone": "L03-B",
     "level": "L03",
-    "magnitude_lps": 0.1314,
+    "magnitude_lps": 0.1315,
     "position_fraction": 0.503,
     "injected_at_min": 930.0
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 2.8377,
-     "pump_energy_kwh": 12.2292,
+     "water_loss_m3": 2.8396,
+     "pump_energy_kwh": 12.2294,
      "unserved_m3": 0.0,
      "violation": false,
      "detected": false,
@@ -455,7 +455,7 @@
      "success": false
     },
     "baseline_b": {
-     "water_loss_m3": 0.2759,
+     "water_loss_m3": 0.2761,
      "pump_energy_kwh": 11.8772,
      "unserved_m3": 0.3167,
      "violation": false,
@@ -470,7 +470,7 @@
      "success": true
     },
     "aquadetect": {
-     "water_loss_m3": 0.4335,
+     "water_loss_m3": 0.4338,
      "pump_energy_kwh": 10.9981,
      "unserved_m3": 0.2918,
      "violation": false,
@@ -502,7 +502,7 @@
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 7.5368,
+     "water_loss_m3": 7.5363,
      "pump_energy_kwh": 12.0165,
      "unserved_m3": 0.0,
      "violation": false,
@@ -517,7 +517,7 @@
      "success": false
     },
     "baseline_b": {
-     "water_loss_m3": 7.5385,
+     "water_loss_m3": 7.5381,
      "pump_energy_kwh": 12.0037,
      "unserved_m3": 0.143,
      "violation": false,
@@ -532,7 +532,7 @@
      "success": false
     },
     "aquadetect": {
-     "water_loss_m3": 1.1349,
+     "water_loss_m3": 1.1348,
      "pump_energy_kwh": 7.8367,
      "unserved_m3": 0.1353,
      "violation": false,
@@ -564,7 +564,7 @@
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 3.887,
+     "water_loss_m3": 3.8869,
      "pump_energy_kwh": 11.2881,
      "unserved_m3": 0.0984,
      "violation": true,
@@ -594,7 +594,7 @@
      "success": true
     },
     "aquadetect": {
-     "water_loss_m3": 0.3758,
+     "water_loss_m3": 0.3757,
      "pump_energy_kwh": 3.485,
      "unserved_m3": 0.2152,
      "violation": false,
@@ -626,8 +626,8 @@
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 0.4297,
-     "pump_energy_kwh": 8.3753,
+     "water_loss_m3": 0.4298,
+     "pump_energy_kwh": 8.3756,
      "unserved_m3": 2.9837,
      "violation": true,
      "detected": true,
@@ -641,32 +641,32 @@
      "success": false
     },
     "baseline_b": {
-     "water_loss_m3": 1.7187,
-     "pump_energy_kwh": 10.3249,
-     "unserved_m3": 0.0808,
+     "water_loss_m3": 1.7192,
+     "pump_energy_kwh": 10.3705,
+     "unserved_m3": 0.188,
      "violation": false,
      "detected": true,
      "delay_min": 10.0,
-     "predicted_id": "P-04-D3",
+     "predicted_id": "P-04-D2",
      "pipe_match": false,
      "zone_match": false,
      "measurements": 0,
      "cost_min": 0.0,
-     "action": "close V-04-D3",
+     "action": "close V-04-D2",
      "success": false
     },
     "aquadetect": {
-     "water_loss_m3": 0.2387,
-     "pump_energy_kwh": 8.1487,
-     "unserved_m3": 0.1715,
+     "water_loss_m3": 0.2627,
+     "pump_energy_kwh": 8.2181,
+     "unserved_m3": 0.1714,
      "violation": false,
      "detected": true,
      "delay_min": 10.0,
      "predicted_id": "P-05-D2",
      "pipe_match": true,
      "zone_match": true,
-     "measurements": 5,
-     "cost_min": 20.0,
+     "measurements": 6,
+     "cost_min": 24.0,
      "action": "close V-05-D2, pump speed 0.89",
      "success": true
     }
@@ -688,7 +688,7 @@
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 1.3777,
+     "water_loss_m3": 1.3778,
      "pump_energy_kwh": 12.9645,
      "unserved_m3": 0.0,
      "violation": false,
@@ -719,7 +719,7 @@
     },
     "aquadetect": {
      "water_loss_m3": 0.443,
-     "pump_energy_kwh": 12.0625,
+     "pump_energy_kwh": 12.0654,
      "unserved_m3": 0.0,
      "violation": false,
      "detected": true,
@@ -750,7 +750,7 @@
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 2.9464,
+     "water_loss_m3": 2.9462,
      "pump_energy_kwh": 13.0641,
      "unserved_m3": 0.0,
      "violation": false,
@@ -765,7 +765,7 @@
      "success": false
     },
     "baseline_b": {
-     "water_loss_m3": 2.9464,
+     "water_loss_m3": 2.9462,
      "pump_energy_kwh": 12.9951,
      "unserved_m3": 0.6969,
      "violation": false,
@@ -780,7 +780,7 @@
      "success": false
     },
     "aquadetect": {
-     "water_loss_m3": 0.4911,
+     "water_loss_m3": 0.491,
      "pump_energy_kwh": 11.8123,
      "unserved_m3": 0.6865,
      "violation": false,
@@ -812,8 +812,8 @@
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 3.9422,
-     "pump_energy_kwh": 12.9256,
+     "water_loss_m3": 3.9421,
+     "pump_energy_kwh": 12.9255,
      "unserved_m3": 0.0,
      "violation": false,
      "detected": false,
@@ -874,8 +874,8 @@
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 2.0041,
-     "pump_energy_kwh": 12.4965,
+     "water_loss_m3": 2.0044,
+     "pump_energy_kwh": 12.4966,
      "unserved_m3": 0.0,
      "violation": false,
      "detected": false,
@@ -889,7 +889,7 @@
      "success": false
     },
     "baseline_b": {
-     "water_loss_m3": 2.0041,
+     "water_loss_m3": 2.0044,
      "pump_energy_kwh": 12.4481,
      "unserved_m3": 0.529,
      "violation": false,
@@ -904,17 +904,17 @@
      "success": false
     },
     "aquadetect": {
-     "water_loss_m3": 0.4454,
-     "pump_energy_kwh": 11.456,
-     "unserved_m3": 0.367,
+     "water_loss_m3": 0.4733,
+     "pump_energy_kwh": 11.4748,
+     "unserved_m3": 0.3609,
      "violation": false,
      "detected": true,
      "delay_min": 30.0,
      "predicted_id": "P-03-D1",
      "pipe_match": true,
      "zone_match": true,
-     "measurements": 6,
-     "cost_min": 26.0,
+     "measurements": 7,
+     "cost_min": 32.0,
      "action": "close V-03-D1, pump speed 0.89",
      "success": true
     }
@@ -998,8 +998,8 @@
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 2.5178,
-     "pump_energy_kwh": 11.2884,
+     "water_loss_m3": 2.5181,
+     "pump_energy_kwh": 11.2886,
      "unserved_m3": 0.0,
      "violation": false,
      "detected": false,
@@ -1013,8 +1013,8 @@
      "success": false
     },
     "baseline_b": {
-     "water_loss_m3": 2.5184,
-     "pump_energy_kwh": 11.2588,
+     "water_loss_m3": 2.5187,
+     "pump_energy_kwh": 11.259,
      "unserved_m3": 0.1303,
      "violation": false,
      "detected": true,
@@ -1028,7 +1028,7 @@
      "success": false
     },
     "aquadetect": {
-     "water_loss_m3": 0.4128,
+     "water_loss_m3": 0.4129,
      "pump_energy_kwh": 7.7967,
      "unserved_m3": 0.1129,
      "violation": false,
@@ -1060,7 +1060,7 @@
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 3.4994,
+     "water_loss_m3": 3.4991,
      "pump_energy_kwh": 7.681,
      "unserved_m3": 0.0785,
      "violation": true,
@@ -1090,7 +1090,7 @@
      "success": true
     },
     "aquadetect": {
-     "water_loss_m3": 0.6999,
+     "water_loss_m3": 0.6998,
      "pump_energy_kwh": 4.009,
      "unserved_m3": 0.0284,
      "violation": false,
@@ -1137,32 +1137,32 @@
      "success": false
     },
     "baseline_b": {
-     "water_loss_m3": 6.0762,
-     "pump_energy_kwh": 11.9641,
-     "unserved_m3": 0.1725,
+     "water_loss_m3": 6.0756,
+     "pump_energy_kwh": 11.9727,
+     "unserved_m3": 0.0793,
      "violation": false,
      "detected": true,
      "delay_min": 10.0,
-     "predicted_id": "P-00-D2",
+     "predicted_id": "P-00-D3",
      "pipe_match": false,
      "zone_match": false,
      "measurements": 0,
      "cost_min": 0.0,
-     "action": "close V-00-D2",
+     "action": "close V-00-D3",
      "success": false
     },
     "aquadetect": {
-     "water_loss_m3": 1.1875,
-     "pump_energy_kwh": 9.3552,
+     "water_loss_m3": 0.7634,
+     "pump_energy_kwh": 8.7186,
      "unserved_m3": 0.0,
      "violation": false,
      "detected": true,
      "delay_min": 10.0,
-     "predicted_id": "P-RB-00",
-     "pipe_match": true,
+     "predicted_id": "P-RB-01",
+     "pipe_match": false,
      "zone_match": true,
-     "measurements": 7,
-     "cost_min": 36.0,
+     "measurements": 3,
+     "cost_min": 12.0,
      "action": "close V-00-CB, close V-01-CB, close V-02-CB, close V-RB-0, close V-RB-1, open V-00-XC, open V-01-XC, open V-02-XC, pump speed 0.89",
      "success": true
     }
@@ -1178,14 +1178,14 @@
     "label": "L03 branch to washrooms, core side",
     "zone": "L03-A",
     "level": "L03",
-    "magnitude_lps": 0.2663,
+    "magnitude_lps": 0.267,
     "position_fraction": 0.598,
     "injected_at_min": 450.0
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 5.7502,
-     "pump_energy_kwh": 13.3624,
+     "water_loss_m3": 5.7676,
+     "pump_energy_kwh": 13.3642,
      "unserved_m3": 0.0,
      "violation": false,
      "detected": false,
@@ -1199,8 +1199,8 @@
      "success": false
     },
     "baseline_b": {
-     "water_loss_m3": 5.7502,
-     "pump_energy_kwh": 13.2822,
+     "water_loss_m3": 5.7676,
+     "pump_energy_kwh": 13.284,
      "unserved_m3": 0.7759,
      "violation": false,
      "detected": true,
@@ -1214,17 +1214,17 @@
      "success": false
     },
     "aquadetect": {
-     "water_loss_m3": 1.0384,
-     "pump_energy_kwh": 11.8987,
-     "unserved_m3": 0.5232,
+     "water_loss_m3": 1.1215,
+     "pump_energy_kwh": 11.9231,
+     "unserved_m3": 0.5136,
      "violation": false,
      "detected": true,
      "delay_min": 15.0,
      "predicted_id": "P-03-D1",
      "pipe_match": true,
      "zone_match": true,
-     "measurements": 6,
-     "cost_min": 26.0,
+     "measurements": 7,
+     "cost_min": 32.0,
      "action": "close V-03-D1, pump speed 0.89",
      "success": true
     }
@@ -1261,32 +1261,32 @@
      "success": false
     },
     "baseline_b": {
-     "water_loss_m3": 1.5234,
-     "pump_energy_kwh": 12.8726,
-     "unserved_m3": 0.4438,
+     "water_loss_m3": 1.5228,
+     "pump_energy_kwh": 12.8987,
+     "unserved_m3": 0.1718,
      "violation": false,
      "detected": true,
      "delay_min": 55.0,
-     "predicted_id": "P-00-D2",
+     "predicted_id": "P-00-D3",
      "pipe_match": false,
      "zone_match": true,
      "measurements": 0,
      "cost_min": 0.0,
-     "action": "close V-00-D2",
+     "action": "close V-00-D3",
      "success": false
     },
     "aquadetect": {
-     "water_loss_m3": 0.4429,
-     "pump_energy_kwh": 11.9584,
-     "unserved_m3": 0.5364,
+     "water_loss_m3": 0.4218,
+     "pump_energy_kwh": 11.9387,
+     "unserved_m3": 0.5511,
      "violation": false,
      "detected": true,
      "delay_min": 55.0,
      "predicted_id": "P-00-CB",
      "pipe_match": true,
      "zone_match": true,
-     "measurements": 6,
-     "cost_min": 26.0,
+     "measurements": 5,
+     "cost_min": 22.0,
      "action": "close V-00-CB, pump speed 0.89",
      "success": true
     }
@@ -1308,7 +1308,7 @@
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 3.191,
+     "water_loss_m3": 3.1909,
      "pump_energy_kwh": 12.883,
      "unserved_m3": 0.0,
      "violation": false,
@@ -1338,19 +1338,19 @@
      "success": true
     },
     "aquadetect": {
-     "water_loss_m3": 3.191,
-     "pump_energy_kwh": 12.883,
-     "unserved_m3": 0.0,
+     "water_loss_m3": 0.6509,
+     "pump_energy_kwh": 11.73,
+     "unserved_m3": 0.3012,
      "violation": false,
      "detected": true,
      "delay_min": 30.0,
      "predicted_id": "P-XT-B",
      "pipe_match": true,
      "zone_match": true,
-     "measurements": 6,
-     "cost_min": 27.0,
-     "action": "inspect",
-     "success": false
+     "measurements": 5,
+     "cost_min": 23.0,
+     "action": "close V-XT-A, close V-XT-B, pump speed 0.89",
+     "success": true
     }
    }
   },
@@ -1370,8 +1370,8 @@
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 3.7022,
-     "pump_energy_kwh": 12.6368,
+     "water_loss_m3": 3.7032,
+     "pump_energy_kwh": 12.6369,
      "unserved_m3": 0.0,
      "violation": false,
      "detected": false,
@@ -1385,7 +1385,7 @@
      "success": false
     },
     "baseline_b": {
-     "water_loss_m3": 0.4096,
+     "water_loss_m3": 0.4097,
      "pump_energy_kwh": 12.2805,
      "unserved_m3": 0.6152,
      "violation": false,
@@ -1400,7 +1400,7 @@
      "success": true
     },
     "aquadetect": {
-     "water_loss_m3": 0.6661,
+     "water_loss_m3": 0.6663,
      "pump_energy_kwh": 11.4147,
      "unserved_m3": 0.368,
      "violation": false,
@@ -1410,7 +1410,7 @@
      "pipe_match": true,
      "zone_match": true,
      "measurements": 5,
-     "cost_min": 22.0,
+     "cost_min": 25.0,
      "action": "close V-08-D1, pump speed 0.89",
      "success": true
     }
@@ -1426,7 +1426,7 @@
     "label": "Riser A, L08 to L09",
     "zone": "RA-S3",
     "level": "L09",
-    "magnitude_lps": 0.1188,
+    "magnitude_lps": 0.1186,
     "position_fraction": 0.376,
     "injected_at_min": 930.0
    },
@@ -1447,12 +1447,12 @@
      "success": false
     },
     "baseline_b": {
-     "water_loss_m3": 2.5805,
-     "pump_energy_kwh": 12.1669,
-     "unserved_m3": 0.4048,
+     "water_loss_m3": 2.5804,
+     "pump_energy_kwh": 12.1681,
+     "unserved_m3": 0.3917,
      "violation": false,
      "detected": true,
-     "delay_min": 25.0,
+     "delay_min": 30.0,
      "predicted_id": "P-08-XC",
      "pipe_match": false,
      "zone_match": false,
@@ -1462,12 +1462,12 @@
      "success": false
     },
     "aquadetect": {
-     "water_loss_m3": 0.5328,
-     "pump_energy_kwh": 11.1149,
+     "water_loss_m3": 0.5684,
+     "pump_energy_kwh": 11.1336,
      "unserved_m3": 0.0,
      "violation": false,
      "detected": true,
-     "delay_min": 25.0,
+     "delay_min": 30.0,
      "predicted_id": "P-RA-09",
      "pipe_match": true,
      "zone_match": true,
@@ -1494,8 +1494,8 @@
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 5.4632,
-     "pump_energy_kwh": 11.8417,
+     "water_loss_m3": 5.4625,
+     "pump_energy_kwh": 11.8416,
      "unserved_m3": 0.0,
      "violation": false,
      "detected": false,
@@ -1509,8 +1509,8 @@
      "success": false
     },
     "baseline_b": {
-     "water_loss_m3": 5.4632,
-     "pump_energy_kwh": 11.8269,
+     "water_loss_m3": 5.4625,
+     "pump_energy_kwh": 11.8268,
      "unserved_m3": 0.1668,
      "violation": false,
      "detected": true,
@@ -1524,7 +1524,7 @@
      "success": false
     },
     "aquadetect": {
-     "water_loss_m3": 0.8346,
+     "water_loss_m3": 0.8345,
      "pump_energy_kwh": 7.8279,
      "unserved_m3": 0.137,
      "violation": false,
@@ -1556,7 +1556,7 @@
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 4.541,
+     "water_loss_m3": 4.5408,
      "pump_energy_kwh": 7.7557,
      "unserved_m3": 0.0981,
      "violation": true,
@@ -1571,8 +1571,8 @@
      "success": false
     },
     "baseline_b": {
-     "water_loss_m3": 7.2686,
-     "pump_energy_kwh": 11.5774,
+     "water_loss_m3": 7.2684,
+     "pump_energy_kwh": 11.5773,
      "unserved_m3": 0.0283,
      "violation": false,
      "detected": true,
@@ -1612,14 +1612,14 @@
     "label": "L05 branch to pantry",
     "zone": "L05-A",
     "level": "L05",
-    "magnitude_lps": 0.1844,
+    "magnitude_lps": 0.1837,
     "position_fraction": 0.624,
     "injected_at_min": 180.0
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 0.166,
-     "pump_energy_kwh": 6.9371,
+     "water_loss_m3": 0.1653,
+     "pump_energy_kwh": 6.937,
      "unserved_m3": 3.7449,
      "violation": true,
      "detected": true,
@@ -1633,8 +1633,8 @@
      "success": false
     },
     "baseline_b": {
-     "water_loss_m3": 0.3319,
-     "pump_energy_kwh": 8.8938,
+     "water_loss_m3": 0.3306,
+     "pump_energy_kwh": 8.8937,
      "unserved_m3": 0.2646,
      "violation": false,
      "detected": true,
@@ -1648,17 +1648,17 @@
      "success": true
     },
     "aquadetect": {
-     "water_loss_m3": 0.6085,
-     "pump_energy_kwh": 8.8988,
-     "unserved_m3": 0.0713,
+     "water_loss_m3": 0.551,
+     "pump_energy_kwh": 8.7745,
+     "unserved_m3": 0.0714,
      "violation": false,
      "detected": true,
      "delay_min": 10.0,
      "predicted_id": "P-05-D4",
      "pipe_match": true,
      "zone_match": true,
-     "measurements": 5,
-     "cost_min": 24.0,
+     "measurements": 4,
+     "cost_min": 18.0,
      "action": "close V-05-D4, pump speed 0.89",
      "success": true
     }
@@ -1680,7 +1680,7 @@
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 1.6562,
+     "water_loss_m3": 1.6563,
      "pump_energy_kwh": 12.9657,
      "unserved_m3": 0.0,
      "violation": false,
@@ -1695,7 +1695,7 @@
      "success": false
     },
     "baseline_b": {
-     "water_loss_m3": 1.6596,
+     "water_loss_m3": 1.6597,
      "pump_energy_kwh": 12.8721,
      "unserved_m3": 0.9577,
      "violation": false,
@@ -1742,7 +1742,7 @@
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 2.6341,
+     "water_loss_m3": 2.6347,
      "pump_energy_kwh": 13.0448,
      "unserved_m3": 0.0,
      "violation": false,
@@ -1757,7 +1757,7 @@
      "success": false
     },
     "baseline_b": {
-     "water_loss_m3": 2.6341,
+     "water_loss_m3": 2.6347,
      "pump_energy_kwh": 12.9755,
      "unserved_m3": 0.7016,
      "violation": false,
@@ -1772,17 +1772,17 @@
      "success": false
     },
     "aquadetect": {
-     "water_loss_m3": 0.5488,
-     "pump_energy_kwh": 11.8819,
-     "unserved_m3": 0.6228,
+     "water_loss_m3": 0.5123,
+     "pump_energy_kwh": 11.8618,
+     "unserved_m3": 0.628,
      "violation": false,
      "detected": true,
      "delay_min": 20.0,
      "predicted_id": "P-04-D4",
      "pipe_match": true,
      "zone_match": true,
-     "measurements": 7,
-     "cost_min": 32.0,
+     "measurements": 6,
+     "cost_min": 26.0,
      "action": "close V-04-D4, pump speed 0.89",
      "success": true
     }
@@ -1798,14 +1798,14 @@
     "label": "L02 cross-connection",
     "zone": "L02-A",
     "level": "L02",
-    "magnitude_lps": 0.3303,
+    "magnitude_lps": 0.3302,
     "position_fraction": 0.301,
     "injected_at_min": 690.0
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 7.134,
-     "pump_energy_kwh": 13.2841,
+     "water_loss_m3": 7.1329,
+     "pump_energy_kwh": 13.284,
      "unserved_m3": 0.0,
      "violation": false,
      "detected": false,
@@ -1819,7 +1819,7 @@
      "success": false
     },
     "baseline_b": {
-     "water_loss_m3": 0.6936,
+     "water_loss_m3": 0.6935,
      "pump_energy_kwh": 12.6062,
      "unserved_m3": 0.6232,
      "violation": false,
@@ -1834,7 +1834,7 @@
      "success": true
     },
     "aquadetect": {
-     "water_loss_m3": 1.0899,
+     "water_loss_m3": 1.0898,
      "pump_energy_kwh": 11.6998,
      "unserved_m3": 0.5699,
      "violation": false,
@@ -1897,7 +1897,7 @@
     },
     "aquadetect": {
      "water_loss_m3": 0.3064,
-     "pump_energy_kwh": 11.3516,
+     "pump_energy_kwh": 11.3506,
      "unserved_m3": 0.0,
      "violation": false,
      "detected": true,
@@ -1922,14 +1922,14 @@
     "label": "L08 branch to washrooms, core side",
     "zone": "L08-A",
     "level": "L08",
-    "magnitude_lps": 0.1915,
+    "magnitude_lps": 0.1916,
     "position_fraction": 0.242,
     "injected_at_min": 930.0
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 4.1607,
-     "pump_energy_kwh": 12.3486,
+     "water_loss_m3": 4.1626,
+     "pump_energy_kwh": 12.3488,
      "unserved_m3": 0.0,
      "violation": false,
      "detected": false,
@@ -1943,8 +1943,8 @@
      "success": false
     },
     "baseline_b": {
-     "water_loss_m3": 4.1643,
-     "pump_energy_kwh": 12.3094,
+     "water_loss_m3": 4.1662,
+     "pump_energy_kwh": 12.3096,
      "unserved_m3": 0.4272,
      "violation": false,
      "detected": true,
@@ -1958,7 +1958,7 @@
      "success": false
     },
     "aquadetect": {
-     "water_loss_m3": 0.7459,
+     "water_loss_m3": 0.7463,
      "pump_energy_kwh": 11.0758,
      "unserved_m3": 0.2997,
      "violation": false,
@@ -1967,8 +1967,8 @@
      "predicted_id": "P-08-D1",
      "pipe_match": true,
      "zone_match": true,
-     "measurements": 7,
-     "cost_min": 30.0,
+     "measurements": 6,
+     "cost_min": 29.0,
      "action": "close V-08-D1, pump speed 0.89",
      "success": true
     }
@@ -1990,8 +1990,8 @@
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 6.8847,
-     "pump_energy_kwh": 11.9596,
+     "water_loss_m3": 6.8841,
+     "pump_energy_kwh": 11.9595,
      "unserved_m3": 0.0,
      "violation": false,
      "detected": false,
@@ -2005,7 +2005,7 @@
      "success": false
     },
     "baseline_b": {
-     "water_loss_m3": 6.8876,
+     "water_loss_m3": 6.887,
      "pump_energy_kwh": 11.9435,
      "unserved_m3": 0.1814,
      "violation": false,
@@ -2020,7 +2020,7 @@
      "success": false
     },
     "aquadetect": {
-     "water_loss_m3": 1.2175,
+     "water_loss_m3": 1.2174,
      "pump_energy_kwh": 7.8367,
      "unserved_m3": 0.1292,
      "violation": false,
@@ -2052,8 +2052,8 @@
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 3.5422,
-     "pump_energy_kwh": 11.2492,
+     "water_loss_m3": 3.5421,
+     "pump_energy_kwh": 11.249,
      "unserved_m3": 0.0964,
      "violation": true,
      "detected": true,
@@ -2068,33 +2068,33 @@
     },
     "baseline_b": {
      "water_loss_m3": 3.5428,
-     "pump_energy_kwh": 11.269,
-     "unserved_m3": 0.0056,
+     "pump_energy_kwh": 11.2672,
+     "unserved_m3": 0.0279,
      "violation": false,
      "detected": true,
      "delay_min": 10.0,
-     "predicted_id": "P-11-D3",
+     "predicted_id": "P-11-D2",
      "pipe_match": false,
      "zone_match": false,
      "measurements": 0,
      "cost_min": 0.0,
-     "action": "close V-11-D3",
+     "action": "close V-11-D2",
      "success": false
     },
     "aquadetect": {
-     "water_loss_m3": 3.245,
-     "pump_energy_kwh": 10.3776,
-     "unserved_m3": 0.0,
+     "water_loss_m3": 0.7353,
+     "pump_energy_kwh": 3.8928,
+     "unserved_m3": 0.1985,
      "violation": false,
      "detected": true,
      "delay_min": 10.0,
-     "predicted_id": "P-RB-11",
-     "pipe_match": false,
-     "zone_match": false,
-     "measurements": 6,
-     "cost_min": 32.0,
-     "action": "close V-09-CB, close V-10-CB, close V-11-CB, close V-RB-3, close V-XT-B, open V-09-XC, open V-10-XC, open V-11-XC, pump speed 0.89",
-     "success": false
+     "predicted_id": "P-XT-B",
+     "pipe_match": true,
+     "zone_match": true,
+     "measurements": 7,
+     "cost_min": 44.0,
+     "action": "close V-XT-A, close V-XT-B, pump speed 0.89",
+     "success": true
     }
    }
   },
@@ -2108,14 +2108,14 @@
     "label": "L06 branch to drinking fountains",
     "zone": "L06-B",
     "level": "L06",
-    "magnitude_lps": 0.3061,
+    "magnitude_lps": 0.3053,
     "position_fraction": 0.537,
     "injected_at_min": 180.0
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 0.2755,
-     "pump_energy_kwh": 7.3547,
+     "water_loss_m3": 0.2748,
+     "pump_energy_kwh": 7.3546,
      "unserved_m3": 3.0778,
      "violation": true,
      "detected": true,
@@ -2129,23 +2129,23 @@
      "success": false
     },
     "baseline_b": {
-     "water_loss_m3": 0.551,
-     "pump_energy_kwh": 8.9446,
-     "unserved_m3": 0.0747,
+     "water_loss_m3": 6.5398,
+     "pump_energy_kwh": 11.9981,
+     "unserved_m3": 0.1859,
      "violation": false,
      "detected": true,
      "delay_min": 10.0,
-     "predicted_id": "P-06-D3",
-     "pipe_match": true,
+     "predicted_id": "P-06-D2",
+     "pipe_match": false,
      "zone_match": true,
      "measurements": 0,
      "cost_min": 0.0,
-     "action": "close V-06-D3",
-     "success": true
+     "action": "close V-06-D2",
+     "success": false
     },
     "aquadetect": {
-     "water_loss_m3": 1.0101,
-     "pump_energy_kwh": 8.9053,
+     "water_loss_m3": 1.0075,
+     "pump_energy_kwh": 8.9051,
      "unserved_m3": 0.0745,
      "violation": false,
      "detected": true,
@@ -2176,7 +2176,7 @@
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 1.7545,
+     "water_loss_m3": 1.7546,
      "pump_energy_kwh": 12.9491,
      "unserved_m3": 0.0,
      "violation": false,
@@ -2206,8 +2206,8 @@
      "success": false
     },
     "aquadetect": {
-     "water_loss_m3": 0.3931,
-     "pump_energy_kwh": 11.9092,
+     "water_loss_m3": 0.4175,
+     "pump_energy_kwh": 11.927,
      "unserved_m3": 0.0,
      "violation": false,
      "detected": true,
@@ -2216,7 +2216,7 @@
      "pipe_match": true,
      "zone_match": true,
      "measurements": 7,
-     "cost_min": 32.0,
+     "cost_min": 36.0,
      "action": "close V-03-CA, close V-04-CA, close V-05-CA, close V-RA-1, close V-RA-2, open V-03-XC, open V-04-XC, open V-05-XC, pump speed 0.89",
      "success": true
     }
@@ -2238,8 +2238,8 @@
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 3.526,
-     "pump_energy_kwh": 13.1115,
+     "water_loss_m3": 3.5256,
+     "pump_energy_kwh": 13.1114,
      "unserved_m3": 0.0,
      "violation": false,
      "detected": false,
@@ -2253,8 +2253,8 @@
      "success": false
     },
     "baseline_b": {
-     "water_loss_m3": 3.5353,
-     "pump_energy_kwh": 13.041,
+     "water_loss_m3": 3.5349,
+     "pump_energy_kwh": 13.0409,
      "unserved_m3": 0.7176,
      "violation": false,
      "detected": true,
@@ -2268,7 +2268,7 @@
      "success": false
     },
     "aquadetect": {
-     "water_loss_m3": 0.5364,
+     "water_loss_m3": 0.5363,
      "pump_energy_kwh": 11.7941,
      "unserved_m3": 0.6659,
      "violation": false,
@@ -2300,7 +2300,7 @@
    },
    "outcomes": {
     "baseline_a": {
-     "water_loss_m3": 2.702,
+     "water_loss_m3": 2.7019,
      "pump_energy_kwh": 12.8165,
      "unserved_m3": 0.0,
      "violation": false,
@@ -2315,18 +2315,18 @@
      "success": false
     },
     "baseline_b": {
-     "water_loss_m3": 2.7041,
-     "pump_energy_kwh": 12.7798,
-     "unserved_m3": 0.3911,
+     "water_loss_m3": 2.7036,
+     "pump_energy_kwh": 12.7869,
+     "unserved_m3": 0.3151,
      "violation": false,
      "detected": true,
      "delay_min": 55.0,
-     "predicted_id": "P-07-D2",
+     "predicted_id": "P-07-D3",
      "pipe_match": false,
      "zone_match": true,
      "measurements": 0,
      "cost_min": 0.0,
-     "action": "close V-07-D2",
+     "action": "close V-07-D3",
      "success": false
     },
     "aquadetect": {
@@ -2401,8 +2401,8 @@
      "predicted_id": "D-08-1",
      "pipe_match": true,
      "zone_match": true,
-     "measurements": 4,
-     "cost_min": 15.0,
+     "measurements": 5,
+     "cost_min": 21.0,
      "action": "none (classified as metered demand)",
      "success": null
     }
@@ -2502,17 +2502,17 @@
     },
     "baseline_b": {
      "water_loss_m3": 0.0,
-     "pump_energy_kwh": 12.2272,
-     "unserved_m3": 0.4024,
+     "pump_energy_kwh": 11.8543,
+     "unserved_m3": 3.4009,
      "violation": false,
      "detected": true,
      "delay_min": 25.0,
-     "predicted_id": "P-10-XC",
+     "predicted_id": "P-09-XC",
      "pipe_match": false,
-     "zone_match": false,
+     "zone_match": true,
      "measurements": 0,
      "cost_min": 0.0,
-     "action": "close V-10-CA",
+     "action": "close V-09-CA",
      "success": null
     },
     "aquadetect": {
@@ -2526,7 +2526,7 @@
      "pipe_match": true,
      "zone_match": true,
      "measurements": 3,
-     "cost_min": 11.0,
+     "cost_min": 13.0,
      "action": "none (classified as metered demand)",
      "success": null
     }
@@ -2626,17 +2626,17 @@
     },
     "baseline_b": {
      "water_loss_m3": 0.0,
-     "pump_energy_kwh": 12.7705,
-     "unserved_m3": 3.8567,
+     "pump_energy_kwh": 13.127,
+     "unserved_m3": 0.2123,
      "violation": false,
      "detected": true,
      "delay_min": 10.0,
-     "predicted_id": "P-00-D2",
+     "predicted_id": "P-00-D3",
      "pipe_match": false,
      "zone_match": true,
      "measurements": 0,
      "cost_min": 0.0,
-     "action": "close V-00-D2",
+     "action": "close V-00-D3",
      "success": null
     },
     "aquadetect": {
@@ -2688,17 +2688,17 @@
     },
     "baseline_b": {
      "water_loss_m3": 0.0,
-     "pump_energy_kwh": 12.7339,
-     "unserved_m3": 0.4972,
+     "pump_energy_kwh": 12.7802,
+     "unserved_m3": 0.0,
      "violation": false,
      "detected": true,
      "delay_min": 70.0,
-     "predicted_id": "P-01-XC",
+     "predicted_id": "P-00-XC",
      "pipe_match": false,
-     "zone_match": false,
+     "zone_match": true,
      "measurements": 0,
      "cost_min": 0.0,
-     "action": "close V-01-CA",
+     "action": "inspect",
      "success": null
     },
     "aquadetect": {
@@ -2711,8 +2711,8 @@
      "predicted_id": "D-00-1",
      "pipe_match": true,
      "zone_match": true,
-     "measurements": 4,
-     "cost_min": 14.0,
+     "measurements": 2,
+     "cost_min": 7.0,
      "action": "none (classified as metered demand)",
      "success": null
     }

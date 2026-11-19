@@ -32,15 +32,30 @@ SHARED = ROOT / "shared"
 # --------------------------------------------------------------------------
 # Geometry (scene frame, metres). See shared/building.json -> frame.
 # --------------------------------------------------------------------------
-RISER_X = 15.2          # risers sit in shafts at both ends of the corridor
-TEE_X = 12.0            # floor tee where the feed meets the branches
-DEMAND_X = 14.6         # wet areas near the four corners of the plate
-DEMAND_Z = 8.6
+# Risers stand in service shafts, as in practice: riser A in the main core beside the lifts,
+# riser B in the stair core at the far end. Each floor's tee sits in the corridor ceiling nearby.
+RISERS = {"A": (14.2, -4.2), "B": (-15.6, 3.6)}       # (x, z)
+TEES = {"A": (11.0, -1.8), "B": (-12.6, 1.6)}
+CORRIDOR_Z = -0.6       # the basement run and the roof tie follow the central corridor line
 CEILING_DROP = 0.6      # mains run 0.6 m below the slab above
 FIXTURE_HEIGHT = 1.0    # demand node elevation above finished floor
 BASEMENT_Y = -3.0       # plant-room pipe centreline
 ROOF_PIPE_OFFSET = 0.7  # roof tie height above the roof slab
-SIDES = {"A": 1.0, "B": -1.0}
+SIDES = ("A", "B")
+
+# Where each fixture group sits on its floor, (x, z). Washrooms are stacked floor above floor beside
+# the risers, which is how towers are plumbed; the other rooms sit where the floor's use puts them.
+# k=1 core-side washrooms and k=4 are fed from tee A; k=2 far-end washrooms and k=3 from tee B.
+SPOTS_DEFAULT = {1: (12.4, -8.6), 2: (-14.2, -7.8), 3: (-7.2, 0.9), 4: (8.4, 6.4)}
+SPOTS_LEVEL = {
+    "L00": {3: (-5.5, 8.7), 4: (3.8, -8.4)},     # coffee kiosk by the lobby, kitchen at the back of house
+    "L04": {3: (-13.2, 7.4), 4: (4.8, 8.2)},     # ablution rooms beside the two prayer rooms
+    "L07": {3: (-1.5, 7.9), 4: (6.8, -8.3)},     # lab sinks along the windows, workshop wash-down at the back
+    "L08": {3: (-8.8, -3.2), 4: (-3.0, 8.0)},    # safety shower at the lab door, lab sinks along the windows
+    "L09": {3: (-8.8, -3.2), 4: (-3.0, 8.0)},
+}
+# runs that go out to the facade first and then along it (benches under the windows)
+ALONG_FACADE = {("L07", 3), ("L08", 4), ("L09", 4)}
 
 # --------------------------------------------------------------------------
 # Hydraulic attributes
@@ -51,6 +66,8 @@ DIAMETER = {            # internal diameters, mm
     "riser_low": 65.0, "riser_high": 50.0, "roof": 40.0,
     "feed": 40.0, "cross": 32.0, "branch": 25.0,
 }
+# branch bore by what it serves: flush valves, ablution taps and kitchens need more than a pantry tap
+BRANCH_DIA = {"washroom": 32.0, "pantry": 20.0, "lab": 25.0, "ablution": 32.0, "kitchen": 32.0, "safety": 32.0}
 MINOR_K = {"suction": 1.5, "header": 2.5, "header_branch": 1.5, "riser": 0.6,
            "roof": 1.5, "feed": 3.0, "cross": 2.0, "branch": 4.0}
 
@@ -199,20 +216,21 @@ def build():
              label="Break tank", head=RESERVOIR_HEAD_M)
     add_node("J-PIN", "junction", [9.0, BASEMENT_Y, -5.5], zone="PLANT", label="Pump suction")
     add_node("J-POUT", "junction", [10.6, BASEMENT_Y, -5.5], zone="PLANT", label="Pump discharge")
-    add_node("J-HDR", "junction", [RISER_X, BASEMENT_Y, -3.0], zone="PLANT", label="Header tee")
-    add_node("J-A-BASE", "junction", [RISER_X, BASEMENT_Y, 0.0], zone="RA-S0", label="Riser A base")
-    add_node("J-B-BASE", "junction", [-RISER_X, BASEMENT_Y, 0.0], zone="RB-S0", label="Riser B base")
+    (ax, az), (bx, bz) = RISERS["A"], RISERS["B"]
+    add_node("J-HDR", "junction", [ax, BASEMENT_Y, -5.5], zone="PLANT", label="Header tee")
+    add_node("J-A-BASE", "junction", [ax, BASEMENT_Y, az], zone="RA-S0", label="Riser A base")
+    add_node("J-B-BASE", "junction", [bx, BASEMENT_Y, bz], zone="RB-S0", label="Riser B base")
 
     add_pipe("P-SUC", "RES", "J-PIN", "suction", DIAMETER["suction"], MINOR_K["suction"], None, "PLANT",
              "Pump suction", path=[[5.5, BASEMENT_Y, -5.5], node_pos["J-PIN"]], leak=False)
     add_pipe("P-HDR", "J-POUT", "J-HDR", "header", DIAMETER["header"], MINOR_K["header"], None, "PLANT",
-             "Discharge header",
-             path=[node_pos["J-POUT"], [RISER_X, BASEMENT_Y, -5.5], node_pos["J-HDR"]], leak=False)
+             "Discharge header", leak=False)
     add_pipe("P-HA", "J-HDR", "J-A-BASE", "header", DIAMETER["header_branch"], MINOR_K["header_branch"],
              None, "PLANT", "Header to riser A", leak=False)
     add_pipe("P-HB", "J-HDR", "J-B-BASE", "header", DIAMETER["header_branch"], MINOR_K["header_branch"],
              None, "PLANT", "Header to riser B",
-             path=[node_pos["J-HDR"], [-RISER_X, BASEMENT_Y, -3.0], node_pos["J-B-BASE"]], leak=False)
+             path=[node_pos["J-HDR"], [ax + 1.2, BASEMENT_Y, -5.5], [ax + 1.2, BASEMENT_Y, CORRIDOR_Z],
+                   [bx, BASEMENT_Y, CORRIDOR_Z], node_pos["J-B-BASE"]], leak=False)
 
     pump = {"id": "PU-1", "from": "J-PIN", "to": "J-POUT",
             "pos": r3([9.8, BASEMENT_Y, -5.5]), "zone": "PLANT",
@@ -226,14 +244,15 @@ def build():
         n = int(code)
         return 0 if n <= 2 else 1 if n <= 5 else 2 if n <= 8 else 3
 
-    for side, sx in SIDES.items():
+    for side in SIDES:
+        rx, rz = RISERS[side]
         prev = f"J-{side}-BASE"
         for lv in levels:
             code = lv["id"][1:]
             y = lv["elevation"] + lv["height"] - CEILING_DROP
             nid = f"J-{side}-{code}"
             zone = f"R{side}-S{section(code)}"
-            add_node(nid, "junction", [sx * RISER_X, y, 0.0], level=lv["id"], zone=zone,
+            add_node(nid, "junction", [rx, y, rz], level=lv["id"], zone=zone,
                      label=f"Riser {side} tee, {lv['name']}")
             dia = DIAMETER["riser_low"] if int(code) <= 5 else DIAMETER["riser_high"]
             lower = "basement" if prev.endswith("BASE") else f"L{int(code) - 1:02d}"
@@ -241,7 +260,7 @@ def build():
                      f"Riser {side}, {lower} to {lv['id']}", riser=side)
             prev = nid
         top = f"J-{side}-RF"
-        add_node(top, "junction", [sx * RISER_X, roof_y, 0.0], level="ROOF", zone=f"R{side}-S3",
+        add_node(top, "junction", [rx, roof_y, rz], level="ROOF", zone=f"R{side}-S3",
                  label=f"Riser {side} head")
         add_pipe(f"P-R{side}-RF", prev, top, "riser", DIAMETER["riser_high"], MINOR_K["riser"], "ROOF",
                  f"R{side}-S3", f"Riser {side}, L11 to roof", riser=side)
@@ -250,11 +269,13 @@ def build():
                       f"Riser {side} sectional valve {idx}", f"L{code}", f"R{side}-S{idx}")
 
     # ------------------------------------------------------------------ roof
-    add_node("D-RF", "demand", [0.0, roof_y, 0.0], level="ROOF", zone="ROOF", label="Roof services",
+    add_node("D-RF", "demand", [1.5, roof_y, CORRIDOR_Z], level="ROOF", zone="ROOF", label="Roof services",
              demand={"base_lps": BASE_DEMAND["roof"], "category": "roof", "protected": False})
     for side in SIDES:
+        rx, rz = RISERS[side]
         add_pipe(f"P-XT-{side}", f"J-{side}-RF", "D-RF", "roof", DIAMETER["roof"], MINOR_K["roof"],
-                 "ROOF", "ROOF", f"Roof tie, riser {side} side", riser=None)
+                 "ROOF", "ROOF", f"Roof tie, riser {side} side", riser=None,
+                 path=[[rx, roof_y, rz], [rx, roof_y, CORRIDOR_Z], node_pos["D-RF"]])
         add_valve(f"V-XT-{side}", f"P-XT-{side}", "start", f"Roof tie valve {side}", "ROOF", "ROOF")
 
     # ---------------------------------------------------------------- floors
@@ -264,14 +285,16 @@ def build():
         yf = lv["elevation"] + FIXTURE_HEIGHT
         groups = {**DEFAULT_GROUPS, **LEVEL_GROUPS.get(lid, {})}
 
-        for side, sx in SIDES.items():
+        for side in SIDES:
             zone = f"{lid}-{side}"
             tee = f"N-{code}-{side}"
-            add_node(tee, "junction", [sx * TEE_X, y, 0.0], level=lid, zone=zone,
+            rx, rz = RISERS[side]
+            tx, tz = TEES[side]
+            add_node(tee, "junction", [tx, y, tz], level=lid, zone=zone,
                      label=f"{lid} tee {side}")
             feed = f"P-{code}-C{side}"
             add_pipe(feed, f"J-{side}-{code}", tee, "feed", DIAMETER["feed"], MINOR_K["feed"], lid, zone,
-                     f"{lid} feed {side}", riser=side)
+                     f"{lid} feed {side}", riser=side, path=[[rx, y, rz], [rx, y, tz], [tx, y, tz]])
             add_valve(f"V-{code}-C{side}", feed, "start", f"{lid} feed valve {side}", lid, zone)
             if lid in PRV_LEVELS:
                 add_valve(f"PRV-{code}-{side}", feed, "end", f"{lid} pressure-reducing valve {side}",
@@ -281,17 +304,20 @@ def build():
 
             ks = (1, 4) if side == "A" else (2, 3)
             for k in ks:
-                sz = -1.0 if k in (1, 2) else 1.0
                 label, cat, protected = groups[k]
+                dx, dz = SPOTS_LEVEL.get(lid, {}).get(k, SPOTS_DEFAULT[k])
                 dn = f"D-{code}-{k}"
-                dpos = [sx * DEMAND_X, yf, sz * DEMAND_Z]
+                dpos = [dx, yf, dz]
                 add_node(dn, "demand", dpos, level=lid, zone=zone, label=f"{lid} {label}",
                          demand={"base_lps": BASE_DEMAND[cat], "category": cat, "protected": protected})
                 br = f"P-{code}-D{k}"
-                add_pipe(br, tee, dn, "branch", DIAMETER["branch"], MINOR_K["branch"], lid, zone,
-                         f"{lid} branch to {label.lower()}",
-                         path=[[sx * TEE_X, y, 0.0], [sx * TEE_X, y, sz * DEMAND_Z],
-                               [sx * DEMAND_X, y, sz * DEMAND_Z], dpos], riser=side)
+                # along the corridor and into the room, or out to the facade and along the windows;
+                # then down to fixture height
+                turn = [tx, y, dz] if (lid, k) in ALONG_FACADE else [dx, y, tz]
+                route = [[tx, y, tz], turn, [dx, y, dz], dpos]
+                route = [pt for i, pt in enumerate(route) if i == 0 or pt != route[i - 1]]
+                add_pipe(br, tee, dn, "branch", BRANCH_DIA[cat], MINOR_K["branch"], lid, zone,
+                         f"{lid} branch to {label.lower()}", path=route, riser=side)
                 add_valve(f"V-{code}-D{k}", br, "start", f"{lid} branch valve {k}", lid, zone, offset=1.2)
                 add_sensor(f"BQ-{code}-{k}", "flow", "branch_clamp", "pipe", br,
                            f"{lid} branch {k} clamp-on flow", lid, zone, "on_demand", at="start", offset=2.6)
@@ -300,8 +326,10 @@ def build():
 
         # cross-connection: fed from side A, normally closed at side B
         xc = f"P-{code}-XC"
+        (tax, taz), (tbx, tbz) = TEES["A"], TEES["B"]
         add_pipe(xc, f"N-{code}-A", f"N-{code}-B", "cross", DIAMETER["cross"], MINOR_K["cross"], lid,
-                 f"{lid}-A", f"{lid} cross-connection")
+                 f"{lid}-A", f"{lid} cross-connection",
+                 path=[[tax, y, taz], [tax, y, CORRIDOR_Z], [tbx, y, CORRIDOR_Z], [tbx, y, tbz]])
         add_valve(f"V-{code}-XC", xc, "end", f"{lid} cross-connection valve", lid, f"{lid}-A",
                   normal="closed", offset=1.0)
         add_sensor(f"XQ-{code}", "flow", "cross_clamp", "pipe", xc,
