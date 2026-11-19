@@ -89,7 +89,8 @@ function IconTile({ id, state }: { id: string; state: NodeState }) {
   );
 }
 
-/** The corner mark: a pulse while the step runs, a tick once it has, a red count for safety rejections. */
+/** The corner mark: a pulse while the step runs and a red count for safety rejections. Finished steps
+ *  already read as finished from their colour, so they carry no extra mark. */
 function Flag({ state }: { state: NodeState }) {
   if (state.rejected)
     return (
@@ -102,12 +103,6 @@ function Flag({ state }: { state: NodeState }) {
       <span aria-hidden className="absolute -right-1 -top-1 flex size-3">
         <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand-400 opacity-70" />
         <span className="relative inline-flex size-3 rounded-full border-2 border-white bg-brand-600" />
-      </span>
-    );
-  if (state.visited && !failedOf(state))
-    return (
-      <span aria-hidden className="absolute -right-1.5 -top-1.5 grid size-4 place-items-center rounded-full border-2 border-white bg-brand-600 text-white">
-        <Check className="size-2.5" strokeWidth={3.5} />
       </span>
     );
   return null;
@@ -141,8 +136,8 @@ function StageNode({ data }: NodeProps<FlowNode>) {
           : selected
             ? "border-brand-500 shadow-[0_0_0_3px_rgb(59_130_246/0.14),0_12px_26px_-18px_rgb(29_78_216/0.5)]"
             : state.visited
-              ? "border-[#dbe5f1] shadow-[0_1px_2px_rgb(15_27_45/0.05),0_14px_28px_-20px_rgb(29_78_216/0.55)]"
-              : "border-line opacity-75",
+              ? "border-[#dbe5f1] shadow-[0_1px_2px_rgb(15_27_45/0.05)]"
+              : "border-line opacity-55",
       )}
     >
       <Handles kind="stage" />
@@ -178,8 +173,8 @@ function ToolNode({ data }: NodeProps<FlowNode>) {
           : selected
             ? "border-brand-500 bg-white shadow-[0_0_0_3px_rgb(59_130_246/0.14)]"
             : state.visited
-              ? "border-brand-200/80 bg-[linear-gradient(135deg,#f1f7ff_0%,#ffffff_75%)] shadow-[0_12px_26px_-20px_rgb(29_78_216/0.55)]"
-              : "border-line bg-white/90 opacity-75",
+              ? "border-brand-200/80 bg-[#f6f9ff]"
+              : "border-line bg-white/90 opacity-55",
       )}
     >
       <Handles kind="tool" />
@@ -187,16 +182,15 @@ function ToolNode({ data }: NodeProps<FlowNode>) {
       <div className="flex items-center gap-3">
         <IconTile id={def.id} state={state} />
         <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-2">
-            <p className="rounded-full bg-brand-50 px-1.5 py-px font-mono text-[9px] font-medium uppercase leading-[1.5] tracking-[0.1em] text-brand-700 ring-1 ring-inset ring-brand-100">Tool</p>
-            <Meta state={state} />
-          </div>
           <p className="truncate text-[13px] font-semibold tracking-[-0.01em]">
             {def.title}
           </p>
-          <p className="mt-0.5 truncate text-[11.5px] text-ink-2">
-            {state.last?.title ?? def.blurb}
-          </p>
+          <div className="mt-0.5 flex items-baseline justify-between gap-2">
+            <p className="min-w-0 truncate text-[11.5px] text-ink-2">
+              {state.last?.title ?? def.blurb}
+            </p>
+            <Meta state={state} />
+          </div>
         </div>
       </div>
     </div>
@@ -204,70 +198,49 @@ function ToolNode({ data }: NodeProps<FlowNode>) {
 }
 
 function AgentNode({ data }: NodeProps<FlowNode>) {
-  const { def, state, selected, engine, work } = data;
+  const { def, state, selected, work } = data;
   const Icon = NODE_ICON[def.id] ?? ScanSearch;
+  // One flat colour, one status line: the agent cards are the anchors of the diagram, so they stay
+  // the strongest thing on it without glows, engine tags or a second footer of numbers.
+  const status = state.active
+    ? "Working"
+    : state.visited
+      ? `Done · ${work?.calls ?? 0} tool call${work?.calls === 1 ? "" : "s"}${work && work.ms > 0 ? ` · ${duration(work.ms)}` : ""}`
+      : "Waiting";
   return (
     <div
       style={{ width: def.w }}
       title={def.blurb}
       className={cn(
-        "relative cursor-pointer overflow-hidden rounded-[20px] bg-[linear-gradient(135deg,var(--brand-800)_0%,var(--brand-600)_55%,var(--brand-500)_100%)] px-4 py-3.5 text-white ring-1 ring-inset ring-white/15 transition-[box-shadow,opacity,filter] duration-300",
+        "relative cursor-pointer rounded-[18px] bg-brand-700 px-4 py-3 text-white transition-[box-shadow,opacity,filter] duration-300",
         state.active
-          ? "shadow-[0_0_0_4px_rgb(59_130_246/0.25),0_20px_40px_-18px_rgb(29_78_216/0.85)]"
+          ? "shadow-[0_0_0_4px_rgb(59_130_246/0.25),0_14px_28px_-16px_rgb(29_78_216/0.8)]"
           : selected
-            ? "shadow-[0_0_0_2px_#ffffff,0_0_0_4px_var(--brand-400),0_16px_32px_-18px_rgb(29_78_216/0.75)]"
+            ? "shadow-[0_0_0_2px_#ffffff,0_0_0_4px_var(--brand-400)]"
             : state.visited
-              ? "shadow-[0_16px_32px_-18px_rgb(29_78_216/0.75)]"
-              : "opacity-85 saturate-[0.75]",
+              ? "shadow-[0_10px_24px_-16px_rgb(29_78_216/0.7)]"
+              : "opacity-60 saturate-[0.6]",
       )}
     >
       <Handles kind="agent" />
-      {/* a soft light in the corner and a bright top edge, so the card reads as glass rather than a flat fill */}
-      <span aria-hidden className="pointer-events-none absolute -right-12 -top-16 size-44 rounded-full bg-white/14 blur-2xl" />
-      <span aria-hidden className="pointer-events-none absolute -bottom-16 -left-10 size-36 rounded-full bg-[#22d3ee]/20 blur-2xl" />
-      <span aria-hidden className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/70 to-transparent" />
-      <div className="relative flex items-center justify-between gap-3">
-        <span className="rounded-full bg-white/15 px-2 py-[3px] font-mono text-[10px] uppercase leading-none tracking-[0.1em] text-white ring-1 ring-inset ring-white/25">
-          {def.index}
-        </span>
-        <span className="truncate font-mono text-[10px] uppercase tracking-[0.08em] text-white/75">
-          {engine}
-        </span>
-      </div>
-      <div className="relative mt-2.5 flex items-center gap-2.5">
-        <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-lg bg-white text-brand-700 shadow-[0_4px_10px_-4px_rgb(15_27_45/0.4)]">
+      <Flag state={state} />
+      <div className="flex items-center gap-2.5">
+        <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-lg bg-white/15 text-white">
           <Icon className="size-4" strokeWidth={2.2} />
         </span>
-        <p className="text-[16px] font-semibold leading-tight tracking-[-0.02em]">
-          {def.title}
-        </p>
+        <div className="min-w-0">
+          <p className="text-[10.5px] font-medium uppercase tracking-[0.08em] text-white/65">{def.index}</p>
+          <p className="truncate text-[15px] font-semibold leading-tight tracking-[-0.02em]">{def.title}</p>
+        </div>
       </div>
-      <p className="relative mt-2 line-clamp-2 min-h-[2.6em] text-[11.5px] leading-[1.3] text-white/85">
+      <p className="mt-2 line-clamp-2 text-[12px] leading-[1.35] text-white/90">
         {state.last?.title ?? def.blurb}
       </p>
-      <div className="relative mt-2 flex items-center justify-between gap-3 border-t border-white/20 pt-2 text-white/85">
-        {state.visited ? (
-          <span className="num whitespace-nowrap text-[10.5px]">
-            {work?.calls ?? 0} tool call{work?.calls === 1 ? "" : "s"}
-            {work && work.ms > 0 ? ` · ${duration(work.ms)}` : ""}
-          </span>
-        ) : (
-          <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-white/70">
-            Waiting
-          </span>
-        )}
-        {state.active ? (
-          <span className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.08em]">
-            <span aria-hidden className="size-1.5 animate-pulse-soft rounded-full bg-white" />
-            Working
-          </span>
-        ) : state.visited ? (
-          <span className="flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.08em]">
-            <Check aria-hidden className="size-3" strokeWidth={3} />
-            Done
-          </span>
-        ) : null}
-      </div>
+      <p className="num mt-2 flex items-center gap-1.5 text-[11px] text-white/70">
+        {state.active && <span aria-hidden className="size-1.5 animate-pulse-soft rounded-full bg-white" />}
+        {state.visited && !state.active && <Check aria-hidden className="size-3" strokeWidth={3} />}
+        {status}
+      </p>
     </div>
   );
 }
@@ -448,7 +421,7 @@ export function FlowDiagram({
   return (
     <div
       ref={wrap}
-      className="h-full w-full bg-[radial-gradient(62%_50%_at_42%_40%,rgb(219_234_254/0.7),transparent_72%),radial-gradient(40%_34%_at_78%_86%,rgb(207_250_254/0.5),transparent_70%)]"
+      className="h-full w-full"
     >
       <ReactFlow
         nodes={nodes}
@@ -475,9 +448,9 @@ export function FlowDiagram({
       >
         <Background
           variant={BackgroundVariant.Dots}
-          gap={20}
-          size={1.3}
-          color="#d3deec"
+          gap={24}
+          size={1}
+          color="#e2e8f0"
         />
       </ReactFlow>
     </div>

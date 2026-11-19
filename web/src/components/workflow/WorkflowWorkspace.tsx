@@ -77,13 +77,14 @@ function FeedItem({ ev, open, onToggle }: { ev: WorkflowEvent; open: boolean; on
   const bad = ev.status === "rejected" || ev.status === "failed";
   const agent = ev.actor === "investigation_agent" || ev.actor === "response_agent";
   const { icon: Icon, tone } = ACTOR[ev.actor];
+  const detail = addsDetail(ev.title, ev.detail);
   return (
-    <li className="relative pl-12 pr-3">
+    <li className="relative pl-11 pr-3">
       {/* the timeline: one rail through every event, cut by each actor's badge */}
-      <span aria-hidden className="absolute inset-y-0 left-7 w-px bg-line" />
-      <span aria-hidden className="absolute left-2.5 top-3 rounded-full bg-panel p-1">
-        <span className={cn("grid size-7 place-items-center rounded-full", bad ? "bg-fault text-white" : tone)}>
-          {bad ? <TriangleAlert className="size-3.5" strokeWidth={2.4} /> : <Icon className="size-3.5" strokeWidth={2.2} />}
+      <span aria-hidden className="absolute inset-y-0 left-[23px] w-px bg-line" />
+      <span aria-hidden className="absolute left-2.5 top-2.5 rounded-full bg-panel p-0.5">
+        <span className={cn("grid size-6 place-items-center rounded-full", bad ? "bg-fault text-white" : tone)}>
+          {bad ? <TriangleAlert className="size-3" strokeWidth={2.4} /> : <Icon className="size-3" strokeWidth={2.2} />}
         </span>
       </span>
       <button
@@ -91,31 +92,30 @@ function FeedItem({ ev, open, onToggle }: { ev: WorkflowEvent; open: boolean; on
         onClick={onToggle}
         aria-expanded={open}
         className={cn(
-          "my-1 block w-full rounded-xl border px-3 py-2.5 text-left transition-[background-color,border-color,box-shadow] duration-200",
+          "my-0.5 block w-full rounded-xl border px-3 py-2 text-left transition-[background-color,border-color,box-shadow] duration-200",
           open
-            ? "border-brand-200 bg-white shadow-[0_10px_24px_-18px_rgb(29_78_216/0.6)]"
+            ? "border-brand-200 bg-white"
             : bad
               ? "border-fault/20 bg-fault/[0.04] hover:bg-fault/[0.07]"
               : "border-transparent hover:border-line hover:bg-white/90",
         )}
       >
-        <span className="flex items-center justify-between gap-3">
-          <span className="flex min-w-0 items-center gap-1.5">
-            <span className={cn("shrink-0 text-[12px] font-semibold", agent ? "text-brand-700" : "text-ink")}>{ACTOR_LABEL[ev.actor]}</span>
-            {ev.tool && <span className="truncate rounded-md bg-brand-50 px-1.5 py-px font-mono text-[10.5px] text-brand-700">{ev.tool}</span>}
+        {/* who and when, quietly; what happened, plainly; the long explanation only on request */}
+        <span className="flex items-baseline justify-between gap-3 text-[11px]">
+          <span className={cn("min-w-0 truncate font-medium", agent ? "text-brand-700" : "text-ink-2")}>
+            {ACTOR_LABEL[ev.actor]}
+            {ev.tool && <span className="font-normal text-ink-2"> · {ev.tool.replaceAll("_", " ")}</span>}
           </span>
-          <span className="num flex shrink-0 items-center gap-1.5 text-[10.5px] text-ink-2">
-            {ev.duration_ms !== null && <span className="rounded-full bg-bg-2 px-1.5 py-px text-ink">{duration(ev.duration_ms)}</span>}
-            {wallTime(ev.ts)}
-          </span>
+          <span className="num shrink-0 text-ink-2">{wallTime(ev.ts).slice(0, 8)}</span>
         </span>
-        <span className={cn("mt-1 block text-[13px] leading-snug", bad ? "text-fault" : "text-ink")}>{prose(ev.title)}</span>
-        {addsDetail(ev.title, ev.detail) && <span className="mt-0.5 block text-[12px] leading-snug text-ink-2">{prose(ev.detail)}</span>}
+        <span className={cn("mt-0.5 block text-[13px] leading-snug", bad ? "text-fault" : "text-ink")}>{prose(ev.title)}</span>
+        {detail && <span className={cn("mt-0.5 block text-[12px] leading-snug text-ink-2", !open && "line-clamp-2")}>{prose(ev.detail)}</span>}
       </button>
       {open && (
         <div className="mb-2 rounded-xl border border-line bg-bg-2/80 px-3 py-2.5">
           <p className="num text-[10.5px] text-ink-2">
             {ev.type.replace("_", " ")} · {NODE_BY_ID.get(ev.node)?.title} · simulated {simClock(ev.sim_time_min)} · +{num(ev.t_ms / 1000, 2)} s
+            {ev.duration_ms !== null && ` · took ${duration(ev.duration_ms)}`}
           </p>
           {ev.data && (
             <pre className="scroll-quiet mt-2 max-h-56 overflow-auto whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-ink">
@@ -438,25 +438,17 @@ export default function WorkflowWorkspace() {
 
   return (
     <div className="relative isolate grid grid-cols-[minmax(0,1fr)] gap-3 bg-bg-2 p-3 pt-[calc(var(--nav-h)+12px)] text-fg lg:fixed lg:inset-x-0 lg:bottom-0 lg:top-(--nav-h) lg:grid-cols-[316px_minmax(0,1fr)_404px] lg:grid-rows-[minmax(0,1fr)] lg:pt-3">
-      {/* the room the panels float in: a cool blue light, a cyan one opposite, a dot grid that fades out */}
+      {/* the room the panels float in: one faint blue light, nothing that competes with the panels */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-        <div className="absolute -left-[12%] -top-[24%] h-[75%] w-[55%] rounded-full bg-[radial-gradient(closest-side,rgb(96_165_250/0.24),transparent)]" />
-        <div className="absolute -bottom-[28%] -right-[6%] h-[72%] w-[50%] rounded-full bg-[radial-gradient(closest-side,rgb(34_211_238/0.16),transparent)]" />
-        <div className="absolute inset-0 bg-[radial-gradient(rgb(15_27_45/0.06)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_at_50%_40%,black_25%,transparent_80%)]" />
+        <div className="absolute -left-[12%] -top-[24%] h-[75%] w-[55%] rounded-full bg-[radial-gradient(closest-side,rgb(96_165_250/0.14),transparent)]" />
       </div>
 
       {/* session and replay */}
       <aside className="panel flex min-h-0 flex-col overflow-hidden" aria-label="Session controls">
         <div className="scroll-quiet min-h-0 flex-1 overflow-y-auto [mask-image:linear-gradient(to_bottom,black_calc(100%-22px),transparent)]">
           <div className="px-5 pb-4 pt-5">
-            <p className="eyebrow flex items-center gap-2 !text-brand-700">
-              <span aria-hidden className="size-1.5 rounded-full bg-gradient-to-b from-brand-400 to-brand-700" />
-              Agent workflow
-            </p>
-            <h1 className="mt-3 text-[26px] font-medium leading-[1.05] tracking-[-0.03em]">
-              Every step the agents took,{" "}
-              <span className="bg-gradient-to-r from-brand-700 via-brand-500 to-[#06b6d4] bg-clip-text text-transparent">as it happened.</span>
-            </h1>
+            <h1 className="text-[19px] font-semibold leading-tight tracking-[-0.02em]">Agent workflow</h1>
+            <p className="mt-1 text-[12.5px] leading-snug text-ink-2">Every step the agents took, as it happened.</p>
           </div>
 
           <section className="px-5 pb-4">
@@ -473,21 +465,19 @@ export default function WorkflowWorkspace() {
                       onClick={() => setSource(s.id)}
                       className={cn(
                         "flex w-full items-center gap-3 rounded-xl border p-2 text-left transition-[background-color,border-color,box-shadow] duration-200",
-                        on
-                          ? "border-transparent bg-gradient-to-br from-brand-600 to-brand-800 text-white shadow-[0_14px_28px_-16px_rgb(29_78_216/0.95),inset_0_1px_0_rgb(255_255_255/0.2)]"
-                          : "border-line bg-white/70 hover:border-brand-300 hover:bg-white",
+                        on ? "border-brand-300 bg-brand-50 text-ink" : "border-transparent hover:border-line hover:bg-white",
                       )}
                     >
                       <span
                         aria-hidden
-                        className={cn("relative grid size-9 shrink-0 place-items-center rounded-[10px]", on ? "bg-white/15 text-white ring-1 ring-inset ring-white/25" : "bg-brand-50 text-brand-600 ring-1 ring-inset ring-brand-100")}
+                        className={cn("relative grid size-8 shrink-0 place-items-center rounded-[10px]", on ? "bg-brand-600 text-white" : "bg-bg-2 text-ink-2")}
                       >
                         <Icon className="size-4" strokeWidth={2} />
                         {s.id === "live" && liveRunning && <span className="absolute -right-0.5 -top-0.5 size-2.5 animate-pulse-soft rounded-full border-2 border-white bg-[#22c55e]" />}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[13px] font-semibold tracking-[-0.01em]">{s.label}</span>
-                        <span className={cn("mt-0.5 block truncate text-[11.5px]", on ? "text-white/85" : "text-ink-2")}>{s.sub}</span>
+                        <span className="mt-0.5 block truncate text-[11.5px] text-ink-2">{s.sub}</span>
                       </span>
                     </button>
                   </li>
@@ -507,7 +497,27 @@ export default function WorkflowWorkspace() {
             {conn !== "online" && <p className="mt-3 text-[12px] leading-relaxed text-ink-2">The simulation backend is offline, so no sessions can be loaded.</p>}
           </section>
 
-          <section className="mx-3 rounded-2xl border border-line bg-white/60 px-3.5 py-3.5">
+          <section className="px-5 pb-4">
+            <h2 className="eyebrow mb-2.5">This session</h2>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border border-line bg-white/70 px-3.5 py-3">
+              {tiles.map(([label, value, bad]) => (
+                // the number sits above its label on screen; in the markup the label still comes first
+                <div key={label} className="flex flex-col-reverse justify-end gap-0.5">
+                  <dt className="text-[11.5px] leading-tight text-ink-2">{label}</dt>
+                  <dd className={cn("num text-[18px] font-medium leading-none tracking-[-0.02em]", bad ? "text-fault" : "text-ink")}>{value}</dd>
+                </div>
+              ))}
+              <div className="col-span-2 flex items-center justify-between gap-3 border-t border-line pt-2.5">
+                <dt className="text-[11.5px] text-ink-2">Decision engine</dt>
+                <dd className="inline-flex min-w-0 items-center gap-1.5 font-mono text-[11px] text-brand-700">
+                  {engine?.mode === "llm" ? <Sparkles aria-hidden className="size-3 shrink-0" /> : <Cpu aria-hidden className="size-3 shrink-0" />}
+                  <span className="truncate">{engineTag}</span>
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          <section className="border-t border-line px-5 pb-5 pt-4">
             <h2 className="eyebrow mb-2.5">Replay</h2>
             <div className="flex gap-2">
               <Button size="sm" className="flex-1" disabled={base.length === 0} onClick={replay}>
@@ -566,34 +576,14 @@ export default function WorkflowWorkspace() {
                 Show the full session
               </button>
             )}
-          </section>
-
-          <section className="px-5 pb-5 pt-5">
-            <h2 className="eyebrow mb-2.5">This session</h2>
-            <dl className="grid grid-cols-2 gap-2">
-              {tiles.map(([label, value, bad]) => (
-                // the number sits above its label on screen; in the markup the label still comes first
-                <div key={label} className="flex flex-col-reverse justify-end gap-1.5 rounded-xl border border-line bg-white/70 px-3 py-2.5">
-                  <dt className="text-[11.5px] leading-tight text-ink-2">{label}</dt>
-                  <dd className={cn("num text-[22px] font-medium leading-none tracking-[-0.02em]", bad ? "text-fault" : "text-ink")}>{value}</dd>
-                </div>
-              ))}
-              <div className="col-span-2 flex items-center justify-between gap-3 rounded-xl border border-line bg-white/70 px-3 py-2.5">
-                <dt className="text-[12px] text-ink-2">Decision engine</dt>
-                <dd className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 font-mono text-[11px] text-brand-700 ring-1 ring-inset ring-brand-100">
-                  {engine?.mode === "llm" ? <Sparkles aria-hidden className="size-3 shrink-0" /> : <Cpu aria-hidden className="size-3 shrink-0" />}
-                  <span className="truncate">{engineTag}</span>
-                </dd>
-              </div>
-            </dl>
             {current && (
               <a
                 href={api.reportUrl(current.id)}
                 download
-                className="mt-2 flex h-10 items-center justify-center gap-2 rounded-xl border border-brand-200 bg-brand-50/80 text-[13px] font-medium text-brand-700 transition-[background-color,border-color] duration-200 hover:border-brand-300 hover:bg-brand-50"
+                className="mt-4 flex h-9 items-center justify-center gap-2 rounded-xl border border-line bg-white/70 text-[12.5px] font-medium text-brand-700 transition-[background-color,border-color] duration-200 hover:border-brand-300 hover:bg-white"
               >
                 <Download className="size-3.5" aria-hidden />
-                Download this session&rsquo;s report (PDF)
+                Download report (PDF)
               </a>
             )}
           </section>
@@ -608,23 +598,23 @@ export default function WorkflowWorkspace() {
           </div>
         )}
         <header className="flex h-14 shrink-0 items-center justify-between gap-3 px-4">
-          <ul className="flex shrink-0 items-center gap-1.5 text-[12px] font-medium text-ink-2" aria-label="Legend">
-            <li className="flex items-center gap-1.5 rounded-full border border-line bg-white/80 py-1 pl-1.5 pr-2.5">
-              <span aria-hidden className="size-3 rounded-full bg-[linear-gradient(135deg,var(--brand-800),var(--brand-500))]" />
+          <ul className="flex shrink-0 items-center gap-4 text-[12px] text-ink-2" aria-label="Legend">
+            <li className="flex items-center gap-1.5">
+              <span aria-hidden className="size-2.5 rounded-[3px] bg-brand-700" />
               Agent
             </li>
-            <li className="flex items-center gap-1.5 rounded-full border border-line bg-white/80 py-1 pl-1.5 pr-2.5">
-              <span aria-hidden className="size-3 rounded-full border border-brand-200 bg-brand-50" />
+            <li className="flex items-center gap-1.5">
+              <span aria-hidden className="size-2.5 rounded-[3px] border border-brand-200 bg-[#f6f9ff]" />
               Tool
             </li>
-            <li className="flex items-center gap-1.5 rounded-full border border-line bg-white/80 py-1 pl-1.5 pr-2.5 max-sm:hidden">
-              <span aria-hidden className="size-3 rounded-full border border-line-strong bg-white" />
+            <li className="flex items-center gap-1.5 max-sm:hidden">
+              <span aria-hidden className="size-2.5 rounded-[3px] border border-line-strong bg-white" />
               Pipeline stage
             </li>
           </ul>
-          <p className="flex min-w-0 items-center gap-2 rounded-full border border-line bg-white/80 px-3 py-1" aria-live="polite">
-            <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", statusDot)} />
-            <span className="eyebrow truncate !text-ink">{status}</span>
+          <p className="flex min-w-0 items-center gap-2 text-[12px] font-medium text-ink" aria-live="polite">
+            <span aria-hidden className={cn("size-2 shrink-0 rounded-full", statusDot)} />
+            <span className="truncate">{status}</span>
           </p>
         </header>
         <div className="relative min-h-0 flex-1">
@@ -682,14 +672,12 @@ export default function WorkflowWorkspace() {
                     aria-pressed={on}
                     onClick={() => setFilter(k)}
                     className={cn(
-                      "inline-flex h-7 items-center gap-1 rounded-full border pl-2.5 pr-1 text-[11.5px] font-medium transition-[background-color,border-color,color] duration-200",
-                      on
-                        ? "border-transparent bg-gradient-to-b from-brand-600 to-brand-700 text-white shadow-[0_6px_14px_-8px_rgb(29_78_216/0.9)]"
-                        : "border-line bg-white/70 text-ink-2 hover:border-brand-300 hover:text-ink",
+                      "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11.5px] font-medium transition-[background-color,border-color,color] duration-200",
+                      on ? "border-brand-300 bg-brand-50 text-brand-700" : "border-transparent text-ink-2 hover:text-ink",
                     )}
                   >
                     {label}
-                    <span className={cn("num min-w-[18px] rounded-full px-1 py-px text-center text-[10px]", on ? "bg-white/20 text-white" : "bg-bg-2 text-ink-2")}>{n}</span>
+                    <span className={cn("num text-[10.5px]", on ? "text-brand-700" : "text-ink-2")}>{n}</span>
                   </button>
                 );
               })}
