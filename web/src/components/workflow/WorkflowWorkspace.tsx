@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { Chip, Segmented } from "@/components/ui/Controls";
+import { Segmented } from "@/components/ui/Controls";
 import { api, ApiError } from "@/lib/api";
 import { cn, duration, num, pct, phaseLabel, prose, simClock, wallTime } from "@/lib/format";
 import { useAqx } from "@/lib/store";
@@ -37,10 +37,10 @@ function FeedItem({ ev, open, onToggle }: { ev: WorkflowEvent; open: boolean; on
   const agent = ev.actor === "investigation_agent" || ev.actor === "response_agent";
   return (
     <li className={cn("border-b border-line", bad && "bg-fault/[0.05]")}>
-      <button type="button" onClick={onToggle} aria-expanded={open} className="block w-full px-4 py-3 text-left transition-colors hover:bg-ink/[0.03]">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="block w-full px-4 py-3 text-left transition-colors hover:bg-brand-50/60">
         <div className="flex items-center justify-between gap-3">
-          <span className={cn("eyebrow", agent && "!text-ink")}>
-            {agent && <span aria-hidden className="mr-1.5 inline-block size-1.5 bg-ink align-middle" />}
+          <span className={cn("eyebrow", agent && "!text-brand-700")}>
+            {agent && <span aria-hidden className="mr-1.5 inline-block size-1.5 rounded-full bg-brand-600 align-middle" />}
             {ACTOR_LABEL[ev.actor]}
             {ev.tool && <span className="ml-1.5 normal-case tracking-normal text-ink-2">{ev.tool}</span>}
           </span>
@@ -53,7 +53,7 @@ function FeedItem({ ev, open, onToggle }: { ev: WorkflowEvent; open: boolean; on
         {addsDetail(ev.title, ev.detail) && <p className="mt-0.5 text-[12px] leading-snug text-ink-2">{prose(ev.detail)}</p>}
       </button>
       {open && (
-        <div className="border-t border-line bg-paper px-4 py-3">
+        <div className="border-t border-line bg-bg-2 px-4 py-3">
           <p className="num text-[10.5px] text-ink-2">
             {ev.type.replace("_", " ")} · {NODE_BY_ID.get(ev.node)?.title} · simulated {simClock(ev.sim_time_min)} · +{num(ev.t_ms / 1000, 2)} s
           </p>
@@ -323,7 +323,7 @@ export default function WorkflowWorkspace() {
   const recent = allSessions ? sessions : sessions.filter((s, i) => i < RECENT || s.id === source);
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] bg-bg pt-(--nav-h) lg:fixed lg:inset-x-0 lg:bottom-0 lg:top-(--nav-h) lg:grid-cols-[300px_minmax(0,1fr)_400px] lg:grid-rows-[minmax(0,1fr)] lg:pt-0">
+    <div data-theme="sky" className="grid grid-cols-[minmax(0,1fr)] bg-bg pt-(--nav-h) text-fg lg:fixed lg:inset-x-0 lg:bottom-0 lg:top-(--nav-h) lg:grid-cols-[300px_minmax(0,1fr)_400px] lg:grid-rows-[minmax(0,1fr)] lg:pt-0">
       {/* session and replay */}
       <aside className="scroll-quiet overflow-y-auto border-b border-line lg:border-b-0 lg:border-r" aria-label="Session controls">
         <div className="px-5 pb-4 pt-6">
@@ -342,15 +342,15 @@ export default function WorkflowWorkspace() {
                     aria-pressed={source === s.id}
                     onClick={() => setSource(s.id)}
                     className={cn(
-                      "block w-full border px-3 py-2 text-left transition-colors",
-                      source === s.id ? "border-ink bg-ink text-paper" : "border-line hover:border-ink-2",
+                      "block w-full rounded-lg border px-3 py-2 text-left transition-colors",
+                      source === s.id ? "border-invert bg-invert text-on-invert shadow-[0_8px_18px_-12px_rgb(37_99_235/0.8)]" : "border-line hover:border-brand-300 hover:bg-brand-50/50",
                     )}
                   >
                     <span className="flex items-center gap-2 text-[13px] font-medium">
-                      {s.id === "live" && <span aria-hidden className={cn("size-1.5 rounded-full", live.length ? "animate-pulse-soft bg-warn" : "bg-ink-3")} />}
+                      {s.id === "live" && <span aria-hidden className={cn("size-1.5 rounded-full", live.length ? "animate-pulse-soft bg-warn" : source === s.id ? "bg-white/60" : "bg-ink-3")} />}
                       {s.label}
                     </span>
-                    <span className={cn("mt-0.5 block truncate text-[11.5px]", source === s.id ? "text-paper/70" : "text-ink-2")}>{s.sub}</span>
+                    <span className={cn("mt-0.5 block truncate text-[11.5px]", source === s.id ? "text-on-invert/80" : "text-ink-2")}>{s.sub}</span>
                   </button>
                 </li>
               ))}
@@ -409,7 +409,7 @@ export default function WorkflowWorkspace() {
                 setPlaying(false);
                 setCursor(Number(e.target.value));
               }}
-              className="mt-2 w-full accent-ink"
+              className="mt-2 w-full accent-brand-600"
             />
           </label>
           <p className="mt-2 text-[11.5px] leading-relaxed text-ink-2">
@@ -449,11 +449,20 @@ export default function WorkflowWorkspace() {
       {/* the diagram */}
       <section className="flex h-[620px] flex-col lg:h-auto lg:min-h-0" aria-label="Workflow diagram">
         <header className="flex h-12 shrink-0 items-center justify-between gap-4 border-b border-line px-5">
-          <div className="flex shrink-0 items-center gap-2">
-            <Chip tone="invert">Agent</Chip>
-            <Chip className="border-dashed">Tool</Chip>
-            <Chip className="max-sm:hidden">Pipeline stage</Chip>
-          </div>
+          <ul className="flex shrink-0 items-center gap-4 text-[12px] font-medium text-ink-2" aria-label="Legend">
+            <li className="flex items-center gap-2">
+              <span aria-hidden className="size-3 rounded-[4px] bg-[linear-gradient(135deg,var(--brand-700),var(--brand-500))]" />
+              Agent
+            </li>
+            <li className="flex items-center gap-2">
+              <span aria-hidden className="size-3 rounded-[4px] border border-dashed border-brand-400 bg-brand-50" />
+              Tool
+            </li>
+            <li className="flex items-center gap-2 max-sm:hidden">
+              <span aria-hidden className="size-3 rounded-[4px] border border-line-strong bg-white" />
+              Pipeline stage
+            </li>
+          </ul>
           <p className="eyebrow min-w-0 truncate" aria-live="polite">
             {base.length === 0
               ? "Waiting for an investigation"
@@ -475,7 +484,7 @@ export default function WorkflowWorkspace() {
             }}
           />
           {base.length === 0 && (
-            <p className="absolute bottom-6 right-6 max-w-[250px] border border-line bg-surface px-4 py-3.5 text-[12.5px] leading-relaxed text-ink-2 max-lg:hidden">
+            <p className="absolute bottom-6 right-6 max-w-[250px] rounded-xl border border-line bg-white px-4 py-3.5 text-[12.5px] leading-relaxed text-ink-2 shadow-panel max-lg:hidden">
               Nothing has run yet. Start a scenario in the{" "}
               <Link href="/twin" className="font-medium text-ink underline underline-offset-2">
                 Digital Twin
@@ -499,7 +508,7 @@ export default function WorkflowWorkspace() {
               className={cn("relative h-11 text-[13px] font-medium transition-colors", tab === t ? "text-ink" : "text-ink-2 hover:text-ink")}
             >
               {t === "activity" ? "Live activity" : selected ? NODE_BY_ID.get(selected)!.title : "Details"}
-              <span aria-hidden className={cn("absolute inset-x-0 -bottom-px h-px bg-ink", tab === t ? "opacity-100" : "opacity-0")} />
+              <span aria-hidden className={cn("absolute inset-x-0 -bottom-px h-0.5 bg-brand-600", tab === t ? "opacity-100" : "opacity-0")} />
             </button>
           ))}
         </div>
@@ -521,8 +530,8 @@ export default function WorkflowWorkspace() {
                   aria-pressed={filter === k}
                   onClick={() => setFilter(k)}
                   className={cn(
-                    "h-6 border px-2 font-mono text-[10.5px] uppercase tracking-[0.07em] transition-colors",
-                    filter === k ? "border-ink bg-ink text-paper" : "border-line-strong text-ink-2 hover:text-ink",
+                    "h-6 rounded-full border px-2.5 font-mono text-[10.5px] uppercase tracking-[0.07em] transition-colors",
+                    filter === k ? "border-invert bg-invert text-on-invert" : "border-line-strong text-ink-2 hover:border-brand-300 hover:text-brand-700",
                   )}
                 >
                   {label}

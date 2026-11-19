@@ -44,6 +44,8 @@ export function Nav() {
   const engine = useAqx((s) => s.health?.engine ?? s.sim?.engine ?? null);
   const xray = useTwinUi((s) => s.xray);
   const night = pathname.startsWith("/twin") && xray;
+  // the agent workflow is the white-and-blue page; the bar follows it
+  const theme = night ? "night" : pathname.startsWith("/workflow") ? "sky" : undefined;
 
   const status =
     conn === "online"
@@ -54,7 +56,7 @@ export function Nav() {
 
   return (
     <header
-      data-theme={night ? "night" : undefined}
+      data-theme={theme}
       className={cn(
         "fixed inset-x-0 top-0 z-50 h-(--nav-h) border-b border-line bg-bg/92 text-fg backdrop-blur-md transition-colors duration-500",
       )}
@@ -93,7 +95,7 @@ export function Nav() {
                 <span
                   aria-hidden
                   className={cn(
-                    "absolute inset-x-2.5 -bottom-px h-px origin-left bg-fg transition-transform duration-300 ease-out md:inset-x-3.5",
+                    "absolute inset-x-2.5 -bottom-px h-px origin-left bg-invert transition-transform duration-300 ease-out md:inset-x-3.5",
                     active ? "scale-x-100" : "scale-x-0",
                   )}
                 />
