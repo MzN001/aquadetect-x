@@ -273,24 +273,44 @@ function drawShield(g: CanvasRenderingContext2D, x: number, y: number, s: number
 const CREST_ASPECT = 1024 / 1856;
 
 /** The crest as it stands on the university's facade: the shield, then the name in Arabic and English
- * and the founding year, in the facade's cream. */
+ * and the founding year, in gold straight on the building, nothing behind it. */
 function crestTexture() {
   const c = document.createElement("canvas");
   c.width = 1024;
   c.height = 1856;
   const g = c.getContext("2d")!;
-  g.fillStyle = "#f4e9cc";
-  drawShield(g, 142, 60, 7.4);
+  // the shield on its own canvas first, gilded: light at the top, deeper towards its point
+  const em = document.createElement("canvas");
+  em.width = 1024;
+  em.height = 1000;
+  const eg = em.getContext("2d")!;
+  const gilt = eg.createLinearGradient(0, 60, 0, 985);
+  gilt.addColorStop(0, "#f7da8a");
+  gilt.addColorStop(0.55, "#e2b65a");
+  gilt.addColorStop(1, "#c4913c");
+  eg.fillStyle = gilt;
+  drawShield(eg, 142, 60, 7.4);
+  // Nothing behind the gold, only the thin dark edge raised letters cast, so it still reads where it
+  // crosses a lit window.
+  g.shadowColor = "rgba(24, 16, 4, 0.92)";
+  g.shadowBlur = 12;
+  g.drawImage(em, 0, 0);
+  g.fillStyle = "#e3b75c";
+  g.strokeStyle = "rgba(24, 16, 4, 0.75)";
+  g.lineJoin = "round";
   g.textAlign = "center";
   g.textBaseline = "alphabetic";
+  const line = (text: string, font: string, y: number, edge: number) => {
+    g.font = font;
+    g.lineWidth = edge;
+    g.strokeText(text, 512, y);
+    g.fillText(text, 512, y);
+  };
   g.direction = "rtl";
-  g.font = "500 190px 'Segoe UI', 'Geeza Pro', Tahoma, Arial, sans-serif";
-  g.fillText("جامعة ليوا", 512, 1290);
+  line("جامعة ليوا", "600 190px 'Segoe UI', 'Geeza Pro', Tahoma, Arial, sans-serif", 1290, 10);
   g.direction = "ltr";
-  g.font = "400 128px Georgia, 'Times New Roman', serif";
-  g.fillText("Liwa University", 512, 1530);
-  g.font = "400 92px Georgia, 'Times New Roman', serif";
-  g.fillText("Est 1993 منذ", 512, 1712);
+  line("Liwa University", "400 128px Georgia, 'Times New Roman', serif", 1530, 8);
+  line("Est 1993 منذ", "400 92px Georgia, 'Times New Roman', serif", 1712, 6);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
@@ -317,8 +337,6 @@ function Decorations({ glow, xray }: { glow: number; xray: boolean }) {
       led: new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffb055"), toneMapped: false }),
       sign: new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }),
       crest: new THREE.MeshBasicMaterial({ map: crest, transparent: true, depthWrite: false, toneMapped: false }),
-      // the green glass the crest is mounted on, as on the real facade
-      backing: new THREE.MeshStandardMaterial({ color: "#1d3a39", roughness: 0.06, metalness: 0.85, envMapIntensity: 1.5, transparent: true }),
     }),
     [tex, crest],
   );
@@ -329,7 +347,6 @@ function Decorations({ glow, xray }: { glow: number; xray: boolean }) {
       mats.led.dispose();
       mats.sign.dispose();
       mats.crest.dispose();
-      mats.backing.dispose();
     },
     [tex, crest, mats],
   );
@@ -344,11 +361,9 @@ function Decorations({ glow, xray }: { glow: number; xray: boolean }) {
     mats.led.transparent = k.current > 0.01;
     mats.sign.color.setScalar(0.92 + 1.6 * on);
     mats.sign.opacity = 1 - k.current;
-    // the crest is lit like the real one at night: softly by day, glowing at dusk
-    mats.crest.color.setScalar(0.9 + 1.25 * on);
+    // the crest is lit at dusk, just enough to glow without washing the gold out to white
+    mats.crest.color.setScalar(0.95 + 0.5 * on);
     mats.crest.opacity = 1 - k.current;
-    mats.backing.opacity = 1 - k.current;
-    mats.backing.depthWrite = k.current < 0.01;
   });
   return (
     <group>
@@ -358,14 +373,9 @@ function Decorations({ glow, xray }: { glow: number; xray: boolean }) {
         </mesh>
       ))}
       {/* the university's crest at the top of Tower B's free end, over the side entrance */}
-      <group position={[END_WALL.x, CREST_Y, END_WALL.z]} rotation={[0, -Math.PI / 2, 0]}>
-        <mesh position={[0, 0, 0.03]} material={mats.backing} raycast={() => {}}>
-          <planeGeometry args={[CREST_W + 0.5, CREST_H + 0.4]} />
-        </mesh>
-        <mesh position={[0, 0, 0.05]} material={mats.crest} raycast={() => {}}>
-          <planeGeometry args={[CREST_W, CREST_H]} />
-        </mesh>
-      </group>
+      <mesh position={[END_WALL.x - 0.04, CREST_Y, END_WALL.z]} rotation={[0, -Math.PI / 2, 0]} material={mats.crest} raycast={() => {}}>
+        <planeGeometry args={[CREST_W, CREST_H]} />
+      </mesh>
       <mesh position={[17.9, 5.05, 15.06]} material={mats.sign} raycast={() => {}}>
         <planeGeometry args={[11.5, 1.8]} />
       </mesh>
