@@ -10,6 +10,7 @@ import { useAqx, useTwinUi } from "@/lib/store";
 import type { Pipe, Vec3 } from "@/lib/types";
 import { CityContext } from "./CityContext";
 import { Elements, Plant } from "./Elements";
+import { Interior } from "./Interior";
 import { Pipes, type PipeVisual } from "./Pipes";
 import { Effects } from "./Effects";
 import { LeakBurst, SearchRings, SensorCallouts, type Callout, type Suspect } from "./IncidentFx";
@@ -410,6 +411,8 @@ function SceneContent({ pose, lite }: { pose: "arrival" | "home"; lite: boolean 
             onHover={(id) => setHover(id ? { type: "pipe", id } : null)}
             onSelect={(id) => select({ type: "pipe", id })}
           />
+          {/* water outlets in X-ray; lifts in the core and solar panels on the roofs in the normal view */}
+          <Interior network={network} xray={xray} />
           {/* The X-ray markers stay mounted and are only hidden outside X-ray, so their shaders are
               compiled with the rest of the scene and the first X-ray has nothing left to build. */}
           <group visible={xray}>
@@ -528,7 +531,7 @@ function Warmup({ onReady }: { onReady?: () => void }) {
       return done;
     };
     // development only: lets the profiling scripts read draw calls and scene size
-    if (process.env.NODE_ENV !== "production") Object.assign(window, { __aqx: { gl, scene } });
+    if (process.env.NODE_ENV !== "production") Object.assign(window, { __aqx: { gl, scene, ui: useTwinUi } });
     const size = () => {
       let n = 0;
       get().scene.traverse(() => n++);

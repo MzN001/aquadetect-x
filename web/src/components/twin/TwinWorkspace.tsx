@@ -233,6 +233,42 @@ function StatusStrip() {
   );
 }
 
+/** Shown while the 3D twin compiles, when the page opens straight on it; fades out once it is drawn. */
+function TwinLoading({ done }: { done: boolean }) {
+  const counts = useAqx((s) => s.network?.meta.counts);
+  const [gone, setGone] = useState(done);
+  useEffect(() => {
+    if (!done) return;
+    const t = setTimeout(() => setGone(true), 700);
+    return () => clearTimeout(t);
+  }, [done]);
+  if (gone) return null;
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={cn("absolute inset-0 z-40 grid place-items-center bg-bg-2 transition-opacity duration-500 ease-out", done && "pointer-events-none opacity-0")}
+    >
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -left-[10%] -top-[15%] h-[70%] w-[55%] rounded-full bg-[radial-gradient(closest-side,rgb(96_165_250/0.25),transparent)]" />
+        <div className="absolute -bottom-[20%] -right-[8%] h-[70%] w-[50%] rounded-full bg-[radial-gradient(closest-side,rgb(34_211_238/0.16),transparent)]" />
+      </div>
+      <div className="relative w-[min(88vw,360px)] rounded-3xl border border-white/80 bg-white/85 p-6 text-center shadow-[0_24px_60px_-30px_rgb(29_78_216/0.55)] backdrop-blur-md">
+        <span aria-hidden className="mx-auto grid size-12 place-items-center rounded-2xl bg-gradient-to-b from-brand-500 to-brand-700 text-white shadow-[0_10px_22px_-10px_rgb(37_99_235/0.9)]">
+          <Droplets className="size-6 animate-pulse-soft" />
+        </span>
+        <p className="mt-4 text-[16px] font-semibold tracking-[-0.01em] text-ink">Preparing the digital twin</p>
+        <p className="mt-1 text-[12.5px] leading-snug text-fg-2">
+          {counts ? `Both towers, ${counts.pipes} pipes and ${counts.telemetry_sensors} live sensors, in 3D` : "The building and its water network, in 3D"}
+        </p>
+        <div aria-hidden className="mt-5 h-1.5 overflow-hidden rounded-full bg-brand-100">
+          <div className="aqx-loading-bar h-full w-1/3 rounded-full bg-gradient-to-r from-brand-500 to-[#06b6d4]" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function TwinWorkspace() {
   const building = useAqx((s) => s.building);
   const incident = useAqx((s) => s.incident);
@@ -290,6 +326,14 @@ export default function TwinWorkspace() {
   });
   const [sceneOn, setSceneOn] = useState(false);
   if (!sceneOn && (stage === "twin" || stage === "handoff" || (stage === "map" && mapStage !== "loading"))) setSceneOn(true);
+  // Opened straight on the twin (no approach), the scene stays paused behind a loading card until its
+  // shaders are compiled and the first frame is drawn, then the finished twin fades in: no half-built,
+  // stuttering frames. A short hold lets late content (the city blocks) compile while still paused.
+  const [ready, setReady] = useState(false);
+  const onSceneReady = useCallback(() => {
+    warm.resolve();
+    timers.current.push(setTimeout(() => setReady(true), 450));
+  }, [warm]);
   const uiVisible = stage === "twin";
   const healed = incident?.phase === "resolved" && !!incident.verification && !xray;
   const place = PLACES.find((p) => p.stage === (mapStage === "arrived" ? "campus" : mapStage));
@@ -302,8 +346,11 @@ export default function TwinWorkspace() {
       className="fixed inset-0 overflow-clip bg-bg text-fg transition-colors duration-700"
     >
       <div className="absolute inset-0">
-        <SceneBoundary>{sceneOn && <TwinScene pose={pose} paused={stage === "map"} onReady={warm.resolve} />}</SceneBoundary>
+        <SceneBoundary>{sceneOn && <TwinScene pose={pose} paused={stage === "map" || !ready} onReady={onSceneReady} />}</SceneBoundary>
       </div>
+
+      {/* opened straight on the twin: a calm loading card instead of half-built frames */}
+      {stage === "twin" && <TwinLoading done={ready} />}
 
       {/* geographic approach */}
       {(stage === "map" || stage === "handoff") && building && (

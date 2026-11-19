@@ -396,7 +396,8 @@ export function Tower({ xray, level = null, shadows = true, glow = 0, heal }: To
         continue;
       }
       const m = e.mat as THREE.MeshStandardMaterial;
-      m.opacity = THREE.MathUtils.lerp(1, GHOST[e.role], kk);
+      // the glazed core is see-through, so the lit lift cars show through it at dusk
+      m.opacity = THREE.MathUtils.lerp(e.role === "core" ? 0.7 : 1, GHOST[e.role], kk);
       m.depthWrite = !ghosted;
       if (e.edges) (e.edges.material as THREE.LineBasicMaterial).opacity = 0.22 * kk;
       e.mesh.castShadow = shadows && !ghosted && e.role !== "hedge";
