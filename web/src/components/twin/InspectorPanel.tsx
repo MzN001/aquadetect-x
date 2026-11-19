@@ -1,12 +1,13 @@
 "use client";
 
-import { Crosshair, MousePointerClick, ScanEye } from "lucide-react";
+import { Crosshair, ExternalLink, MousePointerClick, ScanEye } from "lucide-react";
 import { useMemo, type ReactNode } from "react";
 import { Chip, Switch } from "@/components/ui/Controls";
 import { num, pct } from "@/lib/format";
 import { indexNetwork, pipeFlow } from "@/lib/network";
 import { useAqx, useTwinUi } from "@/lib/store";
-import { Hologram, holoScene, holoVelocity, type HoloDamage } from "./Hologram";
+import { Hologram } from "./Hologram";
+import { openHologramWindow, useHologramProps } from "./HologramWindow";
 
 function Rows({ rows }: { rows: [string, ReactNode][] }) {
   return (
@@ -40,10 +41,9 @@ export function InspectorPanel() {
   const network = useAqx((s) => s.network);
   const twin = useAqx((s) => s.twin);
   const incident = useAqx((s) => s.incident);
-  const { selection, trace, setTrace, requestFocus, xray, setXray } = useTwinUi();
+  const { selection, trace, setTrace, requestFocus, xray, setXray, holoWindow, setHoloWindow } = useTwinUi();
   const idx = useMemo(() => (network ? indexNetwork(network) : null), [network]);
-  // the hologram's geometry is built once per selection; only its flow speed follows the ticks
-  const holo = useMemo(() => (idx && selection ? holoScene(idx, selection.type, selection.id) : null), [idx, selection]);
+  const holoProps = useHologramProps();
 
   if (!network || !idx) return <p className="px-4 py-8 text-[12.5px] text-fg-2">Loading the network definition…</p>;
 
@@ -77,108 +77,41 @@ export function InspectorPanel() {
 
   const { type, id } = selection;
   const suspect = twin?.suspects[id];
-  // one line under the hologram: what it is and what it is doing
-  const holoStats = (() => {
-    if (type === "pipe") {
-      const pp = idx.pipe.get(id);
-      const ff = pipeFlow(idx, twin, id);
-      return pp ? `Ø ${num(pp.diameter_mm, 0)} mm · ${num(pp.length, 1)} m${ff ? ` · ${num(Math.abs(ff.q), 3)} L/s` : ""}` : undefined;
-    }
-    if (type === "valve") {
-      const vv = idx.valve.get(id);
-      return vv ? `${vv.type === "prv" ? "Pressure-reducing" : "Isolation"} · ${twin?.valves[id] ?? vv.normal} · on ${vv.pipe}` : undefined;
-    }
-    if (type === "sensor") {
-      const ss = idx.sensor.get(id);
-      const live = twin?.telemetry[id];
-      return ss ? `${ss.kind} · ${live ? `${num(live.value, 3)} ${ss.unit}` : ss.mode === "on_demand" ? "read on demand" : "no reading"}` : undefined;
-    }
-    if (type === "node") {
-      const nn = idx.node.get(id);
-      const pr = twin ? twin.node_p[idx.nodeIdx.get(id)!] : null;
-      return nn ? `${nn.demand ? nn.demand.category : nn.kind}${pr !== null ? ` · ${num(pr, 1)} m of pressure` : ""}` : undefined;
-    }
-    return twin ? `${num(twin.pump.flow_lps, 3)} L/s · ${num(twin.pump.head_m, 1)} m head` : undefined;
-  })();
-  // Damage on the pipe the hologram shows. What it may say follows what is known at this moment:
-  // before the reveal only the agents' belief (amber) or their located leak (red, at mid-pipe, where
-  // the model puts its leaks); the actual point and size only once the operator has revealed them.
-  const damage = ((): HoloDamage | null => {
-    const pipeId = holo?.flowPipe;
-    const pipe = pipeId ? idx.pipe.get(pipeId) : null;
-    if (!pipeId || !pipe || !holo?.ends) return null;
-    const isolated = !!pipeFlow(idx, twin, pipeId)?.closed;
-    const state: [string, string] = ["Status", isolated ? "isolated, no flow" : "water escaping"];
-    const truth = incident?.truth;
-    if (truth?.kind === "leak" && truth.element_id === pipeId) {
-      const at = truth.position_fraction ?? 0.5;
-      return {
-        level: "confirmed",
-        fraction: at,
-        title: isolated ? "Leak isolated" : "Pipe leak, confirmed",
-        lines: [
-          ["Where", `${pct(at, 0)} along from ${pipe.from}`],
-          ["Leak rate", truth.magnitude_lps !== null ? `${num(truth.magnitude_lps, 3)} L/s` : "—"],
-          state,
-        ],
-        isolated,
-      };
-    }
-    const inv = incident?.investigation;
-    const top = inv?.ranking[0];
-    if (inv?.status === "localized" && top?.kind === "leak" && top.element_id === pipeId)
-      return {
-        level: "located",
-        fraction: 0.5,
-        title: isolated ? "Leak isolated" : "Leak located",
-        lines: [
-          ["Confidence", pct(top.probability, 0)],
-          ["Est. loss", `${num(top.best_magnitude_lps, 3)} L/s`],
-          isolated ? state : ["Where", "this pipe; exact point on site"],
-        ],
-        isolated,
-      };
-    const belief = twin?.suspects[pipeId] ?? 0;
-    if (belief > 0.05) {
-      const h = inv?.ranking.find((x) => x.element_id === pipeId);
-      return {
-        level: "suspect",
-        fraction: 0.5,
-        title: "Suspected leak",
-        lines: [
-          ["Agent belief", pct(belief, 0)],
-          ...(h ? ([["Est. loss", `${num(h.best_magnitude_lps, 3)} L/s`]] as [string, string][]) : []),
-          ["Status", "under investigation"],
-        ],
-        isolated: false,
-      };
-    }
-    return null;
-  })();
-  const readouts = ((): [string, string][] => {
-    if (type === "pipe") {
-      const ff = pipeFlow(idx, twin, id);
-      return ff ? [["Flow", `${num(Math.abs(ff.q), 3)} L/s`], ["Pressure", `${num(Math.max(ff.p_from, ff.p_to), 1)} m`]] : [];
-    }
-    if (type === "valve") return [["State", twin?.valves[id] ?? idx.valve.get(id)?.normal ?? "—"]];
-    if (type === "sensor") {
-      const live = twin?.telemetry[id];
-      const s = idx.sensor.get(id);
-      return live && s ? [["Reading", `${num(live.value, 3)} ${s.unit}`], ["Deviation", `${num(live.z, 1)} σ`]] : [];
-    }
-    return [];
-  })();
-  const hologram = holo && (
-    <Hologram
-      scene={holo}
-      velocity={holoVelocity(idx, twin, holo.flowPipe)}
-      stats={holoStats}
-      title={id}
-      readouts={readouts}
-      damage={damage}
-      label={type === "pipe" ? "Pipe hologram" : type === "node" ? "Fixture hologram" : `${type} hologram`}
-    />
-  );
+  // the pipe view: here in the panel, or a note pointing at its own window while it is popped out
+  const hologram =
+    holoProps &&
+    (holoWindow ? (
+      <div className="rounded-2xl border border-[#1e3a5f] bg-[radial-gradient(120%_90%_at_50%_100%,#123663_0%,#0b1a33_60%,#081226_100%)] px-4 py-4 text-center">
+        <p className="flex items-center justify-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#bae6fd]">
+          <ExternalLink className="size-3.5" aria-hidden />
+          Pipe view is in its own window
+        </p>
+        <div className="mt-3 flex justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => holoWindow.focus()}
+            className="h-8 rounded-lg border border-[#38bdf8]/40 bg-[#081226]/60 px-3 text-[12px] font-medium text-[#e0f2fe] transition-colors hover:border-[#38bdf8]"
+          >
+            Show the window
+          </button>
+          <button
+            type="button"
+            onClick={() => holoWindow.close()}
+            className="h-8 rounded-lg border border-[#38bdf8]/40 bg-[#081226]/60 px-3 text-[12px] font-medium text-[#e0f2fe] transition-colors hover:border-[#38bdf8]"
+          >
+            Bring it back here
+          </button>
+        </div>
+      </div>
+    ) : (
+      <Hologram
+        {...holoProps}
+        onPopOut={() => {
+          const w = openHologramWindow();
+          if (w) setHoloWindow(w);
+        }}
+      />
+    ));
   const tools = (
     <div className={`${CARD} px-4 py-3`}>
       <Switch checked={trace} onChange={setTrace} label="Trace supply route" hint="Follow the simulated flow back to the pump" />

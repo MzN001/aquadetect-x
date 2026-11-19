@@ -13,9 +13,9 @@
 // Two looks: "real" (copper, brass and steel under studio light, a corroded split, droplets and a
 // puddle on the floor) and "holo" (the projected wireframe). When there is damage the camera flies
 // in to it and turns around it.
-import { ContactShadows, Environment, Html, Lightformer, OrbitControls } from "@react-three/drei";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { Box, Crosshair, Expand, Minimize2, Pause, Play, RotateCcw, ScanLine, TriangleAlert, ZoomOut } from "lucide-react";
+import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-three/drei";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Box, Crosshair, ExternalLink, Minimize2, Pause, Play, RotateCcw, ScanLine, TriangleAlert, ZoomOut } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from "react";
 import * as THREE from "three";
 import { cn } from "@/lib/format";
@@ -435,30 +435,41 @@ function Damage({
       <mesh position={[built.c.x, built.c.y + r * 4, built.c.z]} material={holo.zone}>
         <cylinderGeometry args={[r * 0.06, r * 0.06, r * 8, 6]} />
       </mesh>
-      <Html position={[built.c.x, built.c.y + r * 8.4, built.c.z]} center zIndexRange={[30, 0]} style={{ pointerEvents: "none" }}>
-        <span
-          className="block whitespace-nowrap rounded-[4px] border px-1.5 py-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-[0.1em] backdrop-blur-sm"
-          style={{ color: colour, borderColor: `${colour}99`, background: "rgb(8 18 38 / 0.75)" }}
-        >
-          {damage.isolated ? "Isolated" : damage.level === "suspect" ? "Suspected leak" : "Leak"}
-        </span>
-      </Html>
     </group>
   );
 }
 
-// ───────────────────────────────────────────────────────────── model ──
+// ───────────────────────────────────────────────────────────── labels ──
 
-/** A small label pinned to a point of the model. */
-function Callout({ at, text, tone = "#bae6fd" }: { at: THREE.Vector3 | Vec3; text: string; tone?: string }) {
-  return (
-    <Html position={at} center zIndexRange={[20, 0]} style={{ pointerEvents: "none" }}>
-      <span className="block whitespace-nowrap rounded-[3px] bg-[#081226]/70 px-1 py-px font-mono text-[9px] tracking-[0.06em]" style={{ color: tone }}>
-        {text}
-      </span>
-    </Html>
-  );
+/** A label pinned to a point of the view; drawn as plain page text over the canvas. */
+interface ScreenLabel {
+  key: string;
+  text: string;
+  tone: string;
+  /** in view coordinates */
+  pos: THREE.Vector3;
+  /** the damage tag, drawn larger and boxed */
+  tag?: boolean;
 }
+
+/**
+ * Moves each label to where its point lands on screen, every frame. Plain elements in the page's own
+ * tree rather than one React root per label, so a view can be closed at any moment cleanly.
+ */
+function ScreenLabels({ labels, nodesRef }: { labels: ScreenLabel[]; nodesRef: RefObject<Map<string, HTMLElement>> }) {
+  useFrame(({ camera, size }) => {
+    for (const l of labels) {
+      const el = nodesRef.current.get(l.key);
+      if (!el) continue;
+      const v = l.pos.clone().project(camera);
+      el.style.transform =
+        v.z > 1 ? "translate(-9999px, 0)" : `translate(-50%, -50%) translate(${((v.x + 1) / 2) * size.width}px, ${((1 - v.y) / 2) * size.height}px)`;
+    }
+  });
+  return null;
+}
+
+// ───────────────────────────────────────────────────────────── model ──
 
 /** Studio light for the real look: a key, a fill and soft panels for the metal to reflect. Rendered locally, no files. */
 function Studio() {
@@ -482,14 +493,12 @@ function Model({
   layout,
   velocity,
   damage,
-  labels,
   look,
 }: {
   scene: HoloScene;
   layout: Layout;
   velocity: number;
   damage: HoloDamage | null;
-  labels: boolean;
   look: HoloLook;
 }) {
   const real = look === "real";
@@ -565,7 +574,6 @@ function Model({
 
   const r = scene.radius;
   const { centre, k } = layout;
-  const lift = r * 3.4;
   const m = real
     ? { pipe: metal.pipe, ctx: metal.ctx, flange: metal.flange, valve: metal.valve, wheel: metal.wheel, prv: metal.prv, sensor: metal.sensor, tip: metal.led, focus: metal.focus }
     : { pipe: mats.pipe, ctx: mats.ctx, flange: mats.valve, valve: mats.valve, wheel: mats.valve, prv: mats.prv, sensor: mats.sensor, tip: mats.focus, focus: mats.focus };
@@ -648,15 +656,6 @@ function Model({
         {damage && layout.curves[0] && (
           <Damage curve={layout.curves[0]} damage={damage} r={r} look={look} floorY={centre.y + FLOOR / k} holo={dmgMats} />
         )}
-        {labels && (
-          <>
-            {scene.marks.map((mk) => (
-              <Callout key={`l${mk.id}`} at={[mk.pos[0], mk.pos[1] - lift, mk.pos[2]]} text={mk.id} tone={mk.kind === "sensor" ? "#99f6e4" : mk.kind === "prv" ? "#ddd6fe" : "#cffafe"} />
-            ))}
-            {scene.ends &&
-              geo.flanges.slice(0, 2).map((f, i) => <Callout key={`n${i}`} at={[f.pos.x, f.pos.y - lift, f.pos.z]} text={scene.ends![i]} tone="#7dd3fc" />)}
-          </>
-        )}
       </group>
     </>
   );
@@ -705,6 +704,24 @@ function CameraRig({ controlsRef, goalRef }: { controlsRef: RefObject<Controls |
   return null;
 }
 
+/**
+ * In a popped-out window the frames are driven by that window's own animation clock. The main tab's
+ * clock pauses when the tab is hidden or covered, and the view in the other window would freeze.
+ */
+function WindowLoop({ win }: { win: Window }) {
+  const advance = useThree((s) => s.advance);
+  useEffect(() => {
+    let id = 0;
+    const tick = (t: number) => {
+      advance(t);
+      id = win.requestAnimationFrame(tick);
+    };
+    id = win.requestAnimationFrame(tick);
+    return () => win.cancelAnimationFrame(id);
+  }, [advance, win]);
+  return null;
+}
+
 // ───────────────────────────────────────────────────────────── frame ──
 
 /** The four corner brackets of the projection frame. */
@@ -743,6 +760,8 @@ export function Hologram({
   velocity,
   stats,
   damage = null,
+  win,
+  onPopOut,
 }: {
   scene: HoloScene;
   /** the small caption, e.g. "Pipe hologram" */
@@ -754,9 +773,13 @@ export function Hologram({
   velocity: number;
   stats?: string;
   damage?: HoloDamage | null;
+  /** set when the view is rendered into its own browser window, which then drives its frames */
+  win?: Window;
+  /** in the panel: open the view in its own window; in the window: put it back */
+  onPopOut?: () => void;
 }) {
   const [spin, setSpin] = useState(true);
-  const [big, setBig] = useState(false);
+  const big = !!win;
   const [look, setLook] = useState<HoloLook>("real");
   const controls = useRef<Controls>(null);
   const goal = useRef<{ target: THREE.Vector3; position: THREE.Vector3 } | null>(null);
@@ -783,21 +806,77 @@ export function Hologram({
     } else goal.current = { target: HOME.target.clone(), position: HOME.position.clone() };
   }, [closeIn, leakAt]);
 
+  // what the labels say and where they are pinned: the valves and sensors, the two pipe ends, the damage
+  const tagText = damage ? (damage.isolated ? "Isolated" : damage.level === "suspect" ? "Suspected leak" : "Leak") : null;
+  const labels = useMemo<ScreenLabel[]>(() => {
+    const r = scene.radius;
+    const below = (p: Vec3 | THREE.Vector3) => toView(layout, (p instanceof THREE.Vector3 ? p.clone() : new THREE.Vector3(...p)).add(new THREE.Vector3(0, -r * 3.4, 0)));
+    const out: ScreenLabel[] = scene.marks.map((mk) => ({
+      key: `m-${mk.id}`,
+      text: mk.id,
+      tone: mk.kind === "sensor" ? "#99f6e4" : mk.kind === "prv" ? "#ddd6fe" : "#cffafe",
+      pos: below(mk.pos),
+    }));
+    const c = layout.curves[0];
+    if (scene.ends && c) {
+      out.push({ key: "end-0", text: scene.ends[0], tone: "#7dd3fc", pos: below(c.getPoint(0)) });
+      out.push({ key: "end-1", text: scene.ends[1], tone: "#7dd3fc", pos: below(c.getPoint(1)) });
+    }
+    if (leakAt && tagText) out.push({ key: "damage", text: tagText, tone, pos: leakAt.clone().add(new THREE.Vector3(0, r * 8.4 * layout.k, 0)), tag: true });
+    return out;
+  }, [scene, layout, leakAt, tagText, tone]);
+  const labelNodes = useRef(new Map<string, HTMLElement>());
+
   return (
     <figure
       className={cn(
         "relative overflow-hidden rounded-2xl border bg-[radial-gradient(120%_90%_at_50%_100%,#123663_0%,#0b1a33_55%,#081226_100%)] shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_18px_40px_-24px_rgb(8_18_38/0.9)]",
         !alert ? "border-[#1e3a5f]" : damage?.level === "suspect" ? "border-[#78501a]" : "border-[#7f1d3a]",
+        big && "h-full",
       )}
     >
-      <div aria-hidden className={cn("w-full cursor-grab transition-[height] duration-300 active:cursor-grabbing", big ? "h-[440px]" : "h-[300px]")}>
-        <Canvas dpr={[1, 1.5]} gl={{ antialias: true, alpha: true, powerPreference: "low-power" }} camera={{ position: [0, 1.1, 4.4], fov: 36 }}>
-          <Model scene={scene} layout={layout} velocity={velocity} damage={damage} labels look={look} />
+      <div aria-hidden className={cn("relative w-full cursor-grab active:cursor-grabbing", big ? "h-full" : "h-[300px]")}>
+        <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
+          {labels.map((l) => (
+            <span
+              key={l.key}
+              ref={(el) => {
+                if (el) labelNodes.current.set(l.key, el);
+                else labelNodes.current.delete(l.key);
+              }}
+              className={cn(
+                "absolute left-0 top-0 whitespace-nowrap font-mono",
+                l.tag
+                  ? "rounded-[4px] border px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.1em] backdrop-blur-sm"
+                  : "rounded-[3px] bg-[#081226]/70 px-1 py-px text-[9px] tracking-[0.06em]",
+                big && (l.tag ? "text-[12px]" : "text-[11px]"),
+              )}
+              style={{
+                color: l.tone,
+                transform: "translate(-9999px, 0)",
+                ...(l.tag ? { borderColor: `${l.tone}99`, background: "rgb(8 18 38 / 0.75)" } : {}),
+              }}
+            >
+              {l.text}
+            </span>
+          ))}
+        </div>
+        <Canvas
+          dpr={[1, big ? 2 : 1.5]}
+          gl={{ antialias: true, alpha: true, powerPreference: big ? "high-performance" : "low-power" }}
+          camera={{ position: [0, 1.1, 4.4], fov: 36 }}
+          // in its own window the frames come from that window, so they keep running when this tab is covered
+          frameloop={win ? "never" : "always"}
+          resize={win ? { polyfill: (win as Window & typeof globalThis).ResizeObserver } : undefined}
+        >
+          {win && <WindowLoop win={win} />}
+          <Model scene={scene} layout={layout} velocity={velocity} damage={damage} look={look} />
+          <ScreenLabels labels={labels} nodesRef={labelNodes} />
           <OrbitControls
             ref={controls}
             // no `target` prop: it would snap the aim back on every re-render; the rig sets it
             enablePan={false}
-            // in the small view the wheel keeps scrolling the panel; the large view zooms
+            // in the panel the wheel keeps scrolling the panel; in its own window it zooms
             enableZoom={big}
             minDistance={0.7}
             maxDistance={8}
@@ -831,9 +910,9 @@ export function Hologram({
           <span aria-hidden className="size-1.5 animate-pulse-soft rounded-full" style={{ background: tone }} />
           {label}
         </span>
-        {title && <span className="mt-1 block font-mono text-[19px] font-semibold leading-none tracking-[0.02em] text-[#e0f2fe]">{title}</span>}
+        {title && <span className={cn("mt-1 block font-mono font-semibold leading-none tracking-[0.02em] text-[#e0f2fe]", big ? "text-[30px]" : "text-[19px]")}>{title}</span>}
         {readouts.length > 0 && (
-          <span className="mt-1.5 block space-y-0.5 font-mono text-[10.5px] leading-tight text-[#7dd3fc]">
+          <span className={cn("mt-1.5 block space-y-0.5 font-mono leading-tight text-[#7dd3fc]", big ? "text-[14px]" : "text-[10.5px]")}>
             {readouts.map(([k, v]) => (
               <span key={k} className="block">
                 <span className="uppercase tracking-[0.08em] text-[#7dd3fc]">{k}</span> <span className="text-[#e0f2fe]">{v}</span>
@@ -846,7 +925,7 @@ export function Hologram({
       {damage && (
         <div
           role={alert ? "alert" : "status"}
-          className="pointer-events-none absolute right-3 top-3 z-40 max-w-[46%] rounded-md border px-2.5 py-2 font-mono backdrop-blur-sm"
+          className={cn("pointer-events-none absolute right-3 top-3 z-40 rounded-md border px-2.5 py-2 font-mono backdrop-blur-sm", big ? "max-w-[34%] origin-top-right scale-125" : "max-w-[46%]")}
           style={{ borderColor: `${tone}aa`, background: "rgb(8 18 38 / 0.78)", boxShadow: `0 0 24px -8px ${tone}` }}
         >
           <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.1em]" style={{ color: tone }}>
@@ -888,9 +967,11 @@ export function Hologram({
         >
           <RotateCcw className="size-3.5" aria-hidden />
         </HudButton>
-        <HudButton label={big ? "Make the hologram smaller" : "Enlarge the hologram"} pressed={big} onClick={() => setBig((b) => !b)}>
-          {big ? <Minimize2 className="size-3.5" aria-hidden /> : <Expand className="size-3.5" aria-hidden />}
-        </HudButton>
+        {onPopOut && (
+          <HudButton label={big ? "Put the view back in the panel" : "Open in a separate window"} onClick={onPopOut}>
+            {big ? <Minimize2 className="size-3.5" aria-hidden /> : <ExternalLink className="size-3.5" aria-hidden />}
+          </HudButton>
+        )}
       </div>
     </figure>
   );
