@@ -337,6 +337,8 @@ function Decorations({ glow, xray }: { glow: number; xray: boolean }) {
       led: new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffb055"), toneMapped: false }),
       sign: new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }),
       crest: new THREE.MeshBasicMaterial({ map: crest, transparent: true, depthWrite: false, toneMapped: false }),
+      // the dark glass the gold crest is mounted on
+      backing: new THREE.MeshStandardMaterial({ color: "#1d3a39", roughness: 0.06, metalness: 0.85, envMapIntensity: 1.5, transparent: true }),
     }),
     [tex, crest],
   );
@@ -347,6 +349,7 @@ function Decorations({ glow, xray }: { glow: number; xray: boolean }) {
       mats.led.dispose();
       mats.sign.dispose();
       mats.crest.dispose();
+      mats.backing.dispose();
     },
     [tex, crest, mats],
   );
@@ -364,6 +367,8 @@ function Decorations({ glow, xray }: { glow: number; xray: boolean }) {
     // the crest is lit at dusk, just enough to glow without washing the gold out to white
     mats.crest.color.setScalar(0.95 + 0.5 * on);
     mats.crest.opacity = 1 - k.current;
+    mats.backing.opacity = 1 - k.current;
+    mats.backing.depthWrite = k.current < 0.01;
   });
   return (
     <group>
@@ -373,9 +378,14 @@ function Decorations({ glow, xray }: { glow: number; xray: boolean }) {
         </mesh>
       ))}
       {/* the university's crest at the top of Tower B's free end, over the side entrance */}
-      <mesh position={[END_WALL.x - 0.04, CREST_Y, END_WALL.z]} rotation={[0, -Math.PI / 2, 0]} material={mats.crest} raycast={() => {}}>
-        <planeGeometry args={[CREST_W, CREST_H]} />
-      </mesh>
+      <group position={[END_WALL.x, CREST_Y, END_WALL.z]} rotation={[0, -Math.PI / 2, 0]}>
+        <mesh position={[0, 0, 0.03]} material={mats.backing} raycast={() => {}}>
+          <planeGeometry args={[CREST_W + 0.5, CREST_H + 0.4]} />
+        </mesh>
+        <mesh position={[0, 0, 0.05]} material={mats.crest} raycast={() => {}}>
+          <planeGeometry args={[CREST_W, CREST_H]} />
+        </mesh>
+      </group>
       <mesh position={[17.9, 5.05, 15.06]} material={mats.sign} raycast={() => {}}>
         <planeGeometry args={[11.5, 1.8]} />
       </mesh>
