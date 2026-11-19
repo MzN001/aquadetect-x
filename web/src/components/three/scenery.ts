@@ -12,6 +12,15 @@ export const DAY = {
   ground: new THREE.Color("#ddd2ba"),
 };
 
+/** Dusk, as in the university's own photograph: deep blue overhead, the last warm light low in the west. */
+export const DUSK = {
+  zenith: new THREE.Color("#163868"),
+  horizon: new THREE.Color("#a7b9d3"),
+  below: new THREE.Color("#3a3f4c"),
+  sun: new THREE.Color("#ffa863"),
+  ground: new THREE.Color("#4a4a52"),
+};
+
 export const XRAY = {
   zenith: new THREE.Color("#050d19"),
   horizon: new THREE.Color("#0c1a2d"),
@@ -22,6 +31,8 @@ export const XRAY = {
 /** Where the sun stands: high over the street front, so the front is lit and the side falls into shade. */
 export const SUN_POSITION: [number, number, number] = [120, 165, 115];
 export const SUN_DIR = new THREE.Vector3(...SUN_POSITION).normalize();
+/** The setting sun: due west (bearing 270), a few degrees above the horizon, in front of the street facade. */
+export const SUN_DUSK: [number, number, number] = [-124, 21, 158];
 
 /** Physically based materials are tone mapped so the sunlit facade keeps its colour instead of clipping. */
 export const TONE_MAPPING = THREE.NeutralToneMapping;
@@ -77,6 +88,8 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+export type Palette = typeof DAY;
+
 export type SkyMaterial = THREE.ShaderMaterial & {
   uniforms: Record<"uZenith" | "uHorizon" | "uBelow" | "uSun" | "uCloud", { value: THREE.Color }> & {
     uSunDir: { value: THREE.Vector3 };
@@ -86,16 +99,17 @@ export type SkyMaterial = THREE.ShaderMaterial & {
 };
 
 /** A gradient sky with a sun. Drawn on the inside of a sphere centred on whoever looks at it. */
-export function createSkyMaterial(): SkyMaterial {
+export function createSkyMaterial(palette: Palette = DAY, sunPosition = SUN_POSITION): SkyMaterial {
+  const sunDir = new THREE.Vector3(...sunPosition).normalize();
   return new THREE.ShaderMaterial({
     vertexShader: SKY_VERT,
     fragmentShader: SKY_FRAG,
     uniforms: {
-      uZenith: { value: DAY.zenith.clone() },
-      uHorizon: { value: DAY.horizon.clone() },
-      uBelow: { value: DAY.below.clone() },
-      uSun: { value: DAY.sun.clone() },
-      uSunDir: { value: SUN_DIR.clone() },
+      uZenith: { value: palette.zenith.clone() },
+      uHorizon: { value: palette.horizon.clone() },
+      uBelow: { value: palette.below.clone() },
+      uSun: { value: palette.sun.clone() },
+      uSunDir: { value: sunDir },
       uSunK: { value: 1 },
       uCloud: { value: new THREE.Color("#f5f8fc") },
       uClouds: { value: 1 },
@@ -111,89 +125,98 @@ export function createSkyMaterial(): SkyMaterial {
 const CUT_TARGET = new THREE.Vector3(6, 22, 0);
 
 /**
- * Dissolves whatever stands between the camera and the tower, with an ordered dither so no blending
- * or sorting is needed. Neighbours and street trees stay where they really are; they just never hide
- * the subject. Works for plain and instanced meshes.
+ * The same rule for instanced things (street trees, parked cars, lamps, rooftop plant), decided once per
+ * instance: one standing in the way disappears whole instead of dissolving into a dither pattern.
+ * `near` clears the space in front of the camera; the cone widens from `coneNear` to `coneFar` metres
+ * between the camera and the tower.
  */
-export function patchCutaway(shader: THREE.WebGLProgramParametersWithUniforms) {
-  shader.uniforms.uAqxTarget = { value: CUT_TARGET };
-  shader.vertexShader = shader.vertexShader
-    .replace(
-      "#include <common>",
-      `#include <common>
-varying vec3 vAqxWorld;`,
-    )
-    .replace(
-      "#include <project_vertex>",
-      `#include <project_vertex>
-vec4 aqxWorld = vec4(transformed, 1.0);
-#ifdef USE_INSTANCING
-  aqxWorld = instanceMatrix * aqxWorld;
-#endif
-vAqxWorld = (modelMatrix * aqxWorld).xyz;`,
-    );
-  shader.fragmentShader = shader.fragmentShader
-    .replace(
-      "#include <common>",
-      `#include <common>
-varying vec3 vAqxWorld;
+export function cutawayPerInstance({ near = 55, coneNear = 8, coneFar = 16, lift = 2.5 } = {}) {
+  return (shader: THREE.WebGLProgramParametersWithUniforms) => {
+    shader.uniforms.uAqxTarget = { value: CUT_TARGET };
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <common>",
+        `#include <common>
 uniform vec3 uAqxTarget;
-const float aqxBayer[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);`,
-    )
-    .replace(
-      "void main() {",
-      `void main() {
-  vec3 aqxTo = uAqxTarget - cameraPosition;
-  float aqxLen = length(aqxTo);
-  vec3 aqxDir = aqxTo / aqxLen;
-  float aqxT = dot(vAqxWorld - cameraPosition, aqxDir);
-  // nothing right in front of the camera, and nothing in the corridor between the camera and the tower
-  float aqxKeep = smoothstep(55.0, 120.0, distance(vAqxWorld, cameraPosition));
-  if (aqxT > 0.0 && aqxT < aqxLen - 12.0) {
-    float aqxR = length(vAqxWorld - (cameraPosition + aqxDir * aqxT));
-    float aqxCone = mix(16.0, 60.0, clamp(aqxT / aqxLen, 0.0, 1.0));
-    aqxKeep = min(aqxKeep, smoothstep(aqxCone * 0.5, aqxCone, aqxR));
-  }
-  ivec2 aqxP = ivec2(mod(gl_FragCoord.xy, 4.0));
-  if (aqxKeep < (aqxBayer[aqxP.x + aqxP.y * 4] + 0.5) / 16.0) discard;`,
-    );
+varying float vAqxKeep;`,
+      )
+      .replace(
+        "#include <project_vertex>",
+        `#include <project_vertex>
+vec4 aqxOrigin = vec4(0.0, 0.0, 0.0, 1.0);
+#ifdef USE_INSTANCING
+  aqxOrigin = instanceMatrix * aqxOrigin;
+#endif
+vec3 aqxO = (modelMatrix * aqxOrigin).xyz + vec3(0.0, ${lift.toFixed(1)}, 0.0);
+vec3 aqxTo = uAqxTarget - cameraPosition;
+float aqxLen = length(aqxTo);
+vec3 aqxDir = aqxTo / aqxLen;
+float aqxT = dot(aqxO - cameraPosition, aqxDir);
+vAqxKeep = step(${near.toFixed(1)}, distance(aqxO, cameraPosition));
+if (aqxT > 0.0 && aqxT < aqxLen - 12.0) {
+  float aqxR = length(aqxO - (cameraPosition + aqxDir * aqxT));
+  vAqxKeep = min(vAqxKeep, step(mix(${coneNear.toFixed(1)}, ${coneFar.toFixed(1)}, clamp(aqxT / aqxLen, 0.0, 1.0)), aqxR));
+}`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+varying float vAqxKeep;`,
+      )
+      .replace(
+        "void main() {",
+        `void main() {
+  if (vAqxKeep < 0.5) discard;`,
+      );
+  };
 }
 
+export const patchCutawayPerInstance = cutawayPerInstance();
+
 /**
- * The same rule for small instanced things (street trees, parked cars), decided once per instance:
- * one standing in the way disappears whole instead of dissolving into a dither pattern.
+ * Neighbouring buildings that stand in the line of sight to the tower are hidden whole, decided once per
+ * building from its centre, radius and roof height, so nothing dissolves into a dither pattern.
+ * Needs the attributes `aqxCenter` (x, z, radius) and `aqxTop` (roof height). Also provides `vAqxWorld`.
  */
-export function patchCutawayPerInstance(shader: THREE.WebGLProgramParametersWithUniforms) {
+export function patchBuildingCutaway(shader: THREE.WebGLProgramParametersWithUniforms) {
   shader.uniforms.uAqxTarget = { value: CUT_TARGET };
   shader.vertexShader = shader.vertexShader
     .replace(
       "#include <common>",
       `#include <common>
+attribute vec3 aqxCenter;
 uniform vec3 uAqxTarget;
+varying vec3 vAqxWorld;
 varying float vAqxKeep;`,
     )
     .replace(
       "#include <project_vertex>",
       `#include <project_vertex>
-vec4 aqxOrigin = vec4(0.0, 0.0, 0.0, 1.0);
-#ifdef USE_INSTANCING
-  aqxOrigin = instanceMatrix * aqxOrigin;
-#endif
-vec3 aqxO = (modelMatrix * aqxOrigin).xyz + vec3(0.0, 2.5, 0.0);
-vec3 aqxTo = uAqxTarget - cameraPosition;
-float aqxLen = length(aqxTo);
-vec3 aqxDir = aqxTo / aqxLen;
-float aqxT = dot(aqxO - cameraPosition, aqxDir);
-vAqxKeep = step(55.0, distance(aqxO, cameraPosition));
-if (aqxT > 0.0 && aqxT < aqxLen - 12.0) {
-  float aqxR = length(aqxO - (cameraPosition + aqxDir * aqxT));
-  vAqxKeep = min(vAqxKeep, step(mix(8.0, 16.0, clamp(aqxT / aqxLen, 0.0, 1.0)), aqxR));
+vAqxWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
+{
+  // test against the sight line to the foot of the tower, the most demanding one; the corridor widens
+  // towards the tower so both wings stay clear
+  vec3 tgt = vec3(uAqxTarget.x, 3.0, uAqxTarget.z);
+  vec3 to = tgt - cameraPosition;
+  float len = length(to);
+  vec3 dir = to / len;
+  vec3 c = vec3(aqxCenter.x, 0.0, aqxCenter.y);
+  // where the sight line passes closest to the building (in plan), and how high it is there
+  float along = dot(c.xz - cameraPosition.xz, dir.xz) / max(1e-6, dot(dir.xz, dir.xz));
+  vec3 p = cameraPosition + dir * along;
+  float d = length(p.xz - c.xz);
+  float reach = aqxCenter.z + 6.0 + 34.0 * clamp(along / len, 0.0, 1.0);
+  float blocks = step(0.0, along) * step(along, len - 16.0) * step(d, reach) * step(p.y, aqxTop + 2.0);
+  float close = 1.0 - step(48.0, length(vec2(c.x, c.z) - cameraPosition.xz));
+  vAqxKeep = 1.0 - max(blocks, close);
 }`,
     );
   shader.fragmentShader = shader.fragmentShader
     .replace(
       "#include <common>",
       `#include <common>
+varying vec3 vAqxWorld;
 varying float vAqxKeep;`,
     )
     .replace(

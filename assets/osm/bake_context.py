@@ -4,8 +4,8 @@ Source: OpenStreetMap (© OpenStreetMap contributors, ODbL). The script fetches 
 map extract around the campus, converts building footprints and streets into the
 scene frame defined in shared/building.json, and writes web/public/data/context.json.
 
-Heights are massing estimates: `building:levels` × 3.5 m where OSM has the tag,
-otherwise a default. Nothing here is survey data.
+Heights are massing estimates: `height` or `building:levels` × 3.5 m where OSM has the tag,
+otherwise 6 to 14 levels picked from the way id (stable between runs). Nothing here is survey data.
 
     python assets/osm/bake_context.py            # downloads the extract
     python assets/osm/bake_context.py --osm f    # reuse a saved .osm file
@@ -30,12 +30,15 @@ BZ = math.radians(BUILDING["geo"]["z_axis_bearing_deg"])
 X_GEO = (math.sin(BX), math.cos(BX))      # (east, north) components of scene +X
 Z_GEO = (math.sin(BZ), math.cos(BZ))      # ... of scene +Z
 CAMPUS_WAY = str(BUILDING["geo"]["osm_way"])
-BBOX = (54.3733, 24.4836, 54.3783, 24.4876)   # lon/lat min, lon/lat max
-RADIUS = 250.0
+BBOX = (54.3694, 24.4800, 54.3822, 24.4914)   # lon/lat min, lon/lat max (about 1.3 km square)
+RADIUS = 600.0
 LEVEL_H = 3.5
-DEFAULT_LEVELS = 8
-ROAD_WIDTH = {"secondary": 14.0, "secondary_link": 7.0, "tertiary": 10.0, "residential": 8.0,
-              "unclassified": 8.0, "service": 5.5}
+ROAD_WIDTH = {"primary": 18.0, "primary_link": 7.0, "secondary": 14.0, "secondary_link": 7.0, "tertiary": 10.0,
+              "tertiary_link": 7.0, "residential": 8.0, "unclassified": 8.0, "service": 5.5}
+# open ground that is not a building or a road: drawn so the streets are not islands in sand
+GREEN = {("leisure", "park"), ("leisure", "garden"), ("leisure", "pitch"), ("landuse", "grass"),
+         ("landuse", "recreation_ground"), ("landuse", "village_green"), ("natural", "scrub"), ("landuse", "meadow")}
+PAVED = {("amenity", "parking"), ("highway", "pedestrian"), ("place", "square"), ("amenity", "marketplace")}
 
 
 def to_scene(lat, lon):
@@ -62,7 +65,7 @@ def main():
     root = ET.fromstring(raw)
     nodes = {n.get("id"): to_scene(float(n.get("lat")), float(n.get("lon"))) for n in root.findall("node")}
 
-    buildings, roads, campus = [], [], None
+    buildings, roads, areas, campus = [], [], [], None
     for w in root.findall("way"):
         tags = {t.get("k"): t.get("v") for t in w.findall("tag")}
         pts = [nodes[nd.get("ref")] for nd in w.findall("nd") if nd.get("ref") in nodes]
@@ -79,20 +82,32 @@ def main():
                 levels = int(float(tags.get("building:levels", "")))
                 source = "osm"
             except ValueError:
-                levels, source = DEFAULT_LEVELS, "default"
+                # untagged: a stable estimate between 6 and 14 levels, so the skyline is not one flat height
+                levels, source = 6 + int(w.get("id")) * 2654435761 % 2**32 % 9, "default"
+            height = levels * LEVEL_H
+            try:
+                height = float(tags["height"].split()[0])
+                source = "osm-height"
+            except (KeyError, ValueError, IndexError):
+                pass
             buildings.append({
                 "id": w.get("id"), "poly": [[round(x, 1), round(z, 1)] for x, z in poly],
-                "height": round(levels * LEVEL_H, 1), "levels": levels, "height_source": source,
-                "name": tags.get("name:en") or tags.get("name"),
+                "height": round(height, 1), "levels": levels, "height_source": source,
+                "name": tags.get("name:en") or tags.get("name"), "name_ar": tags.get("name:ar"),
             })
         elif tags.get("highway") in ROAD_WIDTH and len(pts) >= 2:
             if min(math.hypot(x - 17.9, z) for x, z in pts) > RADIUS:
                 continue
             roads.append({
                 "id": w.get("id"), "kind": tags["highway"], "name": tags.get("name:en") or tags.get("name"),
-                "width": ROAD_WIDTH[tags["highway"]],
+                "name_ar": tags.get("name:ar"), "width": ROAD_WIDTH[tags["highway"]],
                 "path": [[round(x, 1), round(z, 1)] for x, z in pts],
             })
+        elif len(pts) >= 4 and pts[0] == pts[-1]:
+            kind = "green" if any((k, tags.get(k)) in GREEN for k in ("leisure", "landuse", "natural")) else                    "paved" if any((k, tags.get(k)) in PAVED for k in ("amenity", "highway", "place")) else None
+            poly = pts[:-1]
+            if kind and area(poly) >= 40 and min(math.hypot(x - 17.9, z) for x, z in poly) <= RADIUS:
+                areas.append({"id": w.get("id"), "kind": kind, "poly": [[round(x, 1), round(z, 1)] for x, z in poly]})
 
     out = {
         "attribution": "© OpenStreetMap contributors (ODbL)",
@@ -101,10 +116,11 @@ def main():
         "campus_footprint": [[round(x, 2), round(z, 2)] for x, z in campus] if campus else None,
         "buildings": buildings,
         "roads": roads,
+        "areas": areas,
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
-    print(f"wrote {OUT.relative_to(ROOT)}: {len(buildings)} buildings, {len(roads)} roads")
+    print(f"wrote {OUT.relative_to(ROOT)}: {len(buildings)} buildings, {len(roads)} roads, {len(areas)} areas")
     print("campus footprint in scene frame:", out["campus_footprint"])
 
 

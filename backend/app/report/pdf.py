@@ -2,7 +2,7 @@
 
 Built only from the stored session record and its workflow events, so the
 report can be regenerated for any past session and always matches what the
-application showed. Beige and black, no decoration.
+application showed. White and blue, no decoration.
 """
 from __future__ import annotations
 
@@ -19,12 +19,13 @@ from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Space
 
 from .. import config
 
-BG = colors.HexColor("#F4F0E8")
-SURFACE = colors.HexColor("#FAF8F3")
-INK = colors.HexColor("#171717")
-MUTED = colors.HexColor("#6C685F")
-RULE = colors.HexColor("#DDD7CC")
-DARK = colors.HexColor("#111111")
+BG = colors.HexColor("#FFFFFF")
+SURFACE = colors.HexColor("#F4F7FB")
+INK = colors.HexColor("#0F1B2D")
+MUTED = colors.HexColor("#53647B")
+RULE = colors.HexColor("#E3E9F1")
+BLUE = colors.HexColor("#1D4ED8")
+SOFT = colors.HexColor("#BFD3F5")
 OK = colors.HexColor("#2F6B3A")
 WARN = colors.HexColor("#B45309")
 BAD = colors.HexColor("#B42318")
@@ -67,7 +68,7 @@ def _table(rows: list, widths: list, zebra: bool = False, extra: list | None = N
     t = Table(rows, colWidths=widths, repeatRows=1)
     style = [
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("LINEBELOW", (0, 0), (-1, 0), 0.6, INK),
+        ("LINEBELOW", (0, 0), (-1, 0), 0.6, BLUE),
         ("LINEBELOW", (0, 1), (-1, -1), 0.3, RULE),
         ("TOPPADDING", (0, 0), (-1, -1), 3.2), ("BOTTOMPADDING", (0, 0), (-1, -1), 3.2),
         ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 6),
@@ -94,7 +95,7 @@ def _kpis(items: list) -> Table:
     cells = [[Paragraph(_esc(v), S["kpi"]) for _, v in items], [Paragraph(_esc(k).upper(), S["kpil"]) for k, _ in items]]
     t = Table(cells, colWidths=[CONTENT_W / len(items)] * len(items))
     t.setStyle(TableStyle([
-        ("LINEABOVE", (0, 0), (-1, 0), 0.6, INK), ("LINEBELOW", (0, 1), (-1, 1), 0.3, RULE),
+        ("LINEABOVE", (0, 0), (-1, 0), 0.6, BLUE), ("LINEBELOW", (0, 1), (-1, 1), 0.3, RULE),
         ("TOPPADDING", (0, 0), (-1, 0), 6), ("BOTTOMPADDING", (0, 1), (-1, 1), 6),
         ("LEFTPADDING", (0, 0), (-1, -1), 0), ("VALIGN", (0, 0), (-1, -1), "TOP"),
     ]))
@@ -110,8 +111,8 @@ def _bars(pairs: list) -> Drawing:
         top = max(before, after, 1e-9)
         d.add(String(0, y + 15, label, fontName="Helvetica", fontSize=8, fillColor=INK))
         d.add(String(0, y + 4, unit, fontName="Helvetica", fontSize=6.8, fillColor=MUTED))
-        d.add(Rect(label_w, y + 14, bar_w * before / top, 8, fillColor=MUTED, strokeColor=None))
-        d.add(Rect(label_w, y + 3, max(bar_w * after / top, 0.6), 8, fillColor=INK, strokeColor=None))
+        d.add(Rect(label_w, y + 14, bar_w * before / top, 8, fillColor=SOFT, strokeColor=None))
+        d.add(Rect(label_w, y + 3, max(bar_w * after / top, 0.6), 8, fillColor=BLUE, strokeColor=None))
         d.add(String(label_w + bar_w + 6, y + 15, f"{before:.2f}  do nothing", fontName="Helvetica", fontSize=7,
                      fillColor=MUTED))
         d.add(String(label_w + bar_w + 6, y + 4, f"{after:.2f}  recommended", fontName="Helvetica-Bold", fontSize=7,
@@ -124,14 +125,14 @@ def _page(canvas, doc):
     canvas.saveState()
     canvas.setFillColor(BG)
     canvas.rect(0, 0, W, H, stroke=0, fill=1)
-    canvas.setFillColor(INK)
+    canvas.setFillColor(BLUE)
     canvas.setFont("Helvetica-Bold", 7.5)
     canvas.drawString(MARGIN, H - 11 * mm, "AQUADETECT X")
     canvas.setFont("Helvetica", 7.5)
     canvas.setFillColor(MUTED)
     canvas.drawString(MARGIN + 62, H - 11 * mm, "/  TEAM MAZE  /  INCIDENT REPORT")
     canvas.drawRightString(W - MARGIN, H - 11 * mm, doc.aqx_session)
-    canvas.setStrokeColor(INK)
+    canvas.setStrokeColor(BLUE)
     canvas.setLineWidth(0.6)
     canvas.line(MARGIN, H - 13 * mm, W - MARGIN, H - 13 * mm)
     canvas.setStrokeColor(RULE)
@@ -145,7 +146,46 @@ def _page(canvas, doc):
     canvas.restoreState()
 
 
-def build_report(record: dict, events: list, net, building: dict) -> bytes:
+def _benchmark(ev: dict) -> list:
+    """The seeded comparison of AquaDetect X with the two baselines, as the application reported it."""
+    methods = {m["id"]: m for m in ev["methods"]}
+    order = [k for k in ("baseline_a", "baseline_b", "aquadetect") if k in methods]
+
+    def pct(v):
+        return "n/a" if v is None else f"{v:.0%}"
+
+    def num(v, unit="", digits=2):
+        return "n/a" if v is None else f"{v:.{digits}f}{unit}"
+
+    lines = [
+        ("Leak detection precision", lambda m: pct(m["detection"]["precision"])),
+        ("Leak detection recall", lambda m: pct(m["detection"]["recall"])),
+        ("Mean detection delay", lambda m: num(m["detection"]["mean_delay_min"], " min", 0)),
+        ("Exact pipe found", lambda m: pct(m["localization"]["pipe_accuracy"])),
+        ("Right zone found", lambda m: pct(m["localization"]["zone_accuracy"])),
+        ("Extra readings per incident", lambda m: f"{m['measurements']['mean_count']:.1f} ({m['measurements']['mean_cost_min']:.0f} min)"),
+        ("Response succeeded", lambda m: pct(m["response"]["success_rate"])),
+        ("Water lost per leak", lambda m: num(m["response"]["mean_water_loss_m3"], " m3")),
+        ("Pump energy per leak", lambda m: num(m["response"]["mean_pump_energy_kwh"], " kWh")),
+        ("Unserved demand", lambda m: num(m["response"]["mean_unserved_m3"], " m3")),
+        ("Pressure violations", lambda m: str(m["response"]["pressure_violations"])),
+        ("Unnecessary interventions", lambda m: str(m["response"]["unnecessary_interventions"])),
+    ]
+    rows = [_head("Measure", *(methods[k]["name"] for k in order))]
+    for label, get in lines:
+        rows.append([_p(label)] + [_p(get(methods[k]), "cellb" if k == "aquadetect" else "cell") for k in order])
+    widths = [CONTENT_W * 0.37] + [CONTENT_W * 0.63 / len(order)] * len(order)
+    comp = ev.get("composition") or {}
+    who = ", ".join(f"{v} {k}" for k, v in comp.items()) if isinstance(comp, dict) else ""
+    note = (f"{ev['n_cases']} seeded cases{f' ({who})' if who else ''}, {ev.get('horizon_h', '')} simulated hours "
+            f"each, seed {ev['seed']}, the same cases for every method. "
+            + " ".join(m["name"] + ": " + m["description"] for m in (methods[k] for k in order)))
+    out = _section("How it compares", "Benchmark", _table(rows, widths, zebra=True))
+    out.append(Paragraph(_esc(note), S["small"]))
+    return out
+
+
+def build_report(record: dict, events: list, net, building: dict, evaluation: dict | None = None) -> bytes:
     """Render the incident report for a stored session. Returns PDF bytes."""
     inc = record["incident"]
     an, f, plan = inc.get("anomaly"), inc.get("investigation"), inc.get("plan")
@@ -351,6 +391,9 @@ def build_report(record: dict, events: list, net, building: dict) -> bytes:
         el.append(note)
     else:
         el += _section("Workflow trace", "Appendix", note)
+
+    if evaluation and evaluation.get("methods"):
+        el += _benchmark(evaluation)
 
     doc.build(el, onFirstPage=_page, onLaterPages=_page)
     return buf.getvalue()

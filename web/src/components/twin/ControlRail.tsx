@@ -166,7 +166,21 @@ export function ControlRail({ onReplayIntro }: { onReplayIntro: () => void }) {
           </Group>
 
           <Group title="View">
-            <Switch checked={ui.xray} onChange={ui.setXray} label="X-ray" hint="Open the facade and show the network" />
+            <Segmented
+              label="Light"
+              value={ui.mood}
+              onChange={ui.setMood}
+              options={[
+                { value: "day", label: "Day" },
+                { value: "dusk", label: "Dusk" },
+              ]}
+            />
+            <div className="mt-3">
+              <Switch checked={ui.follow} onChange={ui.setFollow} label="Follow the incident" hint="Opens X-ray and flies to where the agents are looking" />
+            </div>
+            <div className="mt-3">
+              <Switch checked={ui.xray} onChange={ui.setXray} label="X-ray" hint="Open the facade and show the network" />
+            </div>
             <div className={cn("mt-3 transition-opacity", !ui.xray && "pointer-events-none opacity-40")} aria-disabled={!ui.xray}>
               <Segmented
                 label="Colour pipes by"

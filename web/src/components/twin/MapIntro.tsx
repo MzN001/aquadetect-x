@@ -17,24 +17,24 @@ const UAE_BOUNDS: [[number, number], [number, number]] = [
 ];
 
 const P = {
-  paper: "#f4f0e8",
-  land: "#f3eee3",
-  green: "#d5e7c4",
+  paper: "#f6f8fb",
+  land: "#eef2f7",
+  green: "#d6ead0",
   water: "#a9d1ec",
   waterLine: "#8cc0e3",
   road: "#ffffff",
-  roadMinor: "#f1ebe0",
-  casing: "#d9d0c0",
-  rail: "#cfc8ba",
-  building: "#e5ddd0",
-  buildingEdge: "#d3cabb",
+  roadMinor: "#e6ecf3",
+  casing: "#d2dbe7",
+  rail: "#cdd5e0",
+  building: "#e1e7ef",
+  buildingEdge: "#cfd8e3",
   ink: "#0f1b2d",
   ink2: "#56667c",
   /** the campus block, raised in brand blue so it reads at a glance */
   campus: "#2563eb",
 };
 
-/** Recolour the OpenFreeMap "positron" style: sand land, blue sea, green parks. Geometry is untouched. */
+/** Recolour the OpenFreeMap "positron" style: white land, blue sea, green parks. Geometry is untouched. */
 function toPaper(style: StyleSpecification): StyleSpecification {
   const layers = style.layers.map((layer): LayerSpecification => {
     const l = structuredClone(layer) as LayerSpecification & { paint?: Record<string, unknown>; layout?: Record<string, unknown> };

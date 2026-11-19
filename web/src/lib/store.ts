@@ -275,7 +275,13 @@ interface TwinUi {
   alertFor: string | null;
   /** bumped to ask the camera to move: "home" | "incident" | "selection" | level id */
   focus: { target: string; n: number };
+  /** during an incident, open the walls and fly to where the agents are looking */
+  follow: boolean;
+  /** light over the scene: midday sun, or dusk with the windows and street lamps lit */
+  mood: "day" | "dusk";
   setXray: (v: boolean) => void;
+  setFollow: (v: boolean) => void;
+  setMood: (v: "day" | "dusk") => void;
   setColorMode: (v: "pressure" | "flow") => void;
   toggleLayer: (k: keyof TwinUi["layers"]) => void;
   setLevel: (id: string | null) => void;
@@ -298,7 +304,11 @@ export const useTwinUi = create<TwinUi>((set) => ({
   panel: "incident",
   alertFor: null,
   focus: { target: "home", n: 0 },
+  follow: true,
+  mood: "day",
   setXray: (xray) => set({ xray }),
+  setFollow: (follow) => set({ follow }),
+  setMood: (mood) => set({ mood }),
   setColorMode: (colorMode) => set({ colorMode }),
   toggleLayer: (k) => set((s) => ({ layers: { ...s.layers, [k]: !s.layers[k] } })),
   setLevel: (level) => set((s) => ({ level, focus: { target: level ?? "home", n: s.focus.n + 1 } })),
@@ -322,5 +332,46 @@ if (typeof window !== "undefined") {
       }, 14000);
     }
     if (!id && prev.incident) useTwinUi.setState({ alertFor: null });
+  });
+
+  // The incident director. When a simulated event is found, the walls open and the camera follows the
+  // investigation: first the whole network, then the agents' leading suspect as it changes, then, after
+  // the reveal, the actual location. It follows only what the agents know; the hidden truth is used
+  // only once it has been revealed.
+  let lastMove = 0;
+  let lastTarget = "";
+  const fly = (target: string, force = false) => {
+    const now = Date.now();
+    if (!force && (target === lastTarget || now - lastMove < 2200)) return;
+    lastMove = now;
+    lastTarget = target;
+    useTwinUi.getState().requestFocus(target);
+  };
+  const leading = (s: AqxState) => {
+    const ranked = s.incident?.investigation?.ranking;
+    if (ranked?.length && ranked[0].probability >= 0.2) return ranked[0].element_id;
+    const sus = s.twin?.suspects;
+    if (!sus) return null;
+    const [id, p] = Object.entries(sus).sort((a, b) => b[1] - a[1])[0] ?? [];
+    return id && p >= 0.2 ? id : null;
+  };
+  useAqx.subscribe((state, prev) => {
+    const ui = useTwinUi.getState();
+    const inc = state.incident;
+    if (!ui.follow || !inc) {
+      if (!inc) lastTarget = "";
+      return;
+    }
+    const phase = inc.phase;
+    const was = prev.incident?.id === inc.id ? prev.incident.phase : null;
+    if (phase !== was && (phase === "anomaly" || phase === "investigating")) {
+      if (!ui.xray) useTwinUi.setState({ xray: true });
+      if (phase === "anomaly") fly("home", true);
+    }
+    const truth = inc.truth?.element_id ?? null;
+    if (truth && truth !== (prev.incident?.truth?.element_id ?? null)) return fly(truth, true);
+    if (truth) return;
+    const top = leading(state);
+    if (top && ["investigating", "planning", "awaiting_approval"].includes(phase)) fly(top);
   });
 }

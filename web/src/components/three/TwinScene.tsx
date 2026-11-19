@@ -11,7 +11,8 @@ import type { Pipe, Vec3 } from "@/lib/types";
 import { CityContext } from "./CityContext";
 import { Elements, Plant } from "./Elements";
 import { Pipes, type PipeVisual } from "./Pipes";
-import { createSkyMaterial, DAY, SUN_POSITION, TONE_MAPPING, XRAY } from "./scenery";
+import { Effects } from "./Effects";
+import { createSkyMaterial, DAY, DUSK, SUN_DUSK, SUN_POSITION, XRAY } from "./scenery";
 import { Tower } from "./Tower";
 
 type Controls = ComponentRef<typeof CameraControls>;
@@ -49,23 +50,31 @@ function pointOnPipe(pipe: Pipe, fraction: number): Vec3 {
 }
 
 /**
- * Sky, sun and haze. By day: an Abu Dhabi sky over sand-coloured streets. In X-ray the whole scene
- * sinks into deep blue so the network inside the walls carries the picture.
+ * Sky, sun and haze. By day: a clear Abu Dhabi sky. At dusk: deep blue overhead and the last warm light
+ * low in the west, as in the university's photograph. In X-ray the whole scene sinks into deep blue so
+ * the network inside the walls carries the picture.
  */
-function Atmosphere({ xray }: { xray: boolean }) {
+const SUN = {
+  day: { pos: new THREE.Vector3(...SUN_POSITION), color: new THREE.Color("#fff4e3"), i: 3.0, sky: new THREE.Color("#cfe2f7"), ground: new THREE.Color("#d6c49e"), hemi: 0.62, fill: 0.45 },
+  dusk: { pos: new THREE.Vector3(...SUN_DUSK), color: new THREE.Color("#ffab6a"), i: 1.7, sky: new THREE.Color("#5373ad"), ground: new THREE.Color("#3e3833"), hemi: 0.5, fill: 0.22 },
+};
+
+function Atmosphere({ xray, mood }: { xray: boolean; mood: "day" | "dusk" }) {
   const { scene, gl, camera } = useThree();
   const k = useRef(xray ? 1 : 0);
+  const m = useRef(mood === "dusk" ? 1 : 0);
   const sun = useRef<THREE.DirectionalLight>(null);
   const hemi = useRef<THREE.HemisphereLight>(null);
   const fill = useRef<THREE.DirectionalLight>(null);
   const dome = useRef<THREE.Mesh>(null);
   const frames = useRef(0);
   const sky = useMemo(() => createSkyMaterial(), []);
+  const tmp = useMemo(() => ({ c: new THREE.Color(), v: new THREE.Vector3() }), []);
   useEffect(() => () => sky.dispose(), [sky]);
 
   useEffect(() => {
     scene.background = null;
-    scene.fog = new THREE.Fog(DAY.horizon.getHex(), 300, 1300);
+    scene.fog = new THREE.Fog(DAY.horizon.getHex(), 300, 1500);
     gl.shadowMap.autoUpdate = false;
     return () => {
       scene.fog = null;
@@ -76,23 +85,37 @@ function Atmosphere({ xray }: { xray: boolean }) {
   // The scene is static, so the shadow map is only redrawn while something is changing.
   useEffect(() => {
     frames.current = 0;
-  }, [xray]);
+  }, [xray, mood]);
 
   useFrame((_, dt) => {
-    k.current = THREE.MathUtils.damp(k.current, xray ? 1 : 0, 3.2, Math.min(dt, 0.05));
+    const d = Math.min(dt, 0.05);
+    k.current = THREE.MathUtils.damp(k.current, xray ? 1 : 0, 3.2, d);
+    m.current = THREE.MathUtils.damp(m.current, mood === "dusk" ? 1 : 0, 2.2, d);
     const kk = k.current;
+    const mm = m.current;
     const u = sky.uniforms;
-    u.uZenith.value.copy(DAY.zenith).lerp(XRAY.zenith, kk);
-    u.uHorizon.value.copy(DAY.horizon).lerp(XRAY.horizon, kk);
+    u.uZenith.value.copy(DAY.zenith).lerp(DUSK.zenith, mm).lerp(XRAY.zenith, kk);
+    u.uHorizon.value.copy(DAY.horizon).lerp(DUSK.horizon, mm).lerp(XRAY.horizon, kk);
     // below the horizon the visible sky continues the haze, so the far edge of the ground never shows
     u.uBelow.value.copy(u.uHorizon.value);
+    u.uSun.value.copy(DAY.sun).lerp(DUSK.sun, mm);
+    u.uSunDir.value.copy(SUN.day.pos).lerp(SUN.dusk.pos, mm).normalize();
     u.uSunK.value = 1 - kk;
-    u.uClouds.value = 1 - kk;
+    u.uClouds.value = (1 - kk) * (1 - 0.55 * mm);
+    u.uCloud.value.set("#f5f8fc").lerp(tmp.c.set("#e9b9a4"), mm);
     scene.fog?.color.copy(u.uHorizon.value);
     dome.current?.position.copy(camera.position);
-    if (sun.current) sun.current.intensity = THREE.MathUtils.lerp(3.0, 0.45, kk);
-    if (hemi.current) hemi.current.intensity = THREE.MathUtils.lerp(0.62, 0.4, kk);
-    if (fill.current) fill.current.intensity = THREE.MathUtils.lerp(0.45, 0.2, kk);
+    if (sun.current) {
+      sun.current.position.copy(tmp.v.copy(SUN.day.pos).lerp(SUN.dusk.pos, mm));
+      sun.current.color.copy(SUN.day.color).lerp(SUN.dusk.color, mm);
+      sun.current.intensity = THREE.MathUtils.lerp(THREE.MathUtils.lerp(SUN.day.i, SUN.dusk.i, mm), 0.45, kk);
+    }
+    if (hemi.current) {
+      hemi.current.color.copy(SUN.day.sky).lerp(SUN.dusk.sky, mm);
+      hemi.current.groundColor.copy(SUN.day.ground).lerp(SUN.dusk.ground, mm);
+      hemi.current.intensity = THREE.MathUtils.lerp(THREE.MathUtils.lerp(SUN.day.hemi, SUN.dusk.hemi, mm), 0.4, kk);
+    }
+    if (fill.current) fill.current.intensity = THREE.MathUtils.lerp(THREE.MathUtils.lerp(SUN.day.fill, SUN.dusk.fill, mm), 0.2, kk);
     if (frames.current < 150) {
       frames.current++;
       gl.shadowMap.needsUpdate = true;
@@ -114,24 +137,24 @@ function Atmosphere({ xray }: { xray: boolean }) {
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0006}
         shadow-normalBias={0.4}
-        shadow-camera-left={-170}
-        shadow-camera-right={190}
-        shadow-camera-top={170}
-        shadow-camera-bottom={-140}
+        shadow-camera-left={-190}
+        shadow-camera-right={210}
+        shadow-camera-top={190}
+        shadow-camera-bottom={-160}
         shadow-camera-near={10}
-        shadow-camera-far={560}
+        shadow-camera-far={620}
       />
       <directionalLight ref={fill} position={[80, 40, -50]} intensity={0.45} color="#d9e6f5" />
     </>
   );
 }
 
-/** What the glazing reflects: the same sky, rendered once into an environment map. */
-function SkyReflections() {
-  const sky = useMemo(() => createSkyMaterial(), []);
+/** What the glazing reflects: the same sky, rendered into an environment map whenever the light changes. */
+function SkyReflections({ mood }: { mood: "day" | "dusk" }) {
+  const sky = useMemo(() => (mood === "dusk" ? createSkyMaterial(DUSK, SUN_DUSK) : createSkyMaterial()), [mood]);
   useEffect(() => () => sky.dispose(), [sky]);
   return (
-    <Environment resolution={256} frames={1}>
+    <Environment key={mood} resolution={256} frames={1}>
       <mesh material={sky} scale={100}>
         <sphereGeometry args={[1, 48, 24]} />
       </mesh>
@@ -254,7 +277,8 @@ function SceneContent({ pose }: { pose: "arrival" | "home" }) {
   const network = useAqx((s) => s.network);
   const twin = useAqx((s) => s.twin);
   const incident = useAqx((s) => s.incident);
-  const { xray, colorMode, layers, level, selection, hover, trace, select, setHover, setLevel } = useTwinUi();
+  const { xray, colorMode, layers, level, selection, hover, trace, select, setHover, setLevel, mood } = useTwinUi();
+  const dusk = mood === "dusk" ? 1 : 0;
 
   const idx: NetIndex | null = useMemo(() => (network ? indexNetwork(network) : null), [network]);
 
@@ -325,11 +349,11 @@ function SceneContent({ pose }: { pose: "arrival" | "home" }) {
 
   return (
     <>
-      <Atmosphere xray={xray} />
-      <SkyReflections />
+      <Atmosphere xray={xray} mood={mood} />
+      <SkyReflections mood={mood} />
 
-      <CityContext night={xray} visible={layers.context} />
-      <Tower xray={xray} level={level} />
+      <CityContext night={xray} visible={layers.context} glow={dusk} />
+      <Tower xray={xray} level={level} glow={dusk} />
 
       {network && (
         <>
@@ -413,6 +437,7 @@ function SceneContent({ pose }: { pose: "arrival" | "home" }) {
       )}
 
       <CameraRig pose={pose} />
+      <Effects xray={xray} />
     </>
   );
 }
@@ -423,7 +448,8 @@ export default function TwinScene({ pose }: { pose: "arrival" | "home" }) {
     <Canvas
       shadows
       dpr={[1, 1.5]}
-      gl={{ antialias: true, powerPreference: "high-performance", toneMapping: TONE_MAPPING, toneMappingExposure: 1 }}
+      // the effect chain renders in linear HDR and applies tone mapping itself
+      gl={{ antialias: false, powerPreference: "high-performance", toneMapping: THREE.NoToneMapping, stencil: false }}
       camera={{ fov: 38, near: 1, far: 2400, position: pose === "arrival" ? ARRIVAL.pos : HOME.pos }}
       onPointerMissed={() => select(null)}
       aria-label="Interactive 3D digital twin of Baniyas Tower B. Use the panels beside it for the same information as text."

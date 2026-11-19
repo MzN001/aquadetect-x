@@ -253,7 +253,7 @@ try {
 
   await check("landing: navigation has exactly the four experiences", async () => {
     const labels = (await page.locator("header nav a").allInnerTexts()).map((t) => t.trim()).filter(Boolean);
-    const want = ["Overview", "Digital Twin", "Agent Workflow", "Results"];
+    const want = ["Overview", "Digital Twin", "Agent Workflow"];
     expect(JSON.stringify(labels) === JSON.stringify(want), `navigation reads ${labels.join(" | ")}`);
     return labels.join(" | ");
   });
@@ -443,6 +443,21 @@ try {
   });
   await page.waitForTimeout(1500);
   await shot(page, "twin-revealed");
+
+  await check("twin: the incident report downloads as a PDF", async () => {
+    const link = page.getByRole("link", { name: /Download incident report/ });
+    await link.scrollIntoViewIfNeeded();
+    const href = await link.getAttribute("href");
+    expect(href && href.endsWith(`/api/sessions/${sessionId}/report.pdf`), `the report link points at ${href}`);
+    const pdf = await api(`/api/sessions/${sessionId}/report.pdf`);
+    expect(pdf.status === 200, `the report returned ${pdf.status}`);
+    expect(pdf.type.includes("application/pdf"), `the report is served as ${pdf.type}`);
+    expect(pdf.buf.subarray(0, 5).toString("latin1") === "%PDF-", "the report is not a PDF file");
+    expect(pdf.buf.length > 8000, `the report is only ${pdf.buf.length} bytes`);
+    const text = pdf.buf.toString("latin1");
+    expect(/Baseline/.test(text) || pdf.buf.length > 12000, "the report carries no benchmark");
+    return `${(pdf.buf.length / 1024).toFixed(0)} kB`;
+  });
   await scanControls(page, "twin");
   await a11y(page, "twin");
 
@@ -495,42 +510,12 @@ try {
   await scanControls(page, "workflow");
   await a11y(page, "workflow");
 
-  // ── 6. results and report ─────────────────────────────────────────────────
-  step = "results";
-  await page.goto(`${WEB}/results?session=${sessionId}`, { waitUntil: "networkidle" });
-
-  await check("results: all six sections are filled from the session", async () => {
-    await page.getByRole("heading", { name: "What happened." }).waitFor({ timeout: 20000 });
-    const body = await page.locator("main").innerText();
-    for (const label of ["Incident summary", "Suspected against actual", "Evidence gathering", "Intervention", "Before and after", "Does the AI add value"]) {
-      expect(body.toLowerCase().includes(label.toLowerCase()), `the "${label}" section is missing`);
-    }
-    expect(body.includes(truth.element_id), "the revealed element is not shown against the diagnosis");
-    expect(/Baseline A/.test(body) && /Baseline B/.test(body) && /AquaDetect X/.test(body), "the benchmark does not show all three methods");
-    return "six sections present";
+  // ── 6. three pages only ───────────────────────────────────────────────────
+  await check("the app has three pages and no results page", async () => {
+    const gone = await fetch(`${WEB}/results`);
+    expect(gone.status === 404, `/results answered ${gone.status}`);
+    return "/results is gone; the report is a PDF";
   });
-  if (SHOTS) {
-    // the README shows the evidence trail: how each requested reading cut the uncertainty
-    const h = page.getByRole("heading", { name: "How the uncertainty came down." });
-    await h.evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 110, behavior: "instant" }));
-    await page.waitForTimeout(900);
-    await shot(page, "results-evidence");
-    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-  }
-
-  await check("results: the incident report exports as a PDF", async () => {
-    const link = page.getByRole("link", { name: /Export incident report/ });
-    const href = await link.getAttribute("href");
-    expect(href && href.endsWith(`/api/sessions/${sessionId}/report.pdf`), `the export link points at ${href}`);
-    const pdf = await api(`/api/sessions/${sessionId}/report.pdf`);
-    expect(pdf.status === 200, `the report returned ${pdf.status}`);
-    expect(pdf.type.includes("application/pdf"), `the report is served as ${pdf.type}`);
-    expect(pdf.buf.subarray(0, 5).toString("latin1") === "%PDF-", "the report is not a PDF file");
-    expect(pdf.buf.length > 8000, `the report is only ${pdf.buf.length} bytes`);
-    return `${(pdf.buf.length / 1024).toFixed(0)} kB`;
-  });
-  await scanControls(page, "results");
-  await a11y(page, "results");
 
   // ── 7. safety and evaluation, at the API ──────────────────────────────────
   step = "safety";

@@ -2,7 +2,7 @@
 
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
 export const TOWER_URL = "/models/baniyas-tower.glb";
@@ -87,16 +87,21 @@ diffuseColor.rgb *= (0.97 + 0.04 * aqxShade * aqxSide) * (1.0 - 0.12 * aqxJoint)
   m.customProgramCacheKey = () => "aqx-cladding";
 }
 
-/** Ribbon glazing: a dark sill strip at the foot of every upper-floor ribbon, as in the photograph. */
-function glazing(m: THREE.MeshStandardMaterial, levels: number[]) {
+/**
+ * Ribbon glazing: a dark sill strip at the foot of every upper-floor ribbon, as in the photograph, and at
+ * dusk the offices behind it lit, bay by bay, mostly cool white with a few warm and a few dark.
+ */
+function glazing(m: THREE.MeshStandardMaterial, levels: number[], glow: { value: number }) {
   m.onBeforeCompile = (shader) => {
     withWorld(shader);
     shader.uniforms.uAqxLevels = { value: levels };
+    shader.uniforms.uAqxGlow = glow;
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <common>",
         `#include <common>
-uniform float uAqxLevels[${levels.length}];`,
+uniform float uAqxLevels[${levels.length}];
+uniform float uAqxGlow;`,
       )
       .replace(
         "#include <color_fragment>",
@@ -106,15 +111,25 @@ for (int i = 1; i < ${levels.length}; i++) {
   float b0 = uAqxLevels[i] + 0.95;
   aqxSill = max(aqxSill, step(b0, vAqxPos.y) * step(vAqxPos.y, b0 + 0.42));
 }
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035, 0.045, 0.05), aqxSill);`,
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035, 0.045, 0.05), aqxSill);
+vec3 aqxGN = normalize(vAqxNrm);
+vec2 aqxGT = normalize(vec2(-aqxGN.z, aqxGN.x) + 1e-5);
+vec2 aqxCell = vec2(floor(dot(vAqxPos.xz, aqxGT) / 1.6), floor(vAqxPos.y / 3.8));
+float aqxRnd = fract(sin(dot(aqxCell, vec2(12.9898, 78.233))) * 43758.5453);
+vec3 aqxRoom = mix(vec3(0.62, 0.98, 0.93), vec3(1.0, 0.84, 0.6), step(0.84, aqxRnd)) * step(0.16, aqxRnd);`,
       )
       .replace(
         "#include <roughnessmap_fragment>",
         `#include <roughnessmap_fragment>
 roughnessFactor = mix(roughnessFactor, 0.35, aqxSill);`,
+      )
+      .replace(
+        "#include <emissivemap_fragment>",
+        `#include <emissivemap_fragment>
+totalEmissiveRadiance += aqxRoom * (0.55 + 0.65 * aqxRnd) * uAqxGlow * 1.7 * (1.0 - aqxSill);`,
       );
   };
-  m.customProgramCacheKey = () => `aqx-glazing-${levels.length}`;
+  m.customProgramCacheKey = () => `aqx-glazing-${levels.length}-glow`;
 }
 
 /** How much of each surface remains once the facade is switched to X-ray. */
@@ -140,6 +155,80 @@ interface TowerProps {
   /** Level id to emphasise, or null. */
   level?: string | null;
   shadows?: boolean;
+  /** 0 by day, 1 at dusk: lit offices, the amber light on the core, the sign. Animated internally. */
+  glow?: number;
+}
+
+/** The amber light lines on both edges of the glazed core, lit warm in the university's night photograph. */
+const CORE_LIGHTS: [number, number, number][] = [
+  [19.47, 25.8, 11.96],
+  [16.24, 25.4, 8.48],
+];
+
+/** The university's name over the entrance canopy, painted once onto a transparent canvas. */
+function signTexture() {
+  const c = document.createElement("canvas");
+  c.width = 1024;
+  c.height = 160;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#ffffff";
+  g.textBaseline = "middle";
+  g.font = "600 74px 'Segoe UI', 'Helvetica Neue', Arial, sans-serif";
+  g.textAlign = "left";
+  g.fillText("LIWA UNIVERSITY", 24, 84);
+  g.font = "600 78px 'Segoe UI', Tahoma, 'Geeza Pro', Arial, sans-serif";
+  g.textAlign = "right";
+  g.direction = "rtl";
+  g.fillText("جامعة ليوا", 1000, 86);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+function Decorations({ glow, xray }: { glow: number; xray: boolean }) {
+  const lit = useRef(glow);
+  const k = useRef(xray ? 1 : 0);
+  const tex = useMemo(() => signTexture(), []);
+  const mats = useMemo(
+    () => ({
+      led: new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffb055"), toneMapped: false }),
+      sign: new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }),
+    }),
+    [tex],
+  );
+  useEffect(
+    () => () => {
+      tex.dispose();
+      mats.led.dispose();
+      mats.sign.dispose();
+    },
+    [tex, mats],
+  );
+  useFrame((_, dt) => {
+    const d = Math.min(dt, 0.05);
+    lit.current = THREE.MathUtils.damp(lit.current, glow, 2.4, d);
+    k.current = THREE.MathUtils.damp(k.current, xray ? 1 : 0, 3.2, d);
+    const on = lit.current * (1 - k.current);
+    // a faint warm line by day, a glowing one at dusk
+    mats.led.color.setRGB(1, 0.69, 0.33).multiplyScalar(0.55 + 4.5 * on);
+    mats.led.opacity = 1 - k.current;
+    mats.led.transparent = k.current > 0.01;
+    mats.sign.color.setScalar(0.92 + 1.6 * on);
+    mats.sign.opacity = 1 - k.current;
+  });
+  return (
+    <group>
+      {CORE_LIGHTS.map((p, i) => (
+        <mesh key={i} position={p} material={mats.led} raycast={() => {}}>
+          <boxGeometry args={[0.09, 50, 0.09]} />
+        </mesh>
+      ))}
+      <mesh position={[17.9, 5.05, 15.06]} material={mats.sign} raycast={() => {}}>
+        <planeGeometry args={[11.5, 1.8]} />
+      </mesh>
+    </group>
+  );
 }
 
 interface Entry {
@@ -151,9 +240,10 @@ interface Entry {
   edges?: THREE.LineSegments;
 }
 
-export function Tower({ xray, level = null, shadows = true }: TowerProps) {
+export function Tower({ xray, level = null, shadows = true, glow = 0 }: TowerProps) {
   const gltf = useGLTF(TOWER_URL);
   const k = useRef(xray ? 1 : 0);
+  const [glowU] = useState(() => ({ value: glow }));
 
   const { root, entries } = useMemo(() => {
     const root = gltf.scene.clone(true);
@@ -177,7 +267,7 @@ export function Tower({ xray, level = null, shadows = true }: TowerProps) {
         ? new THREE.MeshBasicMaterial({ color: spec.color, transparent: true, opacity: 0, depthWrite: false })
         : new THREE.MeshStandardMaterial({ color: spec.color, roughness: spec.roughness, metalness: spec.metalness, envMapIntensity: spec.env });
       if (role === "stone") cladding(mat as THREE.MeshStandardMaterial);
-      if (role === "glass" && levels.length) glazing(mat as THREE.MeshStandardMaterial, levels);
+      if (role === "glass" && levels.length) glazing(mat as THREE.MeshStandardMaterial, levels, glowU);
       mesh.material = mat;
       mesh.castShadow = shadows && !structural && role !== "hedge";
       mesh.receiveShadow = shadows && !structural;
@@ -203,7 +293,7 @@ export function Tower({ xray, level = null, shadows = true }: TowerProps) {
       entries.push(entry);
     });
     return { root, entries };
-  }, [gltf, shadows]);
+  }, [gltf, shadows, glowU]);
 
   useEffect(
     () => () => {
@@ -219,6 +309,7 @@ export function Tower({ xray, level = null, shadows = true }: TowerProps) {
   );
 
   useFrame((_, dt) => {
+    glowU.value = THREE.MathUtils.damp(glowU.value, glow, 2.4, Math.min(dt, 0.05));
     const target = xray ? 1 : 0;
     const prev = k.current;
     k.current = THREE.MathUtils.damp(prev, target, 3.2, Math.min(dt, 0.05));
@@ -252,7 +343,12 @@ export function Tower({ xray, level = null, shadows = true }: TowerProps) {
     }
   });
 
-  return <primitive object={root} />;
+  return (
+    <>
+      <primitive object={root} />
+      <Decorations glow={glow} xray={xray} />
+    </>
+  );
 }
 
 useGLTF.preload(TOWER_URL);

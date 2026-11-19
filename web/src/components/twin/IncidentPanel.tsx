@@ -1,10 +1,11 @@
 "use client";
 
-import { ArrowUpRight, Check as CheckIcon, Crosshair, Eye, X } from "lucide-react";
+import { ArrowUpRight, Check as CheckIcon, Crosshair, Download, Eye, X } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Controls";
+import { api } from "@/lib/api";
 import { cn, num, pct, prose, signed } from "@/lib/format";
 import { elementLabel, indexNetwork, kindOf } from "@/lib/network";
 import { useAqx, useTwinUi } from "@/lib/store";
@@ -542,6 +543,23 @@ export function IncidentPanel() {
               )}
             </>
           )}
+        </Block>
+      )}
+
+      {(incident.verification || incident.truth || incident.phase === "closed_no_action") && (
+        <Block title="Report">
+          <p className="text-[12.5px] leading-relaxed text-fg-2">
+            Everything above, with the evidence trail, the options compared, the safety checks, the outcome and the
+            benchmark against two baselines, in one PDF.
+          </p>
+          <a
+            href={api.reportUrl(incident.session_id)}
+            download
+            className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 bg-invert px-4 text-[13px] font-medium text-on-invert transition-opacity hover:opacity-90"
+          >
+            <Download className="size-4" aria-hidden />
+            Download incident report (PDF)
+          </a>
         </Block>
       )}
     </div>

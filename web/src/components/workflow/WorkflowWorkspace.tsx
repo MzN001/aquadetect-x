@@ -1,6 +1,6 @@
 "use client";
 
-import { Pause, Play, RotateCcw } from "lucide-react";
+import { Download, Pause, Play, RotateCcw } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -323,7 +323,7 @@ export default function WorkflowWorkspace() {
   const recent = allSessions ? sessions : sessions.filter((s, i) => i < RECENT || s.id === source);
 
   return (
-    <div data-theme="sky" className="grid grid-cols-[minmax(0,1fr)] bg-bg pt-(--nav-h) text-fg lg:fixed lg:inset-x-0 lg:bottom-0 lg:top-(--nav-h) lg:grid-cols-[300px_minmax(0,1fr)_400px] lg:grid-rows-[minmax(0,1fr)] lg:pt-0">
+    <div className="grid grid-cols-[minmax(0,1fr)] bg-bg pt-(--nav-h) text-fg lg:fixed lg:inset-x-0 lg:bottom-0 lg:top-(--nav-h) lg:grid-cols-[300px_minmax(0,1fr)_400px] lg:grid-rows-[minmax(0,1fr)] lg:pt-0">
       {/* session and replay */}
       <aside className="scroll-quiet overflow-y-auto border-b border-line lg:border-b-0 lg:border-r" aria-label="Session controls">
         <div className="px-5 pb-4 pt-6">
@@ -439,9 +439,10 @@ export default function WorkflowWorkspace() {
           </dl>
           {engine?.note && <p className="mt-3 text-[11.5px] leading-relaxed text-ink-2">{engine.note}</p>}
           {current && (
-            <Link href={`/results?session=${current.id}`} className="mt-3 inline-block text-[12px] font-medium underline underline-offset-2">
-              Open this session&rsquo;s results
-            </Link>
+            <a href={api.reportUrl(current.id)} download className="mt-3 inline-flex items-center gap-1.5 text-[12px] font-medium text-brand-700 underline underline-offset-2">
+              <Download className="size-3.5" aria-hidden />
+              Download this session&rsquo;s report (PDF)
+            </a>
           )}
         </section>
       </aside>

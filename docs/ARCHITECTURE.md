@@ -214,7 +214,7 @@ legitimate demand surges, normal periods) and runs three methods on each:
 
 It reports detection precision and recall, pipe and zone accuracy, measurements used and their
 cost, water loss, pump energy, pressure violations and successful-intervention rate. Numbers on
-the Results page come from this run and nowhere else.
+the PDF report's benchmark section come from this run and nowhere else.
 
 Result of the committed run (`backend/data/evaluation.json`: seed 7, 52 cases of which 36 leaks,
 8 demand surges and 8 normal periods; outcomes measured on the hidden plant over six simulated

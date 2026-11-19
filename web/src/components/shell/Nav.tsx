@@ -10,7 +10,6 @@ const LINKS = [
   { href: "/", label: "Overview" },
   { href: "/twin", label: "Digital Twin" },
   { href: "/workflow", label: "Agent Workflow" },
-  { href: "/results", label: "Results" },
 ];
 
 export function Wordmark({ className, compact = false }: { className?: string; compact?: boolean }) {
@@ -44,8 +43,7 @@ export function Nav() {
   const engine = useAqx((s) => s.health?.engine ?? s.sim?.engine ?? null);
   const xray = useTwinUi((s) => s.xray);
   const night = pathname.startsWith("/twin") && xray;
-  // the agent workflow is the white-and-blue page; the bar follows it
-  const theme = night ? "night" : pathname.startsWith("/workflow") ? "sky" : undefined;
+  const theme = night ? "night" : undefined;
 
   const status =
     conn === "online"

@@ -14,8 +14,8 @@ Built for the Liwa University hackathon *AI Solutions for Energy Optimization To
 | Digital twin | Digital twin, X-ray |
 |---|---|
 | ![Baniyas Tower B in daylight on its own street, materials matched to the university's photograph](docs/screenshots/twin.jpg) | ![The pipe network inside the tower, with the leading suspect marked](docs/screenshots/twin-xray.jpg) |
-| **Agent workflow** | **Results** |
-| ![The two agents and their tools, drawn from recorded events](docs/screenshots/workflow.jpg) | ![How each requested reading reduced the uncertainty](docs/screenshots/results-evidence.jpg) |
+| **Agent workflow** | |
+| ![The two agents and their tools, drawn from recorded events](docs/screenshots/workflow.jpg) | |
 | **Map approach** | |
 | ![The map flying from the UAE to the campus](docs/screenshots/approach.jpg) | |
 
@@ -43,7 +43,8 @@ UAE map → Abu Dhabi → Liwa University → 3D building → water network insi
    action and the observed outcome is checked against the prediction.
 6. **Reveal.** The true fault stays hidden from the agents and the operator until the end.
 
-There are four pages and nothing else: Overview, Digital Twin, Agent Workflow, Results.
+There are three pages and nothing else: Overview, Digital Twin, Agent Workflow. The outcome of an
+incident is a PDF report, downloaded from the twin's Incident panel or from the workflow page.
 
 ## What is real, what is simulated, what is assumed
 
@@ -112,8 +113,8 @@ a live model in this repository.
 4. An anomaly alert appears. Open **Agent Workflow** and watch real tool calls move across the
    diagram: hypotheses simulated, evidence requested, options rejected by the safety validator.
 5. Back in the twin, review the proposed intervention and **Approve simulated action**.
-6. Press **Reveal actual leak**, then open **Results** for the comparison, the water and pump
-   energy figures, and the PDF report.
+6. Press **Reveal actual leak**, then **Download incident report (PDF)**: the comparison, the
+   evidence trail, the options, the water and pump energy figures and the benchmark.
 
 To rehearse, open `/twin?seed=7`: the same seed gives the same hidden event every time. The seed
 of the current run is shown under the scenario description.
@@ -146,7 +147,7 @@ methods and measures outcomes on the hidden plant model over six simulated hours
 | Pump energy per case | 11.38 kWh | 11.27 kWh | 10.58 kWh |
 | Unnecessary interventions | 2 | 7 | 0 |
 
-It does not win everywhere, and the Results page says so: recall and detection delay equal
+It does not win everywhere, and the report says so: recall and detection delay equal
 Baseline B, because they share the detector, and AquaDetect X spends about five requested
 readings (22 technician-minutes) per incident that the baselines do not. Baseline A's rule shuts
 a whole riser, which always cuts a protected group in this building, so its success rate is zero
@@ -192,7 +193,7 @@ assets/
   blender/     build_tower.py, which builds the tower and exports the GLB
   osm/         bake_context.py, which converts OpenStreetMap footprints into the scene frame
 web/
-  src/app/         Overview, Digital Twin, Agent Workflow, Results
+  src/app/         Overview, Digital Twin, Agent Workflow
   src/components/  three/ (tower, pipes, city), twin/, workflow/, results/, landing/
   src/lib/types.ts the API contract, mirrored by backend/app/schemas.py
   e2e/             the end-to-end browser check

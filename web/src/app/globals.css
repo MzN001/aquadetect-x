@@ -3,11 +3,10 @@
 /* ──────────────────────────────────────────────────────────────────────────
    AquaDetect X design tokens
 
-   Paper (beige) is the visible world: the landing page and reports. Night
+   White and blue is the visible world: every page, panel and the PDF. Night
    (deep navy) is the invisible one: the network inside the walls, seen in
-   X-ray. Sky (white and blue) is the agent workflow. Any subtree can switch
-   with data-theme="night" or data-theme="sky"; components only ever use the
-   semantic tokens.
+   X-ray. Any subtree can switch with data-theme="night"; components only ever
+   use the semantic tokens.
 
    Accent colours carry meaning and nothing else:
    water = flow and pressure, warn = uncertainty, fault = confirmed fault,
@@ -16,14 +15,14 @@
 
 :root {
   /* primitives */
-  --paper: #f4f0e8;
-  --paper-2: #ece7dc;
-  --surface: #faf8f3;
-  --ink: #171717;
-  --ink-2: #6c685f;
-  --ink-3: #9a9488;
-  --line: #ddd7cc;
-  --line-strong: #c9c2b4;
+  --paper: #ffffff;
+  --paper-2: #f4f7fb;
+  --surface: #ffffff;
+  --ink: #0f1b2d;
+  --ink-2: #53647b;
+  --ink-3: #8696ab;
+  --line: #e3e9f1;
+  --line-strong: #cbd6e4;
   --night: #0a1525;
   --night-2: #0f1c30;
   --night-3: #15263f;
@@ -52,7 +51,7 @@
   --ok-deep: #2e6b41;
   --ok-bright: #7cc492;
 
-  /* semantic, paper theme */
+  /* semantic, white-and-blue theme */
   --bg: var(--paper);
   --bg-2: var(--paper-2);
   --panel: var(--surface);
@@ -61,13 +60,13 @@
   --fg-3: var(--ink-3);
   --border: var(--line);
   --border-strong: var(--line-strong);
-  --invert-bg: var(--night);
-  --invert-fg: var(--on-night);
+  --invert-bg: var(--brand-700);
+  --invert-fg: #ffffff;
   --water: var(--water-deep);
   --warn: var(--warn-deep);
   --fault: var(--fault-deep);
   --ok: var(--ok-deep);
-  --panel-shadow: 0 1px 0 rgb(23 23 23 / 0.03), 0 18px 40px -24px rgb(23 23 23 / 0.28);
+  --panel-shadow: 0 1px 2px rgb(15 27 45 / 0.05), 0 14px 34px -20px rgb(29 78 216 / 0.28);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.55, 0, 0.8, 0.3);
@@ -95,31 +94,6 @@
   --fault: var(--fault-bright);
   --ok: var(--ok-bright);
   --panel-shadow: 0 1px 0 rgb(2 8 20 / 0.4), 0 18px 40px -20px rgb(2 8 20 / 0.75);
-}
-
-/* White and blue. Primitives are restated too, so ink and paper utilities follow the theme.
-   Selected states use the deeper blue so white text on them keeps a 4.5:1 contrast. */
-[data-theme="sky"] {
-  --paper: #ffffff;
-  --paper-2: #f4f7fb;
-  --surface: #ffffff;
-  --ink: #0f1b2d;
-  --ink-2: #53647b;
-  --ink-3: #8696ab;
-  --line: #e3e9f1;
-  --line-strong: #cbd6e4;
-
-  --bg: #ffffff;
-  --bg-2: #f4f7fb;
-  --panel: #ffffff;
-  --fg: #0f1b2d;
-  --fg-2: #53647b;
-  --fg-3: #8696ab;
-  --border: #e3e9f1;
-  --border-strong: #cbd6e4;
-  --invert-bg: var(--brand-700);
-  --invert-fg: #ffffff;
-  --panel-shadow: 0 1px 2px rgb(15 27 45 / 0.05), 0 14px 34px -20px rgb(29 78 216 / 0.28);
 }
 
 @theme inline {

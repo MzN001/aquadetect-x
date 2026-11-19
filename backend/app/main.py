@@ -153,7 +153,10 @@ def create_app(store: Store | None = None, live: bool = True, pacing_ms: int | N
         if rec is None:
             raise HTTPException(404, f"unknown session {session_id}")
         from .report.pdf import build_report
-        pdf = build_report(rec, orch().store.events(session_id), load_network(), load_building())
+        evaluation = None
+        if config.EVALUATION_PATH.exists():
+            evaluation = json.loads(config.EVALUATION_PATH.read_text(encoding="utf-8"))
+        pdf = build_report(rec, orch().store.events(session_id), load_network(), load_building(), evaluation)
         return Response(content=pdf, media_type="application/pdf",
                         headers={"Content-Disposition": f'attachment; filename="aquadetect-{session_id}.pdf"'})
 

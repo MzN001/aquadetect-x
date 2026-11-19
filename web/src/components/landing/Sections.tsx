@@ -198,7 +198,7 @@ export function Agents() {
               <span
                 className={
                   p.agent
-                    ? "bg-ink px-3 py-2 text-[13px] font-medium text-paper"
+                    ? "bg-invert px-3 py-2 text-[13px] font-medium text-on-invert"
                     : "border border-line-strong px-3 py-2 text-[13px] text-fg-2"
                 }
               >
