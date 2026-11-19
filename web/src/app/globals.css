@@ -249,6 +249,42 @@
     backdrop-filter: blur(8px);
     color: var(--ink);
   }
+
+  /* a slider whose rounded track fills with the brand gradient up to the thumb; set --p to the fill */
+  .aqx-range {
+    appearance: none;
+    height: 6px;
+    border-radius: 999px;
+    background:
+      linear-gradient(90deg, var(--brand-500), var(--brand-700)) 0 0 / var(--p, 0%) 100% no-repeat,
+      var(--border);
+    cursor: pointer;
+  }
+  .aqx-range:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  .aqx-range::-webkit-slider-thumb {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 2px solid var(--brand-600);
+    box-shadow: 0 2px 8px rgb(15 27 45 / 0.25);
+    transition: transform var(--t-fast) var(--ease-out);
+  }
+  .aqx-range:active::-webkit-slider-thumb {
+    transform: scale(1.12);
+  }
+  .aqx-range::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 2px solid var(--brand-600);
+    box-shadow: 0 2px 8px rgb(15 27 45 / 0.25);
+  }
 }
 
 @keyframes aqx-pulse {

@@ -17,22 +17,7 @@ import {
   type ReactFlowInstance,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import {
-  Activity,
-  BadgeCheck,
-  Box,
-  Check,
-  Crosshair,
-  FlaskConical,
-  Route,
-  Scale,
-  ScanSearch,
-  ShieldCheck,
-  SlidersHorizontal,
-  TriangleAlert,
-  UserCheck,
-  type LucideIcon,
-} from "lucide-react";
+import { Activity, Check, ScanSearch } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { cn, duration } from "@/lib/format";
 import type { WorkflowNodeId } from "@/lib/types";
@@ -44,6 +29,7 @@ import {
   type GraphState,
   type NodeState,
 } from "./graph";
+import { NODE_ICON } from "./icons";
 
 type NodeData = {
   def: FlowNodeDef;
@@ -61,21 +47,6 @@ type EdgeData = {
   label?: string;
 };
 type FlowEdge = Edge<EdgeData>;
-
-const ICONS: Record<string, LucideIcon> = {
-  sensor_monitoring: Activity,
-  anomaly_detection: TriangleAlert,
-  investigation_agent: ScanSearch,
-  hypothesis_simulator: FlaskConical,
-  evidence_selection: Crosshair,
-  response_agent: Route,
-  intervention_simulator: SlidersHorizontal,
-  optimizer: Scale,
-  safety_validation: ShieldCheck,
-  human_approval: UserCheck,
-  twin_execution: Box,
-  verification: BadgeCheck,
-};
 
 /** Edge colours: blue for the path taken, brighter for the step in progress, grey for what has not run. */
 const STROKE = { active: "#2563eb", done: "#60a5fa", idle: "#cbd6e4" };
@@ -98,18 +69,18 @@ function Handles({ kind }: { kind: FlowNodeDef["kind"] }) {
 }
 
 function IconTile({ id, state }: { id: string; state: NodeState }) {
-  const Icon = ICONS[id] ?? Activity;
+  const Icon = NODE_ICON[id] ?? Activity;
   return (
     <span
       aria-hidden
       className={cn(
-        "grid size-8 shrink-0 place-items-center rounded-lg transition-colors duration-300",
+        "grid size-8 shrink-0 place-items-center rounded-[10px] transition-colors duration-300",
         failedOf(state)
           ? "bg-fault/10 text-fault ring-1 ring-inset ring-fault/20"
           : state.active
-            ? "bg-brand-600 text-white shadow-[0_6px_14px_-6px_rgb(37_99_235/0.8)]"
+            ? "bg-gradient-to-b from-brand-500 to-brand-700 text-white shadow-[0_6px_14px_-6px_rgb(37_99_235/0.8)]"
             : state.visited
-              ? "bg-brand-50 text-brand-600 ring-1 ring-inset ring-brand-100"
+              ? "bg-gradient-to-b from-brand-50 to-[#e4eeff] text-brand-600 ring-1 ring-inset ring-brand-100"
               : "bg-bg-2 text-ink-3 ring-1 ring-inset ring-line",
       )}
     >
@@ -164,13 +135,13 @@ function StageNode({ data }: NodeProps<FlowNode>) {
       style={{ width: def.w }}
       title={def.blurb}
       className={cn(
-        "relative cursor-pointer rounded-xl border bg-white px-3 py-2.5 text-ink transition-[border-color,box-shadow,opacity] duration-300",
+        "relative cursor-pointer rounded-2xl border bg-white px-3 py-2.5 text-ink transition-[border-color,box-shadow,opacity] duration-300",
         state.active
-          ? "border-brand-500 shadow-[0_0_0_4px_rgb(59_130_246/0.16),0_12px_26px_-16px_rgb(29_78_216/0.6)]"
+          ? "border-brand-400 shadow-[0_0_0_4px_rgb(59_130_246/0.16),0_16px_32px_-16px_rgb(29_78_216/0.6)]"
           : selected
-            ? "border-brand-500 shadow-[0_0_0_3px_rgb(59_130_246/0.14)]"
+            ? "border-brand-500 shadow-[0_0_0_3px_rgb(59_130_246/0.14),0_12px_26px_-18px_rgb(29_78_216/0.5)]"
             : state.visited
-              ? "border-line shadow-[0_1px_2px_rgb(15_27_45/0.05),0_10px_22px_-18px_rgb(29_78_216/0.45)]"
+              ? "border-[#dbe5f1] shadow-[0_1px_2px_rgb(15_27_45/0.05),0_14px_28px_-20px_rgb(29_78_216/0.55)]"
               : "border-line opacity-75",
       )}
     >
@@ -201,14 +172,14 @@ function ToolNode({ data }: NodeProps<FlowNode>) {
       style={{ width: def.w }}
       title={def.blurb}
       className={cn(
-        "relative cursor-pointer rounded-xl border px-3 py-2.5 text-ink transition-[border-color,box-shadow,opacity,background-color] duration-300",
+        "relative cursor-pointer rounded-2xl border px-3 py-2.5 text-ink transition-[border-color,box-shadow,opacity] duration-300",
         state.active
-          ? "border-brand-500 bg-white shadow-[0_0_0_4px_rgb(59_130_246/0.16),0_12px_26px_-16px_rgb(29_78_216/0.6)]"
+          ? "border-brand-400 bg-white shadow-[0_0_0_4px_rgb(59_130_246/0.16),0_16px_32px_-16px_rgb(29_78_216/0.6)]"
           : selected
-            ? "border-brand-500 bg-white"
+            ? "border-brand-500 bg-white shadow-[0_0_0_3px_rgb(59_130_246/0.14)]"
             : state.visited
-              ? "border-dashed border-brand-300 bg-brand-50/60"
-              : "border-dashed border-line-strong bg-white opacity-75",
+              ? "border-brand-200/80 bg-[linear-gradient(135deg,#f1f7ff_0%,#ffffff_75%)] shadow-[0_12px_26px_-20px_rgb(29_78_216/0.55)]"
+              : "border-line bg-white/90 opacity-75",
       )}
     >
       <Handles kind="tool" />
@@ -216,8 +187,8 @@ function ToolNode({ data }: NodeProps<FlowNode>) {
       <div className="flex items-center gap-3">
         <IconTile id={def.id} state={state} />
         <div className="min-w-0 flex-1">
-          <div className="flex items-baseline justify-between gap-2">
-            <p className="font-mono text-[9.5px] font-medium uppercase tracking-[0.1em] text-brand-700">Tool</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="rounded-full bg-brand-50 px-1.5 py-px font-mono text-[9px] font-medium uppercase leading-[1.5] tracking-[0.1em] text-brand-700 ring-1 ring-inset ring-brand-100">Tool</p>
             <Meta state={state} />
           </div>
           <p className="truncate text-[13px] font-semibold tracking-[-0.01em]">
@@ -234,13 +205,13 @@ function ToolNode({ data }: NodeProps<FlowNode>) {
 
 function AgentNode({ data }: NodeProps<FlowNode>) {
   const { def, state, selected, engine, work } = data;
-  const Icon = ICONS[def.id] ?? ScanSearch;
+  const Icon = NODE_ICON[def.id] ?? ScanSearch;
   return (
     <div
       style={{ width: def.w }}
       title={def.blurb}
       className={cn(
-        "relative cursor-pointer overflow-hidden rounded-2xl bg-[linear-gradient(135deg,var(--brand-700)_0%,var(--brand-600)_55%,var(--brand-500)_100%)] px-4 py-3.5 text-white transition-[box-shadow,opacity,filter] duration-300",
+        "relative cursor-pointer overflow-hidden rounded-[20px] bg-[linear-gradient(135deg,var(--brand-800)_0%,var(--brand-600)_55%,var(--brand-500)_100%)] px-4 py-3.5 text-white ring-1 ring-inset ring-white/15 transition-[box-shadow,opacity,filter] duration-300",
         state.active
           ? "shadow-[0_0_0_4px_rgb(59_130_246/0.25),0_20px_40px_-18px_rgb(29_78_216/0.85)]"
           : selected
@@ -251,8 +222,10 @@ function AgentNode({ data }: NodeProps<FlowNode>) {
       )}
     >
       <Handles kind="agent" />
-      {/* a soft light in the corner, so the card reads as a surface rather than a flat fill */}
-      <span aria-hidden className="pointer-events-none absolute -right-12 -top-16 size-44 rounded-full bg-white/12 blur-2xl" />
+      {/* a soft light in the corner and a bright top edge, so the card reads as glass rather than a flat fill */}
+      <span aria-hidden className="pointer-events-none absolute -right-12 -top-16 size-44 rounded-full bg-white/14 blur-2xl" />
+      <span aria-hidden className="pointer-events-none absolute -bottom-16 -left-10 size-36 rounded-full bg-[#22d3ee]/20 blur-2xl" />
+      <span aria-hidden className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/70 to-transparent" />
       <div className="relative flex items-center justify-between gap-3">
         <span className="rounded-full bg-white/15 px-2 py-[3px] font-mono text-[10px] uppercase leading-none tracking-[0.1em] text-white ring-1 ring-inset ring-white/25">
           {def.index}
@@ -475,7 +448,7 @@ export function FlowDiagram({
   return (
     <div
       ref={wrap}
-      className="h-full w-full bg-[radial-gradient(70%_55%_at_45%_42%,rgb(219_234_254/0.55),transparent_72%)]"
+      className="h-full w-full bg-[radial-gradient(62%_50%_at_42%_40%,rgb(219_234_254/0.7),transparent_72%),radial-gradient(40%_34%_at_78%_86%,rgb(207_250_254/0.5),transparent_70%)]"
     >
       <ReactFlow
         nodes={nodes}
