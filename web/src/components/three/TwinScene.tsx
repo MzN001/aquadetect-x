@@ -21,8 +21,10 @@ type Controls = ComponentRef<typeof CameraControls>;
 /**
  * Default view. The direction is chosen from the OSM massing: taller towers across the street hide the
  * building from straight ahead, while this bearing from the Al Ritaj Street corner has a clear line of sight.
+ * It aims a little past the core and stands a little back, so both towers and their networks sit
+ * in the frame to the left of the side panel.
  */
-export const HOME = { pos: [-77, 41, 82] as Vec3, target: [5, 20, 0] as Vec3 };
+export const HOME = { pos: [-74, 43, 90] as Vec3, target: [16, 20, 0] as Vec3 };
 /** Where the camera stands when the map hands over: same bearing and tilt as the map's last frame. */
 export const ARRIVAL = { pos: [-206, 232, 206] as Vec3, target: [0, 4, 0] as Vec3 };
 export const ARRIVAL_AZIMUTH_DEG = 45;

@@ -275,7 +275,6 @@ interface Entry {
   mesh: THREE.Mesh;
   mat: THREE.MeshStandardMaterial | THREE.MeshBasicMaterial;
   role: Role;
-  wingA: boolean;
   level: string | null;
   edges?: THREE.LineSegments;
 }
@@ -330,11 +329,11 @@ export function Tower({ xray, level = null, shadows = true, glow = 0, heal }: To
         mesh,
         mat,
         role,
-        wingA: mesh.name.startsWith("TowerA"),
         level: role === "slab" ? mesh.name.slice(-3) : null,
       };
-      // Floor plates and the roof carry the line drawing that reads as "structure" in X-ray.
-      if ((role === "slab" && !entry.wingA) || mesh.name === "TowerB_Roof" || (role === "columns" && !entry.wingA)) {
+      // Floor plates and the roofs carry the line drawing that reads as "structure" in X-ray, in both
+      // towers, since the network runs through both.
+      if (role === "slab" || role === "columns" || mesh.name === "TowerB_Roof" || mesh.name === "TowerA_Roof") {
         const lines = new THREE.LineSegments(
           new THREE.EdgesGeometry(mesh.geometry, 35),
           new THREE.LineBasicMaterial({ color: LINE, transparent: true, opacity: 0, depthWrite: false }),
@@ -388,8 +387,7 @@ export function Tower({ xray, level = null, shadows = true, glow = 0, heal }: To
       const structural = e.role === "slab" || e.role === "columns";
       if (structural) {
         const focus = level && e.level ? (e.level === level ? 2.4 : 0.35) : 1;
-        const wing = e.wingA ? 0.4 : 1;
-        e.mat.opacity = GHOST[e.role] * kk * focus * wing;
+        e.mat.opacity = GHOST[e.role] * kk * focus;
         e.mesh.visible = kk > 0.004;
         if (e.edges) {
           const lm = e.edges.material as THREE.LineBasicMaterial;
@@ -398,8 +396,7 @@ export function Tower({ xray, level = null, shadows = true, glow = 0, heal }: To
         continue;
       }
       const m = e.mat as THREE.MeshStandardMaterial;
-      const ghost = GHOST[e.role] * (e.wingA ? 0.32 : 1);
-      m.opacity = THREE.MathUtils.lerp(1, ghost, kk);
+      m.opacity = THREE.MathUtils.lerp(1, GHOST[e.role], kk);
       m.depthWrite = !ghosted;
       if (e.edges) (e.edges.material as THREE.LineBasicMaterial).opacity = 0.22 * kk;
       e.mesh.castShadow = shadows && !ghosted && e.role !== "hedge";

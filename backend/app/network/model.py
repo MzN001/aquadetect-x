@@ -10,6 +10,7 @@ Hydraulic representation (identical in the EPANET model):
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -276,7 +277,7 @@ class Network:
         return s
 
     def side_of_pipe(self, pipe_id: str) -> str | None:
-        """Riser side ("A" or "B") a pipe hangs off, from its zone name."""
+        """Riser side a pipe hangs off ("A"/"B" in Tower B, "C"/"D" in Tower A), from its zone name."""
         zone = self.pipe_by_id[pipe_id]["zone"]
         return self._side_from_zone(zone)
 
@@ -285,10 +286,32 @@ class Network:
 
     @staticmethod
     def _side_from_zone(zone: str) -> str | None:
-        if zone.startswith("RA-") or zone.endswith("-A"):
-            return "A"
-        if zone.startswith("RB-") or zone.endswith("-B"):
-            return "B"
+        """ "RA-S1" and "L07-A" are side A; the roof and plant zones belong to no single side."""
+        m = re.fullmatch(r"R([A-D])-S\d|L\d\d-([A-D])", zone or "")
+        return (m.group(1) or m.group(2)) if m else None
+
+    @property
+    def riser_sides(self) -> list:
+        """The riser sides present in this network, in order."""
+        return sorted({p["riser"] for p in self.pipes if p["kind"] == "riser" and p["riser"]})
+
+    def roof_zone_of(self, side: str) -> str | None:
+        """Zone of the roof tie on a riser side: the tie belongs to both risers of its tower."""
+        tie = self.pipe_by_id.get(f"P-XT-{side}")
+        return tie["zone"] if tie else None
+
+    def tower_of_side(self, side: str | None) -> str | None:
+        """Tower B (the campus) has risers A and B; Tower A has risers C and D."""
+        return {"A": "B", "B": "B", "C": "A", "D": "A"}.get(side or "")
+
+    def tower_of_zone(self, zone: str | None) -> str | None:
+        """Tower a zone lies in; None for the plant room, which serves the whole block."""
+        side = self._side_from_zone(zone or "")
+        if side:
+            return self.tower_of_side(side)
+        for s in self.riser_sides:          # a roof zone belongs to the tower whose risers it joins
+            if zone and self.roof_zone_of(s) == zone:
+                return self.tower_of_side(s)
         return None
 
     def element_label(self, element_id: str) -> str:

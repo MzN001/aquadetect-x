@@ -1,6 +1,6 @@
 "use client";
 
-import { Check as CheckIcon, Crosshair, Download, Eye, X } from "lucide-react";
+import { Building2, Check as CheckIcon, Crosshair, Download, Eye, X } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Controls";
@@ -24,18 +24,18 @@ function Progress({ phase }: { phase: Phase }) {
   const at = STEPS.findIndex((s) => s.phases.includes(phase));
   const done = phase === "resolved" || phase === "closed_no_action" || phase === "not_resolved";
   return (
-    <ol className="grid grid-cols-5 border-b border-line" aria-label="Incident progress">
+    <ol className="mx-3 mt-3 grid grid-cols-5 gap-1.5 rounded-2xl border border-line bg-white/80 px-3 pb-2.5 pt-3" aria-label="Incident progress">
       {STEPS.map((s, i) => {
         const state = i < at || done ? "done" : i === at ? "now" : "todo";
         return (
-          <li key={s.label} aria-current={state === "now" ? "step" : undefined} className="px-2 py-2.5 first:pl-4">
+          <li key={s.label} aria-current={state === "now" ? "step" : undefined}>
             <span
               className={cn(
-                "block h-1 w-full rounded-full transition-colors duration-500",
-                state === "done" ? "bg-brand-600" : state === "now" ? "animate-pulse-soft bg-warn" : "bg-fg/10",
+                "block h-1.5 w-full rounded-full transition-colors duration-500",
+                state === "done" ? "bg-gradient-to-r from-brand-500 to-brand-700" : state === "now" ? "animate-pulse-soft bg-[#f2a04a]" : "bg-fg/10",
               )}
             />
-            <span className={cn("mt-1.5 block text-[11px]", state === "todo" ? "text-fg-3" : "text-fg")}>{s.label}</span>
+            <span className={cn("mt-1.5 block text-[10.5px] tracking-[-0.01em]", state === "todo" ? "text-fg-2" : "font-medium text-fg")}>{s.label}</span>
           </li>
         );
       })}
@@ -43,15 +43,106 @@ function Progress({ phase }: { phase: Phase }) {
   );
 }
 
+/** One rounded card of the panel, in the same style as the workflow page's details. */
 function Block({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
   return (
-    <section className="relative border-b border-line px-4 py-4 last:border-b-0">
+    <section className="relative rounded-2xl border border-line bg-white/80 px-4 py-3.5 shadow-[0_1px_2px_rgb(15_27_45/0.04)]">
       <header className="mb-3 flex items-center justify-between gap-3">
         <h3 className="eyebrow">{title}</h3>
         {right}
       </header>
       {children}
     </section>
+  );
+}
+
+/** Before any incident: the building, what the twin can see, and the three steps of a run. */
+function Welcome() {
+  const network = useAqx((s) => s.network);
+  const building = useAqx((s) => s.building);
+  const sim = useAqx((s) => s.sim);
+  const c = network?.meta.counts;
+  const facts: [string, number | undefined][] = [
+    ["Levels", network?.levels.length],
+    ["Pipes", c?.pipes],
+    ["Live sensors", c?.telemetry_sensors],
+    ["Test points", c?.on_demand_points],
+  ];
+  const at = !sim?.running ? 0 : !sim.fault_injected ? 1 : 2;
+  const steps: [string, string][] = [
+    ["Start", "Run a normal day in the building"],
+    ["Inject hidden leak", "A pipe starts leaking. Nobody is told which"],
+    ["Approve the plan", "The agents find it. Nothing runs until you approve"],
+  ];
+  return (
+    <div className="space-y-2.5 p-3">
+      <section className="rounded-2xl border border-line bg-white/80 p-4 shadow-[0_1px_2px_rgb(15_27_45/0.04)]">
+        <div className="flex items-center gap-3">
+          <span
+            aria-hidden
+            className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-b from-brand-500 to-brand-700 text-white shadow-[0_8px_18px_-8px_rgb(37_99_235/0.8)]"
+          >
+            <Building2 className="size-5" strokeWidth={2} />
+          </span>
+          <div className="min-w-0">
+            <p className="eyebrow">No active incident</p>
+            <h3 className="mt-0.5 truncate text-[17px] font-semibold leading-tight tracking-[-0.02em]">{building?.building ?? "Baniyas Tower B"}</h3>
+          </div>
+        </div>
+        <p className="mt-2.5 text-[12.5px] leading-snug text-fg-2">
+          {building?.name ?? "Liwa University — Abu Dhabi Campus"}. One pump serves both towers, so the network below
+          covers Tower A as well.
+        </p>
+        <dl className="mt-3 grid grid-cols-2 gap-2">
+          {facts.map(([k, v]) => (
+            // the number sits above its label on screen; in the markup the label still comes first
+            <div key={k} className="flex flex-col-reverse justify-end gap-1 rounded-xl border border-line bg-bg-2/70 px-3 py-2.5">
+              <dt className="text-[11.5px] leading-tight text-fg-2">{k}</dt>
+              <dd className="num text-[20px] font-medium leading-none tracking-[-0.02em]">{v ?? "—"}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section className="rounded-2xl border border-line bg-white/80 p-4 shadow-[0_1px_2px_rgb(15_27_45/0.04)]" aria-labelledby="aqx-how">
+        <h3 id="aqx-how" className="eyebrow mb-2.5">
+          How it works
+        </h3>
+        <ol className="space-y-1.5">
+          {steps.map(([title, note], i) => {
+            const state = i < at ? "done" : i === at ? "now" : "todo";
+            return (
+              <li
+                key={title}
+                aria-current={state === "now" ? "step" : undefined}
+                className={cn(
+                  "flex items-center gap-3 rounded-xl border px-3 py-2.5 transition-[background-color,border-color] duration-300",
+                  state === "now" ? "border-brand-200 bg-gradient-to-b from-brand-50 to-white shadow-[0_8px_18px_-14px_rgb(29_78_216/0.7)]" : "border-transparent",
+                )}
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    "num grid size-7 shrink-0 place-items-center rounded-full text-[12px] font-semibold",
+                    state === "done"
+                      ? "bg-[#e8f8ee] text-[#2e6b41] ring-1 ring-inset ring-[#bbe5c8]"
+                      : state === "now"
+                        ? "bg-gradient-to-b from-brand-600 to-brand-700 text-white shadow-[0_4px_10px_-4px_rgb(37_99_235/0.8)]"
+                        : "bg-bg-2 text-fg-2 ring-1 ring-inset ring-line",
+                  )}
+                >
+                  {state === "done" ? <CheckIcon className="size-3.5" strokeWidth={3} /> : i + 1}
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[13px] font-semibold leading-tight">{title}</span>
+                  <span className="mt-0.5 block text-[12px] leading-snug text-fg-2">{note}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+    </div>
   );
 }
 
@@ -119,7 +210,7 @@ function Decision({ incident }: { incident: Incident }) {
   return (
     <section
       aria-label="Your decision"
-      className="animate-rise sticky top-2 z-10 mx-3 my-3 rounded-2xl border border-brand-200 bg-gradient-to-b from-brand-50 to-panel px-4 py-3.5 shadow-[0_12px_28px_-18px_rgb(29_78_216/0.7)]"
+      className="animate-rise sticky top-2 z-10 mx-3 mt-2.5 rounded-2xl border border-brand-200 bg-gradient-to-b from-brand-50 to-panel px-4 py-3.5 shadow-[0_12px_28px_-18px_rgb(29_78_216/0.7)]"
     >
       <p className="eyebrow !text-brand-600">Waiting for your approval</p>
       {rec ? (
@@ -266,16 +357,7 @@ export function IncidentPanel() {
       .map(([id, p]) => ({ id, p, label: elementLabel(idx, kindOf(idx, id) ?? "pipe", id) }));
   }, [idx, suspects]);
 
-  if (!incident) {
-    return (
-      <div className="px-4 py-10 text-center">
-        <p className="text-[15px] font-medium tracking-[-0.01em]">No active incident</p>
-        <p className="mx-auto mt-2 max-w-[30ch] text-[12.5px] leading-relaxed text-fg-2">
-          Start the simulation and inject a hidden event. The alarm, the search and the plan appear here.
-        </p>
-      </div>
-    );
-  }
+  if (!incident) return <Welcome />;
 
   const inv = incident.investigation;
   const a = incident.anomaly;
@@ -294,203 +376,203 @@ export function IncidentPanel() {
   const rows: Row[] = ranked ?? live;
 
   return (
-    <div>
+    <div className="pb-3">
       <Progress phase={incident.phase} />
       {awaiting && <Decision incident={incident} />}
 
-      {incident.executed && (
-        <Block
-          title="Verification"
-          right={
-            incident.verification ? (
-              <Chip tone={incident.verification.status === "verified" ? "ok" : incident.verification.status === "partial" ? "warn" : "fault"}>
-                {incident.verification.status === "verified" ? "Verified" : incident.verification.status === "partial" ? "Partial" : "Not resolved"}
-              </Chip>
-            ) : (
-              <Chip tone="warn" className="animate-pulse-soft">
-                Measuring
-              </Chip>
-            )
-          }
-        >
-          <p className="text-[13px] leading-relaxed">
-            {prose(incident.verification?.summary) || `${incident.executed.title} applied to the twin. Waiting for fresh readings.`}
-          </p>
-          {incident.verification && (
-            <table className="mt-3 w-full text-left text-[12px]">
-              <caption className="sr-only">Predicted and observed values after the intervention</caption>
-              <thead>
-                <tr className="text-fg-2">
-                  <th className="pb-1.5 font-normal">Metric</th>
-                  <th className="pb-1.5 pl-2 text-right font-normal">Predicted</th>
-                  <th className="pb-1.5 pl-2 text-right font-normal">Observed</th>
-                </tr>
-              </thead>
-              <tbody className="num">
-                {incident.verification.metrics.map((m) => (
-                  <tr key={m.name} className="border-t border-line align-top">
-                    <th className="py-1.5 pr-1 font-sans font-normal leading-snug text-fg-2">
-                      {m.name} <span className="whitespace-nowrap text-[10.5px]">{m.unit}</span>
-                    </th>
-                    <td className="py-1.5 pl-2 text-right">{num(m.predicted_after, 2)}</td>
-                    <td className="py-1.5 pl-2 text-right">{num(m.observed_after, 2)}</td>
+      <div className="space-y-2.5 px-3 pt-2.5">
+        {incident.executed && (
+          <Block
+            title="Verification"
+            right={
+              incident.verification ? (
+                <Chip tone={incident.verification.status === "verified" ? "ok" : incident.verification.status === "partial" ? "warn" : "fault"}>
+                  {incident.verification.status === "verified" ? "Verified" : incident.verification.status === "partial" ? "Partial" : "Not resolved"}
+                </Chip>
+              ) : (
+                <Chip tone="warn" className="animate-pulse-soft">
+                  Measuring
+                </Chip>
+              )
+            }
+          >
+            <p className="text-[13px] leading-relaxed">
+              {prose(incident.verification?.summary) || `${incident.executed.title} applied to the twin. Waiting for fresh readings.`}
+            </p>
+            {incident.verification && (
+              <table className="mt-3 w-full text-left text-[12px]">
+                <caption className="sr-only">Predicted and observed values after the intervention</caption>
+                <thead>
+                  <tr className="text-fg-2">
+                    <th className="pb-1.5 font-normal">Metric</th>
+                    <th className="pb-1.5 pl-2 text-right font-normal">Predicted</th>
+                    <th className="pb-1.5 pl-2 text-right font-normal">Observed</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </Block>
-      )}
+                </thead>
+                <tbody className="num">
+                  {incident.verification.metrics.map((m) => (
+                    <tr key={m.name} className="border-t border-line align-top">
+                      <th className="py-1.5 pr-1 font-sans font-normal leading-snug text-fg-2">
+                        {m.name} <span className="whitespace-nowrap text-[10.5px]">{m.unit}</span>
+                      </th>
+                      <td className="py-1.5 pl-2 text-right">{num(m.predicted_after, 2)}</td>
+                      <td className="py-1.5 pl-2 text-right">{num(m.observed_after, 2)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </Block>
+        )}
 
-      <ImpactBlock />
+        <ImpactBlock />
 
-      {(canReveal || incident.truth) && (
-        <Block title="Ground truth">
-          {!incident.truth ? (
-            <Button size="sm" variant="outline" className="w-full" loading={pending === "reveal"} onClick={() => reveal()}>
-              <Eye className="size-3.5" aria-hidden />
-              Reveal actual leak
-            </Button>
-          ) : (
-            <>
-              <div className="grid grid-cols-2 gap-2 text-[12px]">
-                <div className="rounded-xl border border-line bg-fg/[0.025] p-3">
-                  <p className="eyebrow">Predicted</p>
-                  <p className="mt-1.5 font-medium leading-snug">{incident.comparison?.predicted_label ?? "No single suspect"}</p>
-                  <p className="num mt-0.5 text-[10.5px] text-fg-2">{incident.comparison?.predicted_id ?? "—"}</p>
+        {(canReveal || incident.truth) && (
+          <Block title="Ground truth">
+            {!incident.truth ? (
+              <Button size="sm" variant="outline" className="w-full" loading={pending === "reveal"} onClick={() => reveal()}>
+                <Eye className="size-3.5" aria-hidden />
+                Reveal actual leak
+              </Button>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 gap-2 text-[12px]">
+                  <div className="rounded-xl border border-line bg-fg/[0.025] p-3">
+                    <p className="eyebrow">Predicted</p>
+                    <p className="mt-1.5 font-medium leading-snug">{incident.comparison?.predicted_label ?? "No single suspect"}</p>
+                    <p className="num mt-0.5 text-[10.5px] text-fg-2">{incident.comparison?.predicted_id ?? "—"}</p>
+                  </div>
+                  <div className="rounded-xl border border-line bg-fg/[0.025] p-3">
+                    <p className="eyebrow text-fault">Actual</p>
+                    <p className="mt-1.5 font-medium leading-snug">
+                      {incident.truth.kind === "none" ? "No fault was injected" : (incident.truth.label ?? incident.truth.element_id)}
+                    </p>
+                    <p className="num mt-0.5 text-[10.5px] text-fg-2">
+                      {incident.truth.element_id ?? "—"}
+                      {incident.truth.magnitude_lps !== null && ` · ${num(incident.truth.magnitude_lps, 2)} L/s`}
+                    </p>
+                  </div>
                 </div>
-                <div className="rounded-xl border border-line bg-fg/[0.025] p-3">
-                  <p className="eyebrow text-fault">Actual</p>
-                  <p className="mt-1.5 font-medium leading-snug">
-                    {incident.truth.kind === "none" ? "No fault was injected" : (incident.truth.label ?? incident.truth.element_id)}
-                  </p>
-                  <p className="num mt-0.5 text-[10.5px] text-fg-2">
-                    {incident.truth.element_id ?? "—"}
-                    {incident.truth.magnitude_lps !== null && ` · ${num(incident.truth.magnitude_lps, 2)} L/s`}
-                  </p>
-                </div>
-              </div>
-              {incident.comparison && (
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  <Chip tone={incident.comparison.classification_correct ? "ok" : "fault"}>
-                    {incident.comparison.classification_correct ? "Cause identified" : "Cause missed"}
-                  </Chip>
-                  {incident.truth.kind === "leak" && (
-                    <>
-                      <Chip tone={incident.comparison.pipe_match ? "ok" : "fault"}>{incident.comparison.pipe_match ? "Exact pipe" : "Pipe missed"}</Chip>
-                      <Chip tone={incident.comparison.zone_match ? "ok" : "fault"}>{incident.comparison.zone_match ? "Right zone" : "Wrong zone"}</Chip>
-                    </>
-                  )}
-                </div>
-              )}
-              {incident.truth.element_id && (
-                <button
-                  type="button"
-                  onClick={() => focus(incident.truth!.element_id!)}
-                  className="mt-3 inline-flex items-center gap-1.5 text-[12px] text-fg-2 hover:text-fg"
-                >
-                  <Crosshair className="size-3.5" aria-hidden />
-                  Focus actual location
-                </button>
-              )}
-            </>
-          )}
-        </Block>
-      )}
+                {incident.comparison && (
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    <Chip tone={incident.comparison.classification_correct ? "ok" : "fault"}>
+                      {incident.comparison.classification_correct ? "Cause identified" : "Cause missed"}
+                    </Chip>
+                    {incident.truth.kind === "leak" && (
+                      <>
+                        <Chip tone={incident.comparison.pipe_match ? "ok" : "fault"}>{incident.comparison.pipe_match ? "Exact pipe" : "Pipe missed"}</Chip>
+                        <Chip tone={incident.comparison.zone_match ? "ok" : "fault"}>{incident.comparison.zone_match ? "Right zone" : "Wrong zone"}</Chip>
+                      </>
+                    )}
+                  </div>
+                )}
+                {incident.truth.element_id && (
+                  <button
+                    type="button"
+                    onClick={() => focus(incident.truth!.element_id!)}
+                    className="mt-3 inline-flex items-center gap-1.5 text-[12px] text-fg-2 hover:text-fg"
+                  >
+                    <Crosshair className="size-3.5" aria-hidden />
+                    Focus actual location
+                  </button>
+                )}
+              </>
+            )}
+          </Block>
+        )}
 
-      {(incident.verification || incident.truth || incident.phase === "closed_no_action") && (
-        <div className="border-b border-line px-4 py-4">
+        {(incident.verification || incident.truth || incident.phase === "closed_no_action") && (
           <a
             href={api.reportUrl(incident.session_id)}
             download
-            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-brand-500 to-brand-700 px-4 text-[13px] font-medium text-white shadow-[0_6px_16px_-6px_rgb(37_99_235/0.6)] transition-[filter] hover:brightness-110"
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-brand-600 to-brand-700 px-4 text-[13px] font-medium text-white shadow-[0_10px_22px_-10px_rgb(37_99_235/0.75),inset_0_1px_0_rgb(255_255_255/0.2)] transition-[filter] hover:brightness-110"
           >
             <Download className="size-4" aria-hidden />
             Download incident report (PDF)
           </a>
-        </div>
-      )}
+        )}
 
-      {incident.plan && <PlanBlock incident={incident} />}
+        {incident.plan && <PlanBlock incident={incident} />}
 
-      {(inv || a || incident.phase === "investigating") && (
-        <Block
-          title="Investigation"
-          right={
-            inv ? (
-              <Chip tone={inv.status === "localized" ? "ok" : inv.status === "no_leak" ? "water" : "warn"}>
-                {inv.status === "localized" ? "Localised" : inv.status === "no_leak" ? "Not a leak" : inv.status === "ambiguous" ? "Ambiguous" : "Inconclusive"}
-              </Chip>
-            ) : (
-              <Chip tone="warn" className="animate-pulse-soft">
-                Working
-              </Chip>
-            )
-          }
-        >
-          {a && (
-            <p className="num mb-2.5 text-[12px] text-fg-2">
-              Alarm {a.clock} · score <span className="text-warn">{num(a.score, 1)}</span> against a limit of {num(a.threshold, 1)}
-            </p>
-          )}
-          {inv && <p className="line-clamp-3 text-[13px] leading-relaxed">{prose(inv.conclusion)}</p>}
-          {!inv && recent.length > 0 && (
-            <ul className="space-y-1 text-[12px] leading-snug text-fg-2" aria-live="polite">
-              {recent.map((e) => (
-                <li key={e.id} className="truncate first:text-fg" title={e.title}>
-                  {e.title}
-                </li>
-              ))}
-            </ul>
-          )}
+        {(inv || a || incident.phase === "investigating") && (
+          <Block
+            title="Investigation"
+            right={
+              inv ? (
+                <Chip tone={inv.status === "localized" ? "ok" : inv.status === "no_leak" ? "water" : "warn"}>
+                  {inv.status === "localized" ? "Localised" : inv.status === "no_leak" ? "Not a leak" : inv.status === "ambiguous" ? "Ambiguous" : "Inconclusive"}
+                </Chip>
+              ) : (
+                <Chip tone="warn" className="animate-pulse-soft">
+                  Working
+                </Chip>
+              )
+            }
+          >
+            {a && (
+              <p className="num mb-2.5 text-[12px] text-fg-2">
+                Alarm {a.clock} · score <span className="text-warn">{num(a.score, 1)}</span> against a limit of {num(a.threshold, 1)}
+              </p>
+            )}
+            {inv && <p className="line-clamp-3 text-[13px] leading-relaxed">{prose(inv.conclusion)}</p>}
+            {!inv && recent.length > 0 && (
+              <ul className="space-y-1 text-[12px] leading-snug text-fg-2" aria-live="polite">
+                {recent.map((e) => (
+                  <li key={e.id} className="truncate first:text-fg" title={e.title}>
+                    {e.title}
+                  </li>
+                ))}
+              </ul>
+            )}
 
-          {rows.length > 0 && (
-            <ol className="mt-3 space-y-2.5" aria-label="Ranked suspects">
-              {rows.map((h, i) => (
-                <li key={h.id}>
-                  <div className="flex items-baseline justify-between gap-2 text-[12px]">
-                    <button type="button" onClick={() => focus(h.id)} className="flex min-w-0 items-baseline gap-2 text-left hover:underline">
-                      <span className="num text-fg-3">{i + 1}</span>
-                      <span className="truncate" title={h.label}>
-                        {h.label}
-                      </span>
-                    </button>
-                    <span className="num shrink-0">{pct(h.p, 0)}</span>
-                  </div>
-                  <div className="mt-1">
-                    <Bar value={h.p} tone={h.kind === "demand_surge" ? "water" : "warn"} />
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
-
-          {inv && inv.measurements.length > 0 && (
-            <details className="group mt-4 border-t border-line pt-3">
-              <summary className="flex cursor-pointer list-none items-center justify-between text-[12px] text-fg-2 hover:text-fg">
-                <span>
-                  {inv.measurements.length} reading{inv.measurements.length === 1 ? "" : "s"} requested · {num(inv.cost_min, 0)} technician-min
-                </span>
-                <span aria-hidden className="transition-transform group-open:rotate-180">
-                  ⌄
-                </span>
-              </summary>
-              <ol className="mt-2 space-y-1.5">
-                {inv.measurements.map((m, i) => (
-                  <li key={m.sensor_id + i} className="flex items-baseline justify-between gap-2 text-[12px] leading-snug">
-                    <button type="button" onClick={() => focus(m.sensor_id)} className="truncate text-left hover:underline" title={m.label}>
-                      {m.label}
-                    </button>
-                    <span className="num shrink-0 text-fg-2">
-                      {num(m.value, 2)} {m.unit}
-                    </span>
+            {rows.length > 0 && (
+              <ol className="mt-3 space-y-2.5" aria-label="Ranked suspects">
+                {rows.map((h, i) => (
+                  <li key={h.id}>
+                    <div className="flex items-baseline justify-between gap-2 text-[12px]">
+                      <button type="button" onClick={() => focus(h.id)} className="flex min-w-0 items-baseline gap-2 text-left hover:underline">
+                        <span className="num text-fg-3">{i + 1}</span>
+                        <span className="truncate" title={h.label}>
+                          {h.label}
+                        </span>
+                      </button>
+                      <span className="num shrink-0">{pct(h.p, 0)}</span>
+                    </div>
+                    <div className="mt-1">
+                      <Bar value={h.p} tone={h.kind === "demand_surge" ? "water" : "warn"} />
+                    </div>
                   </li>
                 ))}
               </ol>
-            </details>
-          )}
-        </Block>
-      )}
+            )}
+
+            {inv && inv.measurements.length > 0 && (
+              <details className="group mt-4 border-t border-line pt-3">
+                <summary className="flex cursor-pointer list-none items-center justify-between text-[12px] text-fg-2 hover:text-fg">
+                  <span>
+                    {inv.measurements.length} reading{inv.measurements.length === 1 ? "" : "s"} requested · {num(inv.cost_min, 0)} technician-min
+                  </span>
+                  <span aria-hidden className="transition-transform group-open:rotate-180">
+                    ⌄
+                  </span>
+                </summary>
+                <ol className="mt-2 space-y-1.5">
+                  {inv.measurements.map((m, i) => (
+                    <li key={m.sensor_id + i} className="flex items-baseline justify-between gap-2 text-[12px] leading-snug">
+                      <button type="button" onClick={() => focus(m.sensor_id)} className="truncate text-left hover:underline" title={m.label}>
+                        {m.label}
+                      </button>
+                      <span className="num shrink-0 text-fg-2">
+                        {num(m.value, 2)} {m.unit}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            )}
+          </Block>
+        )}
+      </div>
     </div>
   );
 }

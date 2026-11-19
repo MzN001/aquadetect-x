@@ -77,7 +77,7 @@ def test_reference_endpoints(client, net):
     h = schemas.Health.model_validate(client.get("/api/health").json())
     assert h.engine.mode == "policy" and "EPANET" in h.solver
     n = schemas.Network.model_validate(client.get("/api/network").json())
-    assert len(n.pipes) == 116 and n.meta.disclaimer.startswith("Simulated hydraulic network")
+    assert len(n.pipes) == 231 and n.meta.disclaimer.startswith("Simulated hydraulic network")
     assert client.get("/api/building").json()["geo"]["osm_way"] == 411573791
     sc = [schemas.Scenario.model_validate(s) for s in client.get("/api/scenarios").json()]
     assert [s.id for s in sc] == ["hidden_leak", "false_alarm", "unsafe_isolation", "energy_tradeoff"]
@@ -91,7 +91,7 @@ def test_reference_endpoints(client, net):
 def test_idle_state_is_renderable(client):
     snap = schemas.StateSnapshot.model_validate(client.get("/api/state").json())
     assert snap.sim.phase == "idle" and not snap.sim.running and snap.incident is None
-    assert snap.twin is not None and snap.twin.source == "model_estimate" and len(snap.twin.pipe_q) == 116
+    assert snap.twin is not None and snap.twin.source == "model_estimate" and len(snap.twin.pipe_q) == 231
     assert client.post("/api/sim/inject").status_code == 409
     assert client.post("/api/incident/approve").status_code == 409
     bad = client.post("/api/sim/start", json={"scenario": "nope"})

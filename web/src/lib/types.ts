@@ -49,7 +49,7 @@ export interface Pipe {
   minor_k: number;
   level: string | null;
   zone: string;
-  riser: "A" | "B" | null;
+  riser: "A" | "B" | "C" | "D" | null;
   leak_candidate: boolean;
   label: string;
 }

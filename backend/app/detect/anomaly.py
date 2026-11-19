@@ -40,10 +40,12 @@ def build_anomaly_event(net: Network, baseline: Baseline, state: DetectorState, 
     if main:
         evidence.append(f"Main inflow averaged {main['observed']:.2f} L/s over the last {minutes} min, "
                         f"{main['residual']:+.2f} L/s against the model's {main['expected']:.2f} L/s.")
-    ra, rb = by_id.get("FT-RA"), by_id.get("FT-RB")
-    if ra and rb:
-        evidence.append(f"Riser A base flow {ra['residual']:+.3f} L/s (z {ra['z']:+.1f}); "
-                        f"riser B base flow {rb['residual']:+.3f} L/s (z {rb['z']:+.1f}).")
+    # the riser base flows, the largest deviation first: they say which riser, and so which tower
+    risers = sorted((r for r in rows if r["sensor_id"].startswith("FT-R")), key=lambda r: -abs(r["z"]))
+    if risers:
+        parts = [f"{r['label'].replace(' base flow', '')} {r['residual']:+.3f} L/s (z {r['z']:+.1f})"
+                 for r in risers[:2]]
+        evidence.append("Riser base flows: " + "; ".join(parts) + ".")
     pp = by_id.get("PT-PUMP")
     if pp and abs(pp["z"]) >= 2.0:
         evidence.append(f"Pump discharge pressure {pp['residual']:+.2f} m against expectation (z {pp['z']:+.1f}).")

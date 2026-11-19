@@ -81,8 +81,8 @@ export function Hero({ facts }: { facts: HeroFacts }) {
             delay="2.6s"
             tone="bg-[#e8f8ee] text-[#2e6b41]"
             icon={<Leaf className="size-4.5" />}
-            title="≈ 640 m³ of water a month"
-            note="and 2,750 kWh of desalination"
+            title="≈ 600 m³ of water a month"
+            note="and 2,500 kWh of desalination"
           />
         </div>
 
@@ -99,7 +99,7 @@ export function Hero({ facts }: { facts: HeroFacts }) {
               Live
             </span>
             <span className="eyebrow truncate !text-ink">AquaDetect X / Team MAZE</span>
-            <span aria-hidden className="hidden text-ink-3 sm:inline">
+            <span aria-hidden className="hidden text-ink-2 sm:inline">
               ·
             </span>
             <span className="hidden text-[12.5px] text-ink-2 sm:inline">Liwa University, Abu Dhabi</span>

@@ -32,16 +32,18 @@ export function ImpactCard() {
     [<Coins key="a" className="size-3.5" aria-hidden />, "Cost avoided", `AED ${big(i.saved.aed)}`, "ADDC commercial tariff"],
   ];
   return (
-    <section aria-label="Impact of the fix" className="panel w-[320px] px-4 py-4 text-fg">
+    <section aria-label="Impact of the fix" className="panel w-[348px] px-4 py-4 text-fg">
       <p className="eyebrow !text-ok">Healed · every month</p>
       <p className="mt-1.5 text-[12.5px] leading-snug text-fg-2">
         The leak was {responseLine(i)}. Without AquaDetect X it would run until the next monthly meter reading.
       </p>
       <dl className="mt-3 grid grid-cols-2 gap-2">
         {tiles.map(([icon, k, v, note]) => (
-          <div key={k} className="rounded-xl border border-ok/15 bg-gradient-to-b from-ok/[0.07] to-transparent px-3 py-2.5">
+          <div key={k} className="rounded-xl border border-ok/15 bg-gradient-to-b from-ok/[0.07] to-white/40 px-3 py-2.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.8)]">
             <dt className="eyebrow flex items-center gap-1.5 !text-fg-2">
-              {icon}
+              <span aria-hidden className="grid size-5 place-items-center rounded-md bg-white/90 text-ok ring-1 ring-inset ring-ok/15">
+                {icon}
+              </span>
               {k}
             </dt>
             <dd className="num mt-1 text-[19px] leading-none tracking-[-0.02em]">{v}</dd>
@@ -76,10 +78,16 @@ export function ImpactBlock() {
   const s = rows(i.withSystem);
   const pumpCut = i.pumpKw.before > 0 ? (i.pumpKw.before - i.pumpKw.after) / i.pumpKw.before : 0;
   return (
-    <section className="relative border-b border-line px-4 py-4" aria-label="Impact in Abu Dhabi">
+    <section
+      className="relative rounded-2xl border border-ok/20 bg-gradient-to-b from-[#effaf3] to-white/90 px-4 py-3.5 shadow-[0_1px_2px_rgb(15_27_45/0.04)]"
+      aria-label="Impact in Abu Dhabi"
+    >
       <header className="mb-2 flex items-center justify-between gap-3">
-        <h3 className="eyebrow">Impact in Abu Dhabi</h3>
-        <span className="num text-[11px] text-fg-2">{num(i.leakLps, 3)} L/s leak</span>
+        <h3 className="eyebrow flex items-center gap-1.5 !text-ok">
+          <Leaf className="size-3.5" aria-hidden />
+          Impact in Abu Dhabi
+        </h3>
+        <span className="num rounded-full bg-white/80 px-2 py-0.5 text-[11px] text-fg-2 ring-1 ring-inset ring-line">{num(i.leakLps, 3)} L/s leak</span>
       </header>
       <p className="text-[12.5px] leading-snug">The leak was {responseLine(i)}.</p>
       <table className="num mt-3 w-full text-left text-[12px]">

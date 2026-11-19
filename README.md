@@ -31,10 +31,10 @@ UAE map → Abu Dhabi → Liwa University → 3D building → water network insi
         → hidden leak → AI investigation → simulated intervention → verified result
 ```
 
-1. **Monitor.** An EPANET model of the building's water network runs continuously. Eleven live
-   sensors report pressure and flow.
-2. **Detect.** A multivariate EWMA control chart compares readings with what the model expects
-   for that hour. This is statistics, not an agent.
+1. **Monitor.** An EPANET model of the block's water network, both towers on one pump, runs
+   continuously. Twenty live sensors report pressure and flow.
+2. **Detect.** A multivariate EWMA control chart per tower compares readings with what the model
+   expects for that hour. This is statistics, not an agent.
 3. **Investigate.** The Leak Investigation Agent simulates candidate leaks, ranks them against
    the readings, and requests the measurement with the highest expected information gain for
    its cost.
@@ -78,8 +78,9 @@ carried by the water the building draws, and how much of it is leaking while an 
 
 The leak rate and the pump power come from the twin's own readings before and after the fix,
 never from the hidden truth. The water tariff already pays for desalination, so only the
-building's pumping is billed as power. For the seeded hidden leak the fix saves about 640 m³ of
-water, 2,750 kWh, 520 kg of CO₂ and AED 5,000 a month.
+building's pumping is billed as power. For the seeded hidden leak the fix saves roughly 400 to
+650 m³ of water a month (about 1,900 to 2,800 kWh and AED 3,400 to 5,000); the exact figure
+depends on the readings of that run.
 
 ## What is real, what is simulated, what is assumed
 
@@ -88,7 +89,7 @@ water, 2,750 kWh, 520 kg of CO₂ and AED 5,000 a month.
 | **Real** | Campus address and map pin (published by the university). Building footprint, 12 levels and neighbouring streets (OpenStreetMap). Prayer rooms on the 4th floor (published). |
 | **Reference-based** | The exterior model, built in Blender from the footprint and the university's own exterior photograph, with materials matched to that photograph: pale grey cladding panels, green-teal glazing in dark frames, a dark glazed core, glazed end walls and a side entrance on the street end. An architectural approximation, not a survey. |
 | **Illustrative** | Street trees, parked cars, the window pattern and colours of neighbouring towers, and the sky. They are placed along the real OpenStreetMap streets to make the scene read as the place it is; their positions are not surveyed. |
-| **Simulated** | The entire water network and every reading. *Simulated hydraulic network — not actual campus engineering drawings.* It is laid out the way towers are plumbed: risers in service shafts, washrooms stacked beside them, mains along the corridors, and the kitchen, ablution rooms and lab sinks where each floor's use puts them; see [the architecture notes](docs/ARCHITECTURE.md#3-hydraulic-model) for the references. |
+| **Simulated** | The entire water network and every reading. *Simulated hydraulic network — not actual campus engineering drawings.* It covers both towers of the block, fed by one basement pump: two risers in each tower, 231 pipes in all. It is laid out the way towers are plumbed: risers in service shafts, washrooms stacked beside them, mains along the corridors, and the kitchen, ablution rooms and lab sinks where each floor's use puts them; see [the architecture notes](docs/ARCHITECTURE.md#3-hydraulic-model) for the references. |
 | **Assumed** | Which half of the Baniyas Towers block is Tower B, level heights, and every floor use except the prayer rooms. All are labelled in the product. |
 
 Full detail, sources, results and known limits are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -194,29 +195,32 @@ the API, the smoke test and the benchmark.
 
 ## Does the AI add value?
 
-The benchmark runs 52 seeded cases (36 leaks, 8 demand surges, 8 normal periods) through three
-methods and measures outcomes on the hidden plant model over six simulated hours.
+The benchmark runs 52 seeded cases (36 leaks spread over both towers, 8 demand surges, 8 normal
+periods) through three methods and measures outcomes on the hidden plant model over six simulated
+hours.
 
 | | Baseline A: fixed thresholds, rules | Baseline B: model, fixed sensors | AquaDetect X |
 |---|---|---|---|
-| Detection precision / recall | 0.82 / 0.25 | 0.81 / 0.97 | 1.00 / 0.97 |
-| Exact pipe located | n/a | 14% | 94% |
-| Successful interventions | 0% | 25% | 97% |
-| Water lost per leak case | 2.98 m³ | 2.75 m³ | 0.67 m³ |
-| Pump energy per case | 11.38 kWh | 11.33 kWh | 10.42 kWh |
-| Unnecessary interventions | 2 | 6 | 0 |
+| Detection precision / recall | 0.80 / 0.22 | 0.80 / 0.89 | 1.00 / 0.89 |
+| Exact pipe located | n/a | 28% | 100% |
+| Successful interventions | 8% | 42% | 89% |
+| Water lost per leak case | 3.03 m³ | 2.09 m³ | 0.93 m³ |
+| Pump energy per case | 13.10 kWh | 12.96 kWh | 12.28 kWh |
+| Unnecessary interventions | 2 | 7 | 0 |
 
 It does not win everywhere, and the report says so: recall and detection delay equal
-Baseline B, because they share the detector, and AquaDetect X spends about five requested
-readings (21 technician-minutes) per incident that the baselines do not. Baseline A's rule shuts
-a whole riser, which always cuts a protected group in this building, so its success rate is zero
-by construction. The benchmark ran on the built-in policy engine, not a language model.
+Baseline B, because they share the detector, and AquaDetect X spends about four or five requested
+readings (19.5 technician-minutes) per incident that the baselines do not. The four leaks it
+missed were all small (0.06 to 0.09 L/s) and never raised an alarm; every leak it did detect it
+placed on the exact pipe. Baseline A's rule shuts a whole riser, which in the campus tower always
+cuts a protected group; its few successes are leaks in Tower A. The benchmark ran on the built-in
+policy engine, not a language model.
 
 ## Tests
 
 ```bash
 cd backend
-python -m pytest tests -q              # 55 tests: hydraulics, inference, agents, safety, API contract
+python -m pytest tests -q              # 58 tests: hydraulics, inference, agents, safety, API contract
 python -m app.smoke all 7              # the four scenarios end to end, in one process
 python -m app.eval.run --seed 7        # the benchmark → data/evaluation.json (about 3 minutes)
 
@@ -226,7 +230,7 @@ npm run e2e                            # both servers running; drives a real bro
 ```
 
 `npm run e2e` uses the Edge or Chrome already installed (set `AQX_BROWSER=chrome` to choose) and
-clicks through the product the way a visitor would. Its 31 checks include: the map loads and
+clicks through the product the way a visitor would. Its 32 checks include: the map loads and
 flies to the campus, the handover to the 3D twin, X-ray exposing the pipes, a hidden leak from
 injection to reveal, the workflow replay reproducing the stored events, the PDF download, the twin
 and the solver sharing one set of IDs, the ground truth staying hidden until revealed, a rejected

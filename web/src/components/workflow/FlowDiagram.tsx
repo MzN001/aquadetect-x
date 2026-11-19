@@ -122,7 +122,7 @@ function Meta({ state }: { state: NodeState }) {
   ];
   if (state.totalMs > 0) parts.push(duration(state.totalMs));
   return (
-    <span className="num shrink-0 whitespace-nowrap text-[10px] text-ink-3">
+    <span className="num shrink-0 whitespace-nowrap text-[10px] text-ink-2">
       {parts.join(" · ")}
     </span>
   );

@@ -15,7 +15,8 @@ SCENARIOS = [
     {
         "id": "hidden_leak",
         "title": "Hidden leak",
-        "summary": "A leak starts on one pipe somewhere in the building. Nobody is told where.",
+        "summary": "A leak starts on one pipe somewhere on the campus floors. Nobody is told where, and the agents "
+                   "search both towers.",
         "watch_for": "How soon the detector fires, and how few readings the agent needs to find the pipe.",
     },
     {
@@ -44,10 +45,16 @@ NON_PRV = {"L06", "L07", "L08", "L09", "L10", "L11"}
 PROTECTED_RISER_B = ["P-RB-06", "P-RB-07", "P-RB-08", "P-RB-09", "P-RB-10", "P-RB-11", "P-RB-RF"]
 
 
+def on_campus(net: Network, zone: str | None) -> bool:
+    """Tower B is the campus. The scenarios put their fault there; the agents still search the whole block."""
+    return net.tower_of_side(net._side_from_zone(zone or "")) == "B"
+
+
 def sample_fault(net: Network, scenario: str, seed: int) -> Fault:
     """The hidden fault for a scenario and seed. Deterministic for a given pair."""
     rng = np.random.default_rng(int(seed) * 7919 + 104729)
-    floor_pipes = [p for p in net.pipes if p["leak_candidate"] and p["kind"] in ("branch", "feed", "cross")]
+    floor_pipes = [p for p in net.pipes if p["leak_candidate"] and p["kind"] in ("branch", "feed", "cross")
+                   and on_campus(net, p["zone"])]
 
     def leak(pool, lo, hi):
         pipe = pool[int(rng.integers(len(pool)))]
@@ -58,7 +65,7 @@ def sample_fault(net: Network, scenario: str, seed: int) -> Fault:
         return leak(floor_pipes, 0.10, 0.30)
     if scenario == "false_alarm":
         pool = [n for n in net.nodes if n["kind"] == "demand" and not n["demand"]["protected"]
-                and n["level"] != "ROOF"]
+                and n["level"] != "ROOF" and on_campus(net, n["zone"])]
         node = pool[int(rng.integers(len(pool)))]
         return Fault("demand_surge", node["id"], float(rng.uniform(0.12, 0.25)))
     if scenario == "unsafe_isolation":

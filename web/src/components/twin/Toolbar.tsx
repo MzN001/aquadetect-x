@@ -2,7 +2,6 @@
 
 import { ChevronDown, Droplets, Map as MapIcon, Pause, Play, RotateCcw, ScanEye } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { Chip } from "@/components/ui/Controls";
 import { Spinner } from "@/components/ui/Button";
 import { cn, phaseLabel } from "@/lib/format";
 import { useAqx, useTwinUi } from "@/lib/store";
@@ -43,8 +42,8 @@ function Tool({
       className={cn(
         "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-[9px] px-2.5 text-[12.5px] font-medium transition-[background-color,border-color,filter,transform] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45",
         primary
-          ? "bg-gradient-to-b from-brand-500 to-brand-700 text-white shadow-[0_4px_12px_-4px_rgb(37_99_235/0.6)] hover:brightness-110"
-          : "border border-line bg-panel/70 hover:border-brand-300 hover:bg-brand-50/70",
+          ? "bg-gradient-to-b from-brand-500 to-brand-700 text-white shadow-[0_4px_12px_-4px_rgb(37_99_235/0.6),inset_0_1px_0_rgb(255_255_255/0.22)] hover:brightness-110"
+          : "border border-line bg-panel/70 shadow-[inset_0_1px_0_rgb(255_255_255/0.85)] hover:border-brand-300 hover:bg-brand-50/70",
         className,
       )}
     >
@@ -79,7 +78,21 @@ export function Toolbar({ onReplayIntro }: { onReplayIntro: () => void }) {
   const active = scenarios.find((s) => s.id === scenario);
   const canInject = online && running && !sim?.paused && !sim?.fault_injected && sim?.phase === "monitoring";
   const phase = sim?.phase ?? "idle";
-  const tone = phase === "monitoring" ? "water" : phase === "resolved" ? "ok" : phase === "idle" ? "plain" : "warn";
+  // the state at a glance: grey at rest, blue while the building runs normally, amber while an
+  // incident is being handled, green once it is resolved, red when a fix did not hold
+  const dot = !online
+    ? conn === "connecting"
+      ? "animate-pulse-soft bg-fg-3"
+      : "bg-fault"
+    : phase === "idle"
+      ? "bg-fg-3"
+      : phase === "monitoring"
+        ? "animate-pulse-soft bg-brand-500"
+        : phase === "resolved" || phase === "closed_no_action"
+          ? "bg-[#22c55e]"
+          : phase === "not_resolved"
+            ? "bg-fault"
+            : "animate-pulse-soft bg-[#f2a04a]";
   const speed = String(sim?.speed ?? 1);
 
   return (
@@ -89,9 +102,10 @@ export function Toolbar({ onReplayIntro }: { onReplayIntro: () => void }) {
         aria-label="Simulation controls"
         className="panel flex max-w-full flex-wrap items-center justify-center gap-1.5 !rounded-2xl px-2 py-1.5 text-fg"
       >
-        <Chip tone={tone} className="mx-1 shrink-0">
+        <span className="ml-0.5 inline-flex h-8 shrink-0 items-center gap-2 rounded-[9px] border border-line bg-panel/70 pl-2.5 pr-3 text-[12.5px] font-medium shadow-[inset_0_1px_0_rgb(255_255_255/0.85)]">
+          <span aria-hidden className={cn("size-2 rounded-full ring-2 ring-white", dot)} />
           {online ? phaseLabel(phase, incident?.verification) : conn === "connecting" ? "Connecting" : "Offline"}
-        </Chip>
+        </span>
 
         <label htmlFor="scenario" className="sr-only">
           Scenario
@@ -102,7 +116,7 @@ export function Toolbar({ onReplayIntro }: { onReplayIntro: () => void }) {
             value={scenario}
             disabled={!online || running}
             onChange={(e) => setPicked(e.target.value as ScenarioId)}
-            className="h-8 w-[156px] appearance-none rounded-[9px] border border-line bg-panel/70 pl-2.5 pr-7 text-[12.5px] font-medium text-fg transition-colors hover:border-brand-300 disabled:opacity-60"
+            className="h-8 w-[156px] appearance-none rounded-[9px] border border-line bg-panel/70 pl-2.5 pr-7 text-[12.5px] font-medium text-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.85)] transition-colors hover:border-brand-300 disabled:opacity-60"
           >
             {scenarios.length === 0 && <option value="hidden_leak">Hidden leak</option>}
             {scenarios.map((s) => (
@@ -166,8 +180,8 @@ export function Toolbar({ onReplayIntro }: { onReplayIntro: () => void }) {
           className={cn(
             "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[9px] border px-2.5 text-[12.5px] font-medium transition-[background-color,border-color,color] duration-200",
             xray
-              ? "border-transparent bg-gradient-to-b from-brand-500 to-brand-700 text-white shadow-[0_4px_12px_-4px_rgb(37_99_235/0.6)]"
-              : "border-line bg-panel/70 hover:border-brand-300 hover:bg-brand-50/70",
+              ? "border-transparent bg-gradient-to-b from-brand-500 to-brand-700 text-white shadow-[0_4px_12px_-4px_rgb(37_99_235/0.6),inset_0_1px_0_rgb(255_255_255/0.22)]"
+              : "border-line bg-panel/70 shadow-[inset_0_1px_0_rgb(255_255_255/0.85)] hover:border-brand-300 hover:bg-brand-50/70",
           )}
         >
           <ScanEye className="size-3.5" aria-hidden />
@@ -177,7 +191,10 @@ export function Toolbar({ onReplayIntro }: { onReplayIntro: () => void }) {
           <MapIcon className="size-3.5" aria-hidden />
         </Tool>
         {running && sim && (
-          <span className="num mx-1 shrink-0 text-[11px] text-fg-2" title="Start the same scenario with ?seed= in the address bar to repeat this run exactly.">
+          <span
+            className="num mx-0.5 inline-flex h-6 shrink-0 items-center rounded-full bg-fg/[0.05] px-2 text-[11px] text-fg-2"
+            title="Start the same scenario with ?seed= in the address bar to repeat this run exactly."
+          >
             seed {sim.seed}
           </span>
         )}

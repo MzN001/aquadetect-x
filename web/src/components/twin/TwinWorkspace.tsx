@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowRight, X } from "lucide-react";
+import { Activity, ArrowRight, Clock, Droplets, Gauge, Info, Layers, X, Zap } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Spark } from "@/components/ui/Controls";
 import { SceneBoundary } from "@/components/ui/SceneBoundary";
@@ -97,11 +97,59 @@ function IncidentCaption() {
   );
 }
 
+/** Where a sparkline will draw, before the simulation has produced two readings. */
+function Waiting({ width }: { width: number }) {
+  return <span aria-hidden className="block h-px border-t border-dashed border-line-strong" style={{ width }} />;
+}
+
+/** One glass tile of the status strip: a small icon, a label, a value, and an optional sparkline. */
+function Tile({
+  icon,
+  label,
+  children,
+  aside,
+  className,
+  title,
+  alert,
+}: {
+  icon: ReactNode;
+  label: ReactNode;
+  children: ReactNode;
+  aside?: ReactNode;
+  className?: string;
+  title?: string;
+  alert?: boolean;
+}) {
+  return (
+    <div
+      title={title}
+      className={cn(
+        "min-w-0 items-center gap-2.5 rounded-xl border border-white/80 bg-white/60 py-1 pl-1.5 pr-3 shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_1px_2px_rgb(15_27_45/0.05)]",
+        className,
+      )}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          "grid size-8 shrink-0 place-items-center rounded-[10px] ring-1 ring-inset transition-colors duration-500",
+          alert ? "bg-[#fff1e6] text-[#c2410c] ring-[#fed7aa]" : "bg-gradient-to-b from-brand-50 to-[#e2ecff] text-brand-600 ring-brand-100",
+        )}
+      >
+        {icon}
+      </span>
+      <div className="min-w-0 shrink-0">
+        <p className="eyebrow truncate !leading-none">{label}</p>
+        <p className="num mt-1.5 whitespace-nowrap text-[16px] leading-none tracking-[-0.01em]">{children}</p>
+      </div>
+      {aside && <div className="ml-auto min-w-0 pl-1">{aside}</div>}
+    </div>
+  );
+}
+
 function StatusStrip() {
   const sim = useAqx((s) => s.sim);
   const twin = useAqx((s) => s.twin);
   const history = useAqx((s) => s.history);
-  const cell = "flex min-w-0 flex-col justify-center border-l border-line px-4 first:border-l-0";
   // The backend holds simulated time while the agents work and while a plan waits for the operator.
   const held = !!sim && ["investigating", "planning", "awaiting_approval"].includes(sim.phase);
   // desalination power carried away by water the model cannot account for, while an incident is open
@@ -110,61 +158,75 @@ function StatusStrip() {
   const leaking = open ? leakingKw(twin?.totals.inflow_lps, twin?.totals.expected_inflow_lps) : 0;
 
   return (
-    <footer className="panel pointer-events-auto flex h-[62px] items-stretch overflow-hidden text-fg" aria-label="Simulation status">
-      <div className={cn(cell, "shrink-0")} title={held ? "Simulated time is held while the agents work and while a decision is pending." : undefined}>
-        <p className="eyebrow">
-          Simulated time
-          {held && <span className="ml-1.5 text-warn">· held</span>}
-        </p>
-        <p className="num mt-1 text-[15px] leading-none">{twin ? twin.clock : simClock(sim?.sim_time_min ?? null)}</p>
-      </div>
-      <div className={cn(cell, "hidden flex-row items-center gap-4 md:flex")}>
-        <div className="shrink-0">
-          <p className="eyebrow">Inflow / expected</p>
-          <p className="num mt-1 text-[15px] leading-none">
-            {num(twin?.totals.inflow_lps, 2)}
-            <span className="mx-1 text-fg-3">/</span>
-            <span className="text-fg-2">{num(twin?.totals.expected_inflow_lps, 2)}</span>
-            <span className="ml-1 text-[11px] text-fg-2">L/s</span>
-          </p>
-        </div>
-        <Spark a={history.inflow_lps.slice(-90)} b={history.expected_inflow_lps.slice(-90)} label="Measured inflow against expected inflow" />
-      </div>
-      <div className={cn(cell, "hidden flex-row items-center gap-4 xl:flex")}>
-        <div className="shrink-0">
-          <p className="eyebrow">Detector</p>
-          <p className={cn("num mt-1 text-[15px] leading-none", twin?.detector.alarm && "text-warn")}>
-            {num(twin?.detector.score, 1)}
-            <span className="ml-1 text-[11px] text-fg-2">limit {num(twin?.detector.threshold, 1)}</span>
-          </p>
-        </div>
-        <Spark a={history.detector_score.slice(-90)} threshold={twin?.detector.threshold} tone="warn" width={110} label="Anomaly score against its alarm limit" />
-      </div>
-      <div
-        className={cn(cell, "hidden shrink-0 lg:flex")}
+    <footer className="panel pointer-events-auto flex h-[62px] items-stretch gap-1.5 overflow-hidden p-1.5 text-fg" aria-label="Simulation status">
+      <Tile
+        icon={<Clock className="size-4" strokeWidth={2.1} />}
+        className="flex shrink-0"
+        title={held ? "Simulated time is held while the agents work and while a decision is pending." : undefined}
+        label={
+          <>
+            Simulated time
+            {held && <span className="ml-1.5 text-warn">· held</span>}
+          </>
+        }
+      >
+        {twin ? twin.clock : simClock(sim?.sim_time_min ?? null)}
+      </Tile>
+      <Tile
+        icon={<Droplets className="size-4" strokeWidth={2.1} />}
+        label="Inflow / expected"
+        className="hidden flex-1 md:flex"
+        aside={
+          history.inflow_lps.length > 1 ? (
+            <Spark a={history.inflow_lps.slice(-90)} b={history.expected_inflow_lps.slice(-90)} width={120} label="Measured inflow against expected inflow" />
+          ) : (
+            <Waiting width={120} />
+          )
+        }
+      >
+        {num(twin?.totals.inflow_lps, 2)}
+        <span className="mx-1 text-fg-2">/</span>
+        <span className="text-fg-2">{num(twin?.totals.expected_inflow_lps, 2)}</span>
+        <span className="ml-1 text-[11px] text-fg-2">L/s</span>
+      </Tile>
+      <Tile
+        icon={<Activity className="size-4" strokeWidth={2.1} />}
+        label="Detector"
+        alert={!!twin?.detector.alarm}
+        className="hidden flex-1 xl:flex"
+        aside={
+          history.detector_score.length > 1 ? (
+            <Spark a={history.detector_score.slice(-90)} threshold={twin?.detector.threshold} tone="warn" width={100} label="Anomaly score against its alarm limit" />
+          ) : (
+            <Waiting width={100} />
+          )
+        }
+      >
+        <span className={cn(twin?.detector.alarm && "text-warn")}>{num(twin?.detector.score, 1)}</span>
+        <span className="ml-1 text-[11px] text-fg-2">limit {num(twin?.detector.threshold, 1)}</span>
+      </Tile>
+      <Tile
+        icon={<Zap className="size-4" strokeWidth={2.1} />}
+        label="Water energy"
+        alert={leaking >= 0.3}
+        className="hidden shrink-0 lg:flex"
         title={`Desalination and supply energy carried by the water this building draws, at ${ABU_DHABI.desalKwhPerM3} kWh per m³`}
       >
-        <p className="eyebrow">Water energy</p>
-        <p className="num mt-1 text-[15px] leading-none">
-          {num((twin?.totals.inflow_lps ?? 0) * 3.6 * ABU_DHABI.desalKwhPerM3, 1)}
-          <span className="ml-1 text-[11px] text-fg-2">kW</span>
-          {leaking >= 0.3 && <span className="ml-2 text-[11px] text-warn">{num(leaking, 1)} kW leaking</span>}
-        </p>
-      </div>
-      <div className={cn(cell, "hidden shrink-0 lg:flex")}>
-        <p className="eyebrow">Pump</p>
-        <p className="num mt-1 text-[15px] leading-none">
-          {num(twin?.pump.power_kw, 2)}
-          <span className="ml-1 text-[11px] text-fg-2">kW at {twin ? `${num(twin.pump.speed * 100, 0)}%` : "—"}</span>
-        </p>
-      </div>
-      <div className={cn(cell, "ml-auto hidden min-w-0 min-[1600px]:flex")}>
-        <p className="eyebrow">Twin shows</p>
-        <p className="mt-1 truncate text-[13px] font-medium leading-none" title={twin?.source_note}>
+        {num((twin?.totals.inflow_lps ?? 0) * 3.6 * ABU_DHABI.desalKwhPerM3, 1)}
+        <span className="ml-1 text-[11px] text-fg-2">kW</span>
+        {leaking >= 0.3 && <span className="ml-2 text-[11px] text-warn">{num(leaking, 1)} kW leaking</span>}
+      </Tile>
+      <Tile icon={<Gauge className="size-4" strokeWidth={2.1} />} label="Pump" className="hidden shrink-0 lg:flex">
+        {num(twin?.pump.power_kw, 2)}
+        <span className="ml-1 text-[11px] text-fg-2">kW at {twin ? `${num(twin.pump.speed * 100, 0)}%` : "—"}</span>
+      </Tile>
+      <Tile icon={<Layers className="size-4" strokeWidth={2.1} />} label="Twin shows" className="hidden shrink-0 min-[1680px]:flex">
+        <span className="font-sans text-[13px] font-medium" title={twin?.source_note}>
           {twin ? SOURCE_LABEL[twin.source] : "Static model"}
-        </p>
-      </div>
-      <p className="hidden max-w-[250px] items-center border-l border-line px-4 text-[11px] leading-snug text-fg-2 xl:flex">
+        </span>
+      </Tile>
+      <p className="hidden max-w-[232px] shrink-0 items-center gap-2 self-center rounded-xl bg-fg/[0.04] px-3 py-1.5 text-[11px] leading-snug text-fg-2 min-[1500px]:flex">
+        <Info className="size-3.5 shrink-0 text-brand-600" aria-hidden />
         All readings are simulated. No physical equipment is controlled.
       </p>
     </footer>
@@ -305,7 +367,7 @@ export default function TwinWorkspace() {
           className="panel pointer-events-auto absolute bottom-[94px] right-4 top-[calc(var(--nav-h)+10px)] hidden w-[372px] flex-col overflow-hidden lg:flex"
           aria-label="Incident and inspection"
         >
-          <div role="tablist" aria-label="Panel" className="m-2 mb-0 grid shrink-0 grid-cols-2 gap-0.5 rounded-xl bg-fg/[0.06] p-1">
+          <div role="tablist" aria-label="Panel" className="m-3 mb-0 grid shrink-0 grid-cols-2 gap-0.5 rounded-xl bg-fg/[0.06] p-1">
             {(["incident", "inspect"] as const).map((t) => (
               <button
                 key={t}
@@ -363,7 +425,10 @@ export default function TwinWorkspace() {
         </div>
 
         {xray && !note && (
-          <p className="eyebrow glass absolute bottom-[90px] left-[calc(50%-194px)] -translate-x-1/2 whitespace-nowrap !rounded-full px-3.5 py-1.5 max-lg:hidden">
+          <p className="glass absolute bottom-[90px] left-[calc(50%-194px)] flex -translate-x-1/2 items-center gap-2 whitespace-nowrap !rounded-full py-1.5 pl-2 pr-3.5 text-[12px] font-medium text-fg-2 max-lg:hidden">
+            <span aria-hidden className="grid size-5 place-items-center rounded-full bg-brand-50 text-brand-600">
+              <Info className="size-3.5" />
+            </span>
             {building?.disclaimer ?? "Simulated hydraulic network — not actual campus engineering drawings."}
           </p>
         )}

@@ -275,7 +275,7 @@ def _rule_response(net, fixed: FixedThresholdDetector) -> list:
     """Baseline A: shut the riser whose base flow is highest (base valve plus roof-tie valve)."""
     last = fixed.last_obs
     ids = [s["id"] for s in net.telemetry]
-    side = "A" if last[ids.index("FT-RA")] >= last[ids.index("FT-RB")] else "B"
+    side = max(net.riser_sides, key=lambda s: last[ids.index(f"FT-R{s}")])
     return [{"type": "close_valve", "target": f"V-R{side}-0"}, {"type": "close_valve", "target": f"V-XT-{side}"}]
 
 
@@ -452,9 +452,9 @@ NOTES = [
     "AquaDetect X ran with the built-in deterministic policy engine. Language-model runs are not part of this "
     "benchmark.",
     "An unnecessary intervention is a valve or pump action taken in a case with no leak (demand surge or normal).",
-    "Baseline A's rule shuts a whole riser, and each riser feeds a protected group in this building (the cafeteria "
-    "kitchen on riser A, the safety showers on riser B). Every Baseline A intervention therefore counts as a "
-    "violation and none as a success. Its water-loss and unserved-demand figures are reported as measured.",
+    "Baseline A's rule shuts a whole riser. In the campus tower each riser feeds a protected group (the cafeteria "
+    "kitchen on riser A, the safety showers on riser B), so there a Baseline A intervention counts as a violation; "
+    "Tower A's risers feed no protected group. Its water-loss and unserved-demand figures are reported as measured.",
 ]
 
 

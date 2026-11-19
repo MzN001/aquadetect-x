@@ -45,7 +45,8 @@ class BaselineArgs(BaseModel):
 
 class SimulateArgs(BaseModel):
     pipes: list[str] = Field(default_factory=list, description="explicit pipe ids to test as leak locations")
-    riser: Literal["A", "B"] | None = Field(None, description="test everything hanging off this riser side")
+    riser: Literal["A", "B", "C", "D"] | None = Field(None, description="test everything hanging off this riser "
+                                                       "side (A, B in Tower B; C, D in Tower A)")
     levels: list[str] = Field(default_factory=list, description='restrict to these levels, e.g. ["L06","L07"]')
     zone: str | None = Field(None, description="restrict to one zone id")
     all: bool = Field(False, description="test every leak-candidate pipe in the building")
@@ -145,20 +146,25 @@ class InvestigationSession:
                                                 "measures": s["kind"]})
             c["count"] += 1
         return {
-            "layout": "A booster pump feeds riser A and riser B from a basement header; the riser heads are joined "
-                      "by a roof tie, so the two risers form a loop. Each level has side A (feed from riser A, "
-                      "branches D1 and D4, a cross-connection that is normally closed at side B) and side B "
-                      "(feed from riser B, branches D2 and D3).",
+            "layout": "One booster pump in the basement feeds the whole block from a header. Tower B (the campus) "
+                      "has riser A (core side) and riser B (far end); Tower A, the other wing, has riser C (core "
+                      "side) and riser D (far end), fed through the basement under the core. In each tower the "
+                      "two riser heads are joined by a roof tie, so its risers form a loop. Each level of Tower B "
+                      "has side A (feed from riser A, branches D1 and D4, a cross-connection that is normally "
+                      "closed at side B) and side B (feed from riser B, branches D2 and D3). Tower A mirrors it: "
+                      "side C (branches D5 and D8, cross-connection to side D) and side D (branches D6 and D7).",
             "levels": [lv["id"] for lv in net.levels],
-            "zones": {"per level": "L<nn>-A and L<nn>-B", "riser sections": "RA-S0..S3 and RB-S0..S3 "
-                      "(S0 basement-L02, S1 L03-L05, S2 L06-L08, S3 L09-roof)", "roof tie": "ROOF"},
+            "zones": {"per level": "L<nn>-A, L<nn>-B (Tower B) and L<nn>-C, L<nn>-D (Tower A)",
+                      "riser sections": "R<A|B|C|D>-S0..S3 (S0 basement-L02, S1 L03-L05, S2 L06-L08, "
+                      "S3 L09-roof)", "roof ties": "ROOF (Tower B) and ROOF-CD (Tower A)"},
             "leak_candidate_pipes": len(net.leak_pipes),
             "candidates_by_kind": kinds,
             "fixture_groups": len(net.demand_nodes),
             "telemetry": [{"id": s["id"], "label": s["label"], "kind": s["kind"]} for s in net.telemetry],
             "on_demand_point_classes": classes,
-            "pipe_ids": "P-R<A|B>-<nn> riser segment arriving at level nn; P-<nn>-C<A|B> feed; "
-                        "P-<nn>-D<1..4> branch; P-<nn>-XC cross-connection; P-XT-<A|B> roof tie",
+            "pipe_ids": "P-R<A|B|C|D>-<nn> riser segment arriving at level nn; P-<nn>-C<A|B|C|D> feed; "
+                        "P-<nn>-D<1..8> branch; P-<nn>-XC cross-connection in Tower B, P-<nn>-XCD in Tower A; "
+                        "P-XT-<A|B|C|D> roof tie",
             "summary": f"{len(net.leak_pipes)} candidate pipes, {len(net.demand_nodes)} fixture groups, "
                        f"{len(net.telemetry)} telemetry sensors, {len(net.on_demand)} on-demand points",
         }
@@ -206,13 +212,14 @@ class InvestigationSession:
         levels = [net._norm_level(x) for x in a.levels]
         pipes = net.select_pipes(a.pipes, a.riser, levels, a.zone, None, a.all)
         bad = [p for p in a.pipes if p not in net.pipe_by_id]
-        if a.riser and not levels and not a.zone:
-            pipes = list(dict.fromkeys(pipes + net.select_pipes(zone="ROOF")))     # the roof tie belongs to both
+        roof = net.roof_zone_of(a.riser) if a.riser and not levels and not a.zone else None
+        if roof:
+            pipes = list(dict.fromkeys(pipes + net.select_pipes(zone=roof)))     # the roof tie belongs to both
         nodes = []
         if a.include_demand_surges:
             nodes = net.select_demand_nodes(None, a.riser, levels, a.zone, a.all)
-            if a.riser and not levels and not a.zone:
-                nodes = list(dict.fromkeys(nodes + net.select_demand_nodes(zone="ROOF")))
+            if roof:
+                nodes = list(dict.fromkeys(nodes + net.select_demand_nodes(zone=roof)))
             if a.pipes and not (a.riser or levels or a.zone or a.all):
                 nodes = [p["to"] for p in net.pipes if p["id"] in a.pipes and p["to"] in net.demand_index]
         if not pipes and not nodes:
@@ -379,12 +386,13 @@ class InvestigationSession:
                             "best_fit": eng.best_fit_fault()})
 
     def suspect_side(self) -> str | None:
-        """Riser side whose base flow deviates more, or None when it is not clear-cut."""
+        """Riser side whose base flow deviates most, or None when it is not clear-cut."""
         z = {r["sensor_id"]: r["z"] for r in self.engine.reading_table()}
-        za, zb = z.get("FT-RA", 0.0), z.get("FT-RB", 0.0)
-        if max(za, zb) < 3.0:
+        flows = {side: z.get(f"FT-R{side}", 0.0) for side in self.net.riser_sides}
+        side = max(flows, key=lambda s: flows[s])
+        if flows[side] < 3.0:
             return None
-        return "A" if za > zb else "B"
+        return side
 
     def assess(self) -> dict:
         """Which stopping condition holds, if any. The runtime enforces this for both engines."""

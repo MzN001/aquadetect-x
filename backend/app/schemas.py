@@ -63,7 +63,7 @@ class Pipe(Model):
     minor_k: float
     level: Optional[str]
     zone: str
-    riser: Optional[Literal["A", "B"]]
+    riser: Optional[Literal["A", "B", "C", "D"]]
     leak_candidate: bool
     label: str
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Crosshair } from "lucide-react";
+import { Crosshair, MousePointerClick, ScanEye } from "lucide-react";
 import { useMemo, type ReactNode } from "react";
 import { Chip, Switch } from "@/components/ui/Controls";
 import { num, pct } from "@/lib/format";
@@ -20,14 +20,16 @@ function Rows({ rows }: { rows: [string, ReactNode][] }) {
   );
 }
 
+const CARD = "rounded-2xl border border-line bg-white/80 shadow-[0_1px_2px_rgb(15_27_45/0.04)]";
+
 function Head({ kind, id, label, children }: { kind: string; id: string; label: string; children?: ReactNode }) {
   return (
-    <header className="border-b border-line px-4 py-4">
+    <header className={`${CARD} p-4`}>
       <div className="flex items-center justify-between gap-2">
         <p className="eyebrow">{kind}</p>
-        <span className="num text-[11px] text-fg-2">{id}</span>
+        <span className="num rounded-full bg-fg/[0.05] px-2 py-0.5 text-[10.5px] text-fg-2">{id}</span>
       </div>
-      <h3 className="mt-2 text-[17px] font-medium leading-snug tracking-[-0.02em]">{label}</h3>
+      <h3 className="mt-2 text-[17px] font-semibold leading-snug tracking-[-0.02em]">{label}</h3>
       {children && <div className="mt-2.5 flex flex-wrap gap-1.5">{children}</div>}
     </header>
   );
@@ -44,16 +46,24 @@ export function InspectorPanel() {
 
   if (!selection) {
     return (
-      <div>
-        <div className="px-4 py-6">
-          <p className="text-[15px] font-medium tracking-[-0.01em]">Nothing selected</p>
-          <p className="mt-2 text-[12.5px] leading-relaxed text-fg-2">
+      <div className="p-3">
+        <div className={`${CARD} px-5 py-7 text-center`}>
+          <span aria-hidden className="mx-auto grid size-11 place-items-center rounded-2xl bg-brand-50 text-brand-600 ring-1 ring-inset ring-brand-100">
+            <MousePointerClick className="size-5" />
+          </span>
+          <p className="mt-3 text-[15px] font-semibold tracking-[-0.01em]">Nothing selected</p>
+          <p className="mx-auto mt-1.5 max-w-[32ch] text-[12.5px] leading-relaxed text-fg-2">
             {xray
               ? "Click a pipe, valve, sensor or fixture group in the model to read its simulated values."
               : "Switch on X-ray to open the facade, then click any pipe, valve, sensor or fixture group."}
           </p>
           {!xray && (
-            <button type="button" onClick={() => setXray(true)} className="mt-3 text-[12.5px] font-medium underline underline-offset-2">
+            <button
+              type="button"
+              onClick={() => setXray(true)}
+              className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50/80 px-3.5 text-[12.5px] font-medium text-brand-700 transition-colors hover:border-brand-300 hover:bg-brand-50"
+            >
+              <ScanEye className="size-3.5" aria-hidden />
               Switch on X-ray
             </button>
           )}
@@ -65,9 +75,13 @@ export function InspectorPanel() {
   const { type, id } = selection;
   const suspect = twin?.suspects[id];
   const tools = (
-    <div className="border-t border-line px-4 py-3">
+    <div className={`${CARD} px-4 py-3`}>
       <Switch checked={trace} onChange={setTrace} label="Trace supply route" hint="Follow the simulated flow back to the pump" />
-      <button type="button" onClick={() => requestFocus(id)} className="mt-2 inline-flex items-center gap-1.5 text-[12px] text-fg-2 hover:text-fg">
+      <button
+        type="button"
+        onClick={() => requestFocus(id)}
+        className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-[12px] font-medium text-fg-2 transition-colors hover:border-brand-300 hover:text-fg"
+      >
         <Crosshair className="size-3.5" aria-hidden />
         Centre the camera here
       </button>
@@ -75,7 +89,7 @@ export function InspectorPanel() {
   );
   const body = (rows: [string, ReactNode][]) => (
     <>
-      <div className="px-4 py-1">
+      <div className={`${CARD} px-4 py-1`}>
         <Rows rows={rows} />
       </div>
       {tools}
@@ -88,7 +102,7 @@ export function InspectorPanel() {
     const f = pipeFlow(idx, twin, id);
     const valves = idx.valvesOnPipe.get(id) ?? [];
     return (
-      <div>
+      <div className="space-y-2.5 p-3">
         <Head kind={`Pipe · ${p.kind}`} id={p.id} label={p.label}>
           {f?.closed && <Chip tone="warn">No flow path</Chip>}
           {suspect !== undefined && suspect > 0.005 && <Chip tone="warn">Suspect {pct(suspect)}</Chip>}
@@ -114,7 +128,7 @@ export function InspectorPanel() {
     const p = twin ? twin.node_p[idx.nodeIdx.get(id)!] : null;
     const min = network.hydraulics.constraints.min_service_pressure_m;
     return (
-      <div>
+      <div className="space-y-2.5 p-3">
         <Head kind={n.kind === "demand" ? "Fixture group" : n.kind === "reservoir" ? "Break tank" : "Junction"} id={n.id} label={n.label}>
           {n.demand?.protected && <Chip tone="water">Protected service</Chip>}
           {n.kind === "demand" && p !== null && <Chip tone={p >= min ? "ok" : "fault"}>{p >= min ? "Served" : "Below minimum"}</Chip>}
@@ -143,7 +157,7 @@ export function InspectorPanel() {
     const state = twin?.valves[id] ?? v.normal;
     const changed = state !== v.normal;
     return (
-      <div>
+      <div className="space-y-2.5 p-3">
         <Head kind={v.type === "prv" ? "Pressure-reducing valve" : "Isolation valve"} id={v.id} label={v.label}>
           <Chip tone={changed ? "warn" : "plain"}>{state}</Chip>
           {changed && <Chip>Normally {v.normal}</Chip>}
@@ -165,7 +179,7 @@ export function InspectorPanel() {
     const live = twin?.telemetry[id];
     const read = incident?.investigation?.measurements.find((m) => m.sensor_id === id);
     return (
-      <div>
+      <div className="space-y-2.5 p-3">
         <Head kind={s.mode === "telemetry" ? "Live sensor" : "On-demand test point"} id={s.id} label={s.label}>
           {live && Math.abs(live.z) >= 3 && <Chip tone="warn">{num(live.z, 1)}σ off expected</Chip>}
           {read && <Chip tone="water">Read by the agent</Chip>}
@@ -194,7 +208,7 @@ export function InspectorPanel() {
 
   const pump = network.pumps[0];
   return (
-    <div>
+    <div className="space-y-2.5 p-3">
       <Head kind="Booster pump" id={pump.id} label={pump.label}>
         <Chip tone={twin && twin.pump.flow_lps > 0.001 ? "ok" : "plain"}>{twin && twin.pump.flow_lps > 0.001 ? "Running" : "No data"}</Chip>
       </Head>

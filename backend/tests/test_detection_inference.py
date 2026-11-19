@@ -4,8 +4,8 @@ import pytest
 
 from app import config
 from app.detect.anomaly import build_anomaly_event
-from app.detect.mewma import (CONFIRM_TICKS, FixedThresholdDetector, MewmaDetector, StateModel, mewma_series,
-                              simulate_normal_history, sustained_level, whitened)
+from app.detect.mewma import (CONFIRM_TICKS, FixedThresholdDetector, MewmaDetector, StateModel, chart_series,
+                              simulate_normal_history, sustained_level)
 from app.inference.engine import MAGNITUDE_GRID, InferenceEngine
 from app.sim.demand import DemandSampler
 from app.sim.gateway import ObservationGateway
@@ -16,7 +16,7 @@ from app.sim.plant import Fault, Plant
 
 def test_no_alarm_over_a_normal_week(net, nominal, baseline):
     ts, obs, exp = simulate_normal_history(net, nominal, days=7, seed=4242)
-    t2 = mewma_series(whitened(baseline, ts, obs, exp))
+    t2 = chart_series(baseline, ts, obs, exp)     # the detector's score: each tower's chart, the highest
     # an alarm needs CONFIRM_TICKS consecutive ticks above the threshold
     assert sustained_level(t2, CONFIRM_TICKS) < baseline.threshold
     fixed = FixedThresholdDetector(net, baseline)
@@ -52,12 +52,14 @@ def test_chart_stays_in_control_in_a_healthy_isolated_building(net, nominal, bas
         zs.append(st.z)
     plant.close()
     assert false_alarms > 0                                      # what the learned statistics would have shown
-    assert sustained_level(np.array(scores), CONFIRM_TICKS) < baseline.threshold and over <= 2
+    # no alarm all day; a few lone ticks over the limit are allowed (the block's two towers share one
+    # pump, so the model-derived statistics are a little looser than the learned ones)
+    assert sustained_level(np.array(scores), CONFIRM_TICKS) < baseline.threshold and over <= 6
     zs = np.array(zs)
     live = state.in_service
     assert np.all(zs[:, ~live] == 0.0)                           # the dead sensor carries no evidence
     assert np.all(np.abs(zs[:, live].std(axis=0) - 1.0) < 0.25)  # and the model's variances fit the plant
-    assert state.solves <= 14 * 50                               # one Jacobian per hour of day, cached
+    assert state.solves <= 14 * (len(net.demand_nodes) + 1)      # one Jacobian per hour of day, cached
 
 
 def test_a_leak_raises_the_alarm_and_a_structured_event(net, nominal, baseline, scene_factory):

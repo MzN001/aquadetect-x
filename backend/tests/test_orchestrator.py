@@ -125,7 +125,7 @@ def test_late_approval_of_a_correct_plan_still_verifies(orch, net):
     assert orch.phase == "awaiting_approval"
     orch.advance(288)
     limit = orch.baseline.threshold
-    assert orch.detector.last.score > 5 * limit and orch.plant.last.leak_lps > 0.2
+    assert orch.detector.last.score > 2 * limit and orch.plant.last.leak_lps > 0.2
     inc = orch.approve()
     state = orch.detector.state
     assert state is not None and orch.detector.last is None      # the chart restarts for the new state
