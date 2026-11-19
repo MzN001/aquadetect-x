@@ -19,7 +19,8 @@ const LINKS = [
 export function Wordmark({ className, compact = false }: { className?: string; compact?: boolean }) {
   return (
     <span className={cn("inline-flex items-center gap-2.5 text-[16px] font-bold tracking-[-0.025em] text-[#0a1c38]", className)}>
-      <Image src="/brand/aquadetect-mark.png" alt="" width={26} height={28} priority className="h-7 w-auto shrink-0" />
+      {/* served as is: the Vercel services deployment has no /_next/image optimiser */}
+      <Image src="/brand/aquadetect-mark.png" alt="" width={26} height={28} priority unoptimized className="h-7 w-auto shrink-0" />
       <span className={cn(compact && "max-[480px]:sr-only")}>AquaDetect X</span>
     </span>
   );
