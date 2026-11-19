@@ -176,7 +176,7 @@ export function ControlRail({ onReplayIntro }: { onReplayIntro: () => void }) {
               ]}
             />
             <div className="mt-3">
-              <Switch checked={ui.follow} onChange={ui.setFollow} label="Follow the incident" hint="Opens X-ray and flies to where the agents are looking" />
+              <Switch checked={ui.follow} onChange={ui.setFollow} label="Follow the incident" hint="Opens the walls and flies to where the agents are looking" />
             </div>
             <div className="mt-3">
               <Switch checked={ui.xray} onChange={ui.setXray} label="X-ray" hint="Open the facade and show the network" />

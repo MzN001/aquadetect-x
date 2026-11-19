@@ -28,6 +28,73 @@ const PLACES: { stage: MapStage; index: string; name: string; note: string }[] =
   { stage: "campus", index: "03", name: "Liwa University", note: "Baniyas Tower B, Al Danah" },
 ];
 
+/**
+ * One line, over the X-ray view, that says what is happening now: the alarm, the search, the plan
+ * waiting for approval, the check afterwards. It names only what the agents know until the reveal.
+ */
+function IncidentCaption() {
+  const incident = useAqx((s) => s.incident);
+  const network = useAqx((s) => s.network);
+  const suspects = useAqx((s) => s.twin?.suspects);
+  if (!incident) return null;
+  const label = (id: string | null | undefined) => (id && network ? (network.pipes.find((p) => p.id === id)?.label ?? id) : null);
+  const [topId, topP] = Object.entries(suspects ?? {}).sort((a, b) => b[1] - a[1])[0] ?? [];
+  const ranked = incident.investigation?.ranking?.[0];
+  const lead = ranked ?? (topId ? { element_id: topId, probability: topP as number } : null);
+  const where = lead && lead.probability >= 0.2 ? label(lead.element_id) : null;
+  const truth = incident.truth;
+  let tone: "warn" | "fault" | "ok" | "plain" = "warn";
+  let text: string;
+  if (truth?.element_id) {
+    tone = "fault";
+    text = `Actual ${truth.kind === "leak" ? "leak" : "cause"}: ${truth.label ?? truth.element_id}`;
+  } else {
+    switch (incident.phase) {
+      case "anomaly":
+        text = "Anomaly detected · opening the walls";
+        break;
+      case "investigating":
+        text = where ? `Finding the exact spot · ${where} ${Math.round((lead?.probability ?? 0) * 100)}%` : "Finding the exact spot";
+        break;
+      case "planning":
+        text = where ? `Planning a safe response for ${where}` : "Planning a safe response";
+        break;
+      case "awaiting_approval":
+        text = "Waiting for your approval";
+        tone = "plain";
+        break;
+      case "executing":
+      case "verifying":
+        text = "Action applied in the twin · checking the readings";
+        tone = "plain";
+        break;
+      case "resolved":
+        text = "Verified · the leak is contained";
+        tone = "ok";
+        break;
+      case "not_resolved":
+        text = incident.verification?.status === "partial" ? "Reduced · needs repair" : "Not resolved · needs repair";
+        break;
+      case "closed_no_action":
+        text = "No leak found · closed without action";
+        tone = "ok";
+        break;
+      default:
+        return null;
+    }
+  }
+  const dot = tone === "fault" ? "bg-fault" : tone === "ok" ? "bg-ok" : tone === "warn" ? "bg-warn animate-pulse-soft" : "bg-fg-2";
+  return (
+    <p
+      role="status"
+      className="absolute left-1/2 top-[calc(var(--nav-h)+54px)] flex max-w-[min(92vw,560px)] -translate-x-1/2 items-center gap-2.5 truncate rounded-full border border-line bg-panel/90 px-4 py-2 text-[13px] font-medium shadow-panel backdrop-blur-sm max-lg:hidden"
+    >
+      <span aria-hidden className={cn("size-2 shrink-0 rounded-full", dot)} />
+      <span className="truncate">{text}</span>
+    </p>
+  );
+}
+
 function StatusStrip() {
   const sim = useAqx((s) => s.sim);
   const incident = useAqx((s) => s.incident);
@@ -286,6 +353,7 @@ export default function TwinWorkspace() {
             {building?.disclaimer ?? "Simulated hydraulic network — not actual campus engineering drawings."}
           </p>
         )}
+        {xray && !(alert && incident?.anomaly) && !note && <IncidentCaption />}
 
         {alert && incident?.anomaly && (
           <div role="alert" className="panel pointer-events-auto absolute left-1/2 top-[calc(var(--nav-h)+10px)] flex w-[min(92vw,520px)] -translate-x-1/2 animate-rise items-center gap-4 border-warn/70 px-4 py-3">

@@ -95,7 +95,7 @@ function canopyGeometry() {
     [0.1, 0.7, 0.05, 0.75],
   ];
   for (const [x, y, z, rad] of blobs) {
-    const g = new THREE.IcosahedronGeometry(rad, 2);
+    const g = new THREE.IcosahedronGeometry(rad, 1);
     const pos = g.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       // a little noise so the crown reads as foliage rather than a ball

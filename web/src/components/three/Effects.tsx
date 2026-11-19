@@ -10,18 +10,25 @@ import { ToneMappingMode } from "postprocessing";
  * By day the occlusion is strong and the bloom only catches real highlights. In X-ray the occlusion
  * eases off and the bloom opens up, so the pipes carry the picture.
  */
-export function Effects({ xray }: { xray: boolean }) {
+/** Profiling switches: ?fx=0 turns the chain off, ?ao=0 / ?bloom=0 drop one effect. */
+const flag = (k: string) => typeof window !== "undefined" && new URLSearchParams(window.location.search).get(k) === "0";
+
+export function Effects({ xray, lite = false }: { xray: boolean; lite?: boolean }) {
+  if (flag("fx")) return null;
+  // on a slow machine the occlusion goes first; it is the most expensive pass
+  const ao = !flag("ao") && !lite;
+  const bloom = !flag("bloom");
   return (
     <EffectComposer multisampling={0} enableNormalPass={false}>
-      <N8AO
+      {ao ? <N8AO
         halfRes
-        quality="medium"
+        quality="performance"
         aoRadius={4.5}
         distanceFalloff={1.4}
         intensity={xray ? 1.2 : 2.8}
         color={xray ? "#020814" : "#14202f"}
-      />
-      <Bloom mipmapBlur luminanceThreshold={xray ? 0.42 : 0.95} luminanceSmoothing={0.25} intensity={xray ? 1.25 : 0.4} radius={0.72} />
+      /> : <></>}
+      {bloom ? <Bloom mipmapBlur levels={5} luminanceThreshold={xray ? 0.42 : 0.95} luminanceSmoothing={0.25} intensity={xray ? 1.25 : 0.4} radius={0.72} /> : <></>}
       <ToneMapping mode={ToneMappingMode.NEUTRAL} />
       <SMAA />
       <Vignette offset={0.3} darkness={xray ? 0.5 : 0.28} />

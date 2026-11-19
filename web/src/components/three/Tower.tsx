@@ -116,7 +116,9 @@ vec3 aqxGN = normalize(vAqxNrm);
 vec2 aqxGT = normalize(vec2(-aqxGN.z, aqxGN.x) + 1e-5);
 vec2 aqxCell = vec2(floor(dot(vAqxPos.xz, aqxGT) / 1.6), floor(vAqxPos.y / 3.8));
 float aqxRnd = fract(sin(dot(aqxCell, vec2(12.9898, 78.233))) * 43758.5453);
-vec3 aqxRoom = mix(vec3(0.62, 0.98, 0.93), vec3(1.0, 0.84, 0.6), step(0.84, aqxRnd)) * step(0.16, aqxRnd);`,
+vec3 aqxRoom = mix(vec3(0.62, 0.98, 0.93), vec3(1.0, 0.84, 0.6), step(0.84, aqxRnd)) * step(0.28, aqxRnd);
+// ceiling lights: brighter towards the top of each storey
+aqxRoom *= mix(0.45, 1.0, smoothstep(0.25, 0.85, fract(vAqxPos.y / 3.8)));`,
       )
       .replace(
         "#include <roughnessmap_fragment>",
@@ -126,7 +128,7 @@ roughnessFactor = mix(roughnessFactor, 0.35, aqxSill);`,
       .replace(
         "#include <emissivemap_fragment>",
         `#include <emissivemap_fragment>
-totalEmissiveRadiance += aqxRoom * (0.55 + 0.65 * aqxRnd) * uAqxGlow * 1.7 * (1.0 - aqxSill);`,
+totalEmissiveRadiance += aqxRoom * (0.45 + 0.55 * aqxRnd) * uAqxGlow * 1.05 * (1.0 - aqxSill);`,
       );
   };
   m.customProgramCacheKey = () => `aqx-glazing-${levels.length}-glow`;

@@ -186,14 +186,15 @@ export default function MapIntro({ building, onStage, onDone, onFail }: Props) {
       ]);
 
       const arrive = () => new Promise<void>((r) => m.once("moveend", () => r()));
+      // about ten seconds from the whole country to the campus
       cb.current.onStage("uae");
-      await wait(2300);
+      await wait(1600);
       if (cancelled) return;
 
       cb.current.onStage("abudhabi");
-      m.flyTo({ center: [geo.abu_dhabi.lon, geo.abu_dhabi.lat], zoom: 11.3, duration: 4300, curve: 1.35 });
+      m.flyTo({ center: [geo.abu_dhabi.lon, geo.abu_dhabi.lat], zoom: 11.3, duration: 3100, curve: 1.35 });
       await arrive();
-      await wait(900);
+      await wait(600);
       if (cancelled) return;
 
       cb.current.onStage("campus");
@@ -204,12 +205,12 @@ export default function MapIntro({ building, onStage, onDone, onFail }: Props) {
         zoom: 17.9,
         pitch: ARRIVAL_PITCH_DEG,
         bearing,
-        duration: 5600,
+        duration: 4000,
         curve: 1.5,
       });
       await arrive();
       if (!m.areTilesLoaded()) await Promise.race([new Promise<void>((r) => m.once("idle", () => r())), wait(1800)]);
-      await wait(650);
+      await wait(450);
       if (cancelled) return;
       cb.current.onStage("arrived");
       cb.current.onDone();

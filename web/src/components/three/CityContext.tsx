@@ -148,7 +148,7 @@ vec3 aqxGlassC = vAqxGlass * diffuse * (0.78 + 0.36 * aqxR);
 diffuseColor.rgb *= 1.0 - 0.12 * aqxSlab - 0.18 * aqxCoping;
 diffuseColor.rgb = mix(diffuseColor.rgb, aqxGlassC, aqxWin);
 diffuseColor.rgb *= mix(0.9, 1.0, aqxSide);
-float aqxLit = step(0.38, aqxHash(floor(vec2(aqxU, aqxV)) + 7.0));
+float aqxLit = step(0.55, aqxHash(floor(vec2(aqxU, aqxV)) + 7.0)) * mix(0.5, 1.0, smoothstep(0.3, 0.8, fract(aqxV)));
 vec3 aqxWarm = mix(vec3(1.0, 0.78, 0.5), vec3(0.78, 0.92, 1.0), step(0.7, aqxHash(floor(vec2(aqxU, aqxV)) + 3.0)));`,
       )
       .replace(
@@ -164,7 +164,7 @@ metalnessFactor = mix(metalnessFactor, 0.5, aqxWin);`,
       .replace(
         "#include <emissivemap_fragment>",
         `#include <emissivemap_fragment>
-totalEmissiveRadiance += aqxWin * max(aqxLit, aqxShop) * aqxWarm * uAqxGlow * (0.5 + 0.9 * aqxR) * 1.6;`,
+totalEmissiveRadiance += aqxWin * max(aqxLit, aqxShop) * aqxWarm * uAqxGlow * (0.4 + 0.6 * aqxR) * 0.8;`,
       );
     // after the facade code, so its attribute declarations come first in the vertex shader
     patchBuildingCutaway(shader);
@@ -274,7 +274,7 @@ export function CityContext({ night, visible = true, glow = 0 }: { night: boolea
   const tex = useMemo(() => ({ asphalt: asphaltTexture(), ground: asphaltTexture(), pavers: paverTexture(), grass: grassTexture() }), []);
   const mats = useMemo(() => {
     const lit = (key: Layer, map?: THREE.Texture, roughness = 0.95) =>
-      new THREE.MeshStandardMaterial({ color: C[key].day, map, roughness, metalness: 0, envMapIntensity: 0.25 });
+      new THREE.MeshStandardMaterial({ color: C[key].day, ...(map ? { map } : {}), roughness, metalness: 0, envMapIntensity: 0.25 });
     const offset = (m: THREE.MeshStandardMaterial, o: number) => {
       m.polygonOffset = true;
       m.polygonOffsetFactor = -o;

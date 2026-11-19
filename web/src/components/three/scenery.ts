@@ -14,8 +14,8 @@ export const DAY = {
 
 /** Dusk, as in the university's own photograph: deep blue overhead, the last warm light low in the west. */
 export const DUSK = {
-  zenith: new THREE.Color("#163868"),
-  horizon: new THREE.Color("#a7b9d3"),
+  zenith: new THREE.Color("#143566"),
+  horizon: new THREE.Color("#7f9bc6"),
   below: new THREE.Color("#3a3f4c"),
   sun: new THREE.Color("#ffa863"),
   ground: new THREE.Color("#4a4a52"),

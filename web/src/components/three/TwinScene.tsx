@@ -1,8 +1,8 @@
 "use client";
 
-import { CameraControls, Environment, Html } from "@react-three/drei";
+import { CameraControls, Environment, Html, PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Suspense, useEffect, useMemo, useRef, type ComponentRef, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import * as THREE from "three";
 import { num, pct } from "@/lib/format";
 import { anchorNode, elementLabel, elementPos, indexNetwork, kindOf, pipeFlow, traceSupply, type NetIndex } from "@/lib/network";
@@ -12,6 +12,7 @@ import { CityContext } from "./CityContext";
 import { Elements, Plant } from "./Elements";
 import { Pipes, type PipeVisual } from "./Pipes";
 import { Effects } from "./Effects";
+import { LeakBurst, SearchRings, SensorCallouts, type Callout, type Suspect } from "./IncidentFx";
 import { createSkyMaterial, DAY, DUSK, SUN_DUSK, SUN_POSITION, XRAY } from "./scenery";
 import { Tower } from "./Tower";
 
@@ -224,41 +225,6 @@ function CameraRig({ pose }: { pose: "arrival" | "home" }) {
   );
 }
 
-function LeakMarker({ pos }: { pos: Vec3 }) {
-  const drops = useRef<THREE.InstancedMesh>(null);
-  const core = useRef<THREE.Mesh>(null);
-  const m = useMemo(() => new THREE.Matrix4(), []);
-  const seeds = useMemo(() => Array.from({ length: 16 }, (_, i) => ({ a: (i / 16) * Math.PI * 2, o: (i * 0.137) % 1 })), []);
-
-  useFrame((s) => {
-    const t = s.clock.elapsedTime;
-    if (core.current) core.current.scale.setScalar(0.42 + 0.12 * Math.sin(t * 5));
-    const mesh = drops.current;
-    if (!mesh) return;
-    seeds.forEach((d, i) => {
-      const u = (t * 0.9 + d.o) % 1;
-      const r = 0.25 + u * 0.9;
-      m.makeScale(1 - u * 0.7, 1 - u * 0.7, 1 - u * 0.7);
-      m.setPosition(pos[0] + Math.cos(d.a) * r, pos[1] - 2.4 * u * u - 0.1, pos[2] + Math.sin(d.a) * r);
-      mesh.setMatrixAt(i, m);
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-  });
-
-  return (
-    <group>
-      <mesh ref={core} position={pos} raycast={() => {}}>
-        <sphereGeometry args={[1, 16, 12]} />
-        <meshBasicMaterial color="#f26257" toneMapped={false} />
-      </mesh>
-      <instancedMesh ref={drops} args={[undefined, undefined, 16]} frustumCulled={false} raycast={() => {}}>
-        <sphereGeometry args={[0.09, 6, 5]} />
-        <meshBasicMaterial color="#f26257" toneMapped={false} />
-      </instancedMesh>
-    </group>
-  );
-}
-
 function Tag({ pos, children, tone = "plain" }: { pos: Vec3; children: ReactNode; tone?: "plain" | "warn" | "fault" }) {
   const edge = tone === "fault" ? "border-fault" : tone === "warn" ? "border-warn" : "border-line-strong";
   return (
@@ -273,7 +239,7 @@ function Tag({ pos, children, tone = "plain" }: { pos: Vec3; children: ReactNode
   );
 }
 
-function SceneContent({ pose }: { pose: "arrival" | "home" }) {
+function SceneContent({ pose, lite }: { pose: "arrival" | "home"; lite: boolean }) {
   const network = useAqx((s) => s.network);
   const twin = useAqx((s) => s.twin);
   const incident = useAqx((s) => s.incident);
@@ -337,6 +303,33 @@ function SceneContent({ pose }: { pose: "arrival" | "home" }) {
     const [id, p] = Object.entries(suspects).sort((a, b) => b[1] - a[1])[0] ?? [];
     return id && p >= 0.15 ? { id, p } : null;
   }, [suspects, truthId]);
+
+  // where the agents are looking: their own candidates, never the hidden truth
+  const searching: Suspect[] = useMemo(() => {
+    if (!idx || !suspects || truthId) return [];
+    return Object.entries(suspects)
+      .filter(([, p]) => p >= 0.05)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4)
+      .flatMap(([id, p]) => {
+        const kind = kindOf(idx, id);
+        const pos = kind ? elementPos(idx, kind, id) : null;
+        return pos ? [{ id, p, pos, label: elementLabel(idx, kind!, id) }] : [];
+      });
+  }, [idx, suspects, truthId]);
+
+  // the sensors that raised the alarm, while the alarm is fresh
+  const callouts: Callout[] = useMemo(() => {
+    const an = incident?.anomaly;
+    if (!idx || !an || truthId || !["anomaly", "investigating"].includes(incident.phase)) return [];
+    return [...an.affected_sensors]
+      .sort((a, b) => Math.abs(b.z) - Math.abs(a.z))
+      .slice(0, 3)
+      .flatMap((s) => {
+        const pos = elementPos(idx, "sensor", s.sensor_id);
+        return pos ? [{ id: s.sensor_id, label: s.label, z: s.z, pos }] : [];
+      });
+  }, [idx, incident, truthId]);
 
   const selPos = idx && selection ? elementPos(idx, selection.type, selection.id) : null;
   const selFlow = idx && selection?.type === "pipe" ? pipeFlow(idx, twin, selection.id) : null;
@@ -422,9 +415,12 @@ function SceneContent({ pose }: { pose: "arrival" | "home" }) {
         </Tag>
       )}
 
+      {xray && searching.length > 0 && <SearchRings suspects={searching} />}
+      {xray && callouts.length > 0 && <SensorCallouts items={callouts} />}
+
       {truthPos && truth && (
         <>
-          {truth.kind === "leak" && <LeakMarker pos={truthPos} />}
+          {truth.kind === "leak" && <LeakBurst pos={truthPos} />}
           {xray && (
             <Tag pos={truthPos} tone="fault">
               <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-fault">
@@ -437,17 +433,21 @@ function SceneContent({ pose }: { pose: "arrival" | "home" }) {
       )}
 
       <CameraRig pose={pose} />
-      <Effects xray={xray} />
+      <Effects xray={xray} lite={lite} />
     </>
   );
 }
 
 export default function TwinScene({ pose }: { pose: "arrival" | "home" }) {
   const select = useTwinUi((s) => s.select);
+  // Start at full quality; if the machine cannot hold a smooth frame rate, drop the occlusion pass and
+  // render at 1x for the rest of the visit (switching back and forth would recompile the effects).
+  const [lite, setLite] = useState(false);
+  const dpr: [number, number] = lite ? [1, 1] : [1, 1.25];
   return (
     <Canvas
-      shadows
-      dpr={[1, 1.5]}
+      shadows="percentage"
+      dpr={dpr}
       // the effect chain renders in linear HDR and applies tone mapping itself
       gl={{ antialias: false, powerPreference: "high-performance", toneMapping: THREE.NoToneMapping, stencil: false }}
       camera={{ fov: 38, near: 1, far: 2400, position: pose === "arrival" ? ARRIVAL.pos : HOME.pos }}
@@ -455,8 +455,9 @@ export default function TwinScene({ pose }: { pose: "arrival" | "home" }) {
       aria-label="Interactive 3D digital twin of Baniyas Tower B. Use the panels beside it for the same information as text."
       role="group"
     >
+      <PerformanceMonitor bounds={() => [24, 200]} onDecline={() => setLite(true)} />
       <Suspense fallback={null}>
-        <SceneContent pose={pose} />
+        <SceneContent pose={pose} lite={lite} />
       </Suspense>
     </Canvas>
   );

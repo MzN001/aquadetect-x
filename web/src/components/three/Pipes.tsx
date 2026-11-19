@@ -68,6 +68,13 @@ void main() {
   float phase = fract((vS - uTime * vSpeed * uFlowScale) / uPeriod);
   float pulse = smoothstep(0.0, 0.07, phase) * (1.0 - smoothstep(0.07, 0.45, phase));
   vec3 col = vColor * shade * (0.5 + 1.05 * pulse * moving);
+  // a glossy pipe: a highlight from a light above and in front, a bright rim, and a coupling every 2.4 m
+  vec3 l = normalize(vec3(-0.35, 0.9, 0.3));
+  float spec = pow(clamp(dot(n, normalize(l + v)), 0.0, 1.0), 42.0);
+  float rim = pow(1.0 - facing, 3.0);
+  float wc = fwidth(vS / 2.4) + 1e-4;
+  float coupling = smoothstep(0.9 - wc, 0.92, fract(vS / 2.4)) * (1.0 - smoothstep(0.98, 0.98 + wc, fract(vS / 2.4)));
+  col = col * (1.0 - 0.28 * coupling) + vec3(0.85, 0.95, 1.0) * spec * 0.55 * vDim + vColor * rim * 0.75;
   float beat = 0.62 + 0.38 * sin(uTime * 3.6);
   col += vGlow * (0.55 + 0.45 * facing) * beat;
   gl_FragColor = vec4(col * vDim, 1.0);
