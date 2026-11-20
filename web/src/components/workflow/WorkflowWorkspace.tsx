@@ -114,7 +114,9 @@ export default function WorkflowWorkspace() {
   const [replaying, setReplaying] = useState(false);
   const source = hasLive ? live : example;
   const looping = !hasLive;
-  const playing = (looping || replaying) && source.length > 0 && !reduced;
+  // The recorded loop stays still for a visitor who has asked for less motion. Replay is a button
+  // they pressed, so it plays either way.
+  const playing = source.length > 0 && (replaying || (looping && !reduced));
   const [cursor, setCursor] = useState(0);
   const [speed, setSpeed] = useState<Speed>("1");
   const at = Math.min(cursor, source.length);

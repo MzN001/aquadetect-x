@@ -34,32 +34,113 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  let res: Response;
-  try {
-    res = await fetch(apiBase() + path, {
-      ...init,
-      headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
-      cache: "no-store",
-    });
-  } catch {
-    throw new ApiError("The simulation backend is not reachable.", 0);
-  }
-  if (!res.ok) {
-    let detail = res.statusText;
-    try {
-      const body = await res.json();
-      if (typeof body?.detail === "string") detail = body.detail;
-    } catch {
-      /* keep the status text */
+// ──────────────────────────────────────────────── one backend copy ──
+//
+// The simulation lives in the memory of one backend process. A serverless host starts a second
+// copy when requests arrive together, and that copy knows nothing of a run in progress. So the
+// page remembers which copy its live stream is on (the stream says so in its `hello` event) and
+// names it on every request; any other copy refuses with 412 and the request is sent again.
+
+const COPY_KEY = "aqx-backend-copy";
+/** A remembered copy older than this has almost certainly been recycled by the host. */
+const COPY_TTL_MS = 10 * 60 * 1000;
+/** The status another copy answers with, having touched nothing (backend: InstanceGuard). */
+const WRONG_COPY = 412;
+/** Asked again up to this many times, a little later each time: about five seconds in all. */
+const RETRIES = 9;
+/** Requests go one at a time, so one that never answers must not hold the rest back for ever. */
+const TIMEOUT_MS = 30_000;
+
+/** The copy this page's stream has said it is on. */
+let confirmed: string | null = null;
+/** The copy an earlier page in this browser was on; undefined until storage has been read. */
+let remembered: string | null | undefined;
+
+export const backendCopy = {
+  /** The copy this page's stream is on. Requests name it only once the stream has said so. */
+  get: (): string | null => confirmed,
+  /**
+   * The copy to ask the stream for: this page's, or the one this browser was on before a reload
+   * or in another tab, so a run in progress is found again. It may be gone; the stream finds out.
+   */
+  wanted(): string | null {
+    if (confirmed) return confirmed;
+    if (remembered === undefined) {
+      remembered = null;
+      try {
+        const saved = JSON.parse(window.localStorage.getItem(COPY_KEY) ?? "null") as { id?: unknown; at?: unknown } | null;
+        if (saved && typeof saved.id === "string" && typeof saved.at === "number" && Date.now() - saved.at < COPY_TTL_MS) remembered = saved.id;
+      } catch {
+        /* storage blocked or cleared, or no window yet: the page starts without a remembered copy */
+      }
     }
-    throw new ApiError(detail, res.status);
+    return remembered;
+  },
+  set(id: string | null) {
+    confirmed = id;
+    remembered = id;
+    try {
+      if (id) window.localStorage.setItem(COPY_KEY, JSON.stringify({ id, at: Date.now() }));
+      else window.localStorage.removeItem(COPY_KEY);
+    } catch {
+      /* the page still works for this visit; it only forgets the copy on reload */
+    }
+  },
+};
+
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function send<T>(path: string, init?: RequestInit): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    const want = backendCopy.get();
+    let res: Response;
+    try {
+      res = await fetch(apiBase() + path, {
+        ...init,
+        headers: { "Content-Type": "application/json", ...(want ? { "X-AQX-Want": want } : {}), ...(init?.headers ?? {}) },
+        cache: "no-store",
+        signal: init?.signal ?? AbortSignal.timeout(TIMEOUT_MS),
+      });
+    } catch (err) {
+      const slow = err instanceof DOMException && err.name === "TimeoutError";
+      throw new ApiError(slow ? "The simulation backend took too long to answer. Try again." : "The simulation backend is not reachable.", 0);
+    }
+    if (res.status === WRONG_COPY && attempt < RETRIES) {
+      // another copy answered and touched nothing: ask again, a little later each time
+      await pause(120 * (attempt + 1));
+      continue;
+    }
+    if (!res.ok) {
+      let detail = res.statusText;
+      try {
+        const body = await res.json();
+        if (typeof body?.detail === "string") detail = body.detail;
+      } catch {
+        /* keep the status text */
+      }
+      throw new ApiError(res.status === WRONG_COPY ? "The simulation did not answer in time. Try again." : detail, res.status);
+    }
+    return (await res.json()) as T;
   }
-  return (await res.json()) as T;
+}
+
+// One request at a time. Several at once is what makes the host start another copy.
+let queue: Promise<unknown> = Promise.resolve();
+
+function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const run = queue.then(() => send<T>(path, init));
+  queue = run.catch(() => undefined);
+  return run;
 }
 
 const post = <T>(path: string, body?: unknown) =>
   request<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
+
+/** `?want=` for requests that cannot carry a header: the event stream and a plain download link. */
+const wanted = () => {
+  const want = backendCopy.wanted();
+  return want ? `?want=${encodeURIComponent(want)}` : "";
+};
 
 export const api = {
   health: () => request<Health>("/api/health"),
@@ -81,10 +162,10 @@ export const api = {
   sessions: () => request<SessionSummary[]>("/api/sessions"),
   session: (id: string) => request<SessionRecord>(`/api/sessions/${id}`),
   events: (id: string) => request<WorkflowEvent[]>(`/api/sessions/${id}/events`),
-  reportUrl: (id: string) => `${apiBase()}/api/sessions/${id}/report.pdf`,
+  reportUrl: (id: string) => `${apiBase()}/api/sessions/${id}/report.pdf${wanted()}`,
 
   evaluation: () => request<Evaluation>("/api/evaluation"),
   runEvaluation: (seed?: number) => post<{ started: boolean }>("/api/evaluation/run", { seed }),
 
-  streamUrl: () => `${apiBase()}/api/stream`,
+  streamUrl: () => `${apiBase()}/api/stream${wanted()}`,
 };

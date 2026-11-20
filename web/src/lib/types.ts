@@ -630,9 +630,12 @@ export interface StateSnapshot {
 export interface StreamEvents {
   sim: SimStatus;
   tick: TwinState;
-  incident: Incident;
+  /** null when no incident is open: sent on every connect, so a page drops one that was reset away */
+  incident: Incident | null;
   workflow: WorkflowEvent;
   eval: { running: boolean; done: number; total: number; message: string };
+  /** last of the opening events: the backend copy this stream is on (see api.ts, backendCopy) */
+  hello: { instance: string };
 }
 
 export interface Health {

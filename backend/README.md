@@ -117,11 +117,19 @@ the two drift.
 | GET | `/api/evaluation` | `Evaluation` (404 until a benchmark exists) |
 | POST | `/api/evaluation/run` `{seed?, n?}` | starts a benchmark; progress on the stream |
 | GET | `/api/evaluation/status` | `{running, done, total, message}` |
-| GET | `/api/stream` | Server-Sent Events: `sim`, `tick`, `incident`, `workflow`, `eval` |
+| GET | `/api/stream` | Server-Sent Events: `sim`, `tick`, `incident`, `workflow`, `eval`, `hello` |
 
 Every error body is `{"detail": "<one sentence>"}`: `409` for an action that does not fit the current
 state, `404` for an unknown session or option, `422` for an invalid request or an option that failed
-safety validation.
+safety validation, `412` for a request meant for another copy of the backend.
+
+## One copy per visitor
+
+The simulation is in memory, and a serverless host may run more than one copy of this process. Every
+response carries `X-AQX-Instance`, the copy that wrote it, and a stream ends its opening events with
+`hello {instance}`. A request that names a copy (`X-AQX-Want: <id>`, or `?want=<id>` on the stream and
+on the PDF link) is answered only by that copy; any other returns `412` before reading or changing
+anything, and the page sends it again. A request that names no copy is answered as before.
 
 ## What is real and what is assumed
 

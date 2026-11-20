@@ -1,7 +1,8 @@
 "use client";
 
 import { create } from "zustand";
-import { api, ApiError } from "./api";
+import { api, ApiError, backendCopy } from "./api";
+import { fillFromSnapshot, mergeEvents, nothingSeen, outOfStep } from "./sync";
 import type {
   AgentDescriptor,
   Health,
@@ -43,6 +44,13 @@ export interface Building {
 type Conn = "idle" | "connecting" | "online" | "offline";
 const HISTORY_CAP = 288;
 const EVENT_CAP = 800;
+/**
+ * How often a stream asks for the backend copy it remembers before taking whichever copy answers.
+ * A page that was on that copy moments ago holds a run worth waiting for (about twelve seconds).
+ * A page just loaded asks as many times but in quick succession (under two seconds): a reload in
+ * the middle of a run must find it again, and a copy the host has recycled must not hold it up.
+ */
+const SAME_COPY_TRIES = { reconnecting: 14, firstLoad: 9 };
 const emptyHistory = (): History => ({
   sim_time_min: [],
   inflow_lps: [],
@@ -140,30 +148,43 @@ export const useAqx = create<AqxState>((set, get) => ({
     if (typeof window === "undefined" || source) return;
     set({ conn: "connecting" });
 
-    const hydrate = async () => {
+    // The stream says what is true now. What it has delivered since it last connected is noted
+    // here, so a snapshot fetched afterwards fills the gaps and never overwrites the stream.
+    let seen = nothingSeen();
+    let asked = 0;
+    let statics = false;
+    let healedAt = 0;
+    let refused = 0;
+    let everGreeted = false;
+
+    /**
+     * Fetch what the stream does not carry: the chart history, the run's recorded events and, once,
+     * the reference lists. One request after another, each to the backend copy the stream is on.
+     * `heal` is for a page that holds no incident while the backend has one: then the snapshot's wins.
+     */
+    const hydrate = async (heal = false) => {
+      const mine = ++asked;
       try {
-        const [health, snapshot, scenarios, agents] = await Promise.all([
-          api.health(),
-          api.state(),
-          api.scenarios(),
-          api.agents(),
-        ]);
-        set({
-          health,
+        const snapshot = await api.state();
+        if (mine !== asked) return; // a later reconnect is already asking
+        set((s) => ({ history: snapshot.history ?? emptyHistory(), ...fillFromSnapshot(s, snapshot, heal ? { ...seen, incident: false } : seen) }));
+        const incident = get().incident;
+        if (incident) {
+          const fetched = await api.events(incident.session_id).catch(() => null);
+          if (fetched && get().incident?.session_id === incident.session_id) {
+            set((s) => ({ events: mergeEvents(fetched, s.events, incident.session_id) }));
+          }
+        }
+        if (!statics) {
+          const health = await api.health();
+          const scenarios = await api.scenarios();
+          const agents = await api.agents();
+          statics = true;
           // the two scenarios that tell the story best: finding a hidden leak, and refusing an unsafe fix
-          scenarios: scenarios.filter((s) => DEMO_SCENARIOS.includes(s.id)),
-          agents,
-          sim: snapshot.sim,
-          twin: snapshot.twin,
-          history: snapshot.history ?? emptyHistory(),
-          incident: snapshot.incident,
-        });
-        if (snapshot.incident) {
-          const events = await api.events(snapshot.incident.session_id).catch(() => []);
-          set({ events });
+          set({ health, scenarios: scenarios.filter((s) => DEMO_SCENARIOS.includes(s.id)), agents });
         }
       } catch {
-        /* the stream's error handler reports the offline state */
+        /* the stream's error handler reports the offline state; the next reconnect asks again */
       }
     };
 
@@ -171,26 +192,63 @@ export const useAqx = create<AqxState>((set, get) => ({
       const es = new EventSource(api.streamUrl());
       source = es;
       let opened = false;
+      let greeted = false;
+      const delivered = nothingSeen();
+      seen = delivered;
       es.onopen = () => {
         opened = true;
         set({ conn: "online" });
-        void hydrate();
+        // a backend from before the greeting existed never sends one: ask anyway
+        setTimeout(() => {
+          if (!greeted && source === es) void hydrate();
+        }, 1500);
       };
+      // the stream names the backend copy it is on; from here every request goes to that copy
+      es.addEventListener("hello", (e) => {
+        greeted = true;
+        everGreeted = true;
+        refused = 0;
+        backendCopy.set((JSON.parse((e as MessageEvent).data) as { instance: string }).instance);
+        void hydrate();
+      });
       es.onerror = () => {
         es.close();
         if (source === es) source = null;
         if (retry) clearTimeout(retry);
         // A stream that was open and then ended (hosts cap request length) reconnects at once
-        // and keeps its status; one that never opened means the backend is down.
+        // and keeps its status.
         if (opened) {
           retry = setTimeout(open, 250);
+          return;
+        }
+        // It never opened. Either another copy refused a page that belongs elsewhere, so ask again
+        // for the same one; or that copy is gone, so take whichever answers; or the backend is down.
+        if (backendCopy.wanted() && refused < (everGreeted ? SAME_COPY_TRIES.reconnecting : SAME_COPY_TRIES.firstLoad)) {
+          refused++;
+          retry = setTimeout(open, everGreeted ? Math.min(1000, 150 + refused * 150) : 150);
+          return;
+        }
+        if (backendCopy.wanted()) {
+          backendCopy.set(null);
+          refused = 0;
+          retry = setTimeout(open, 300);
           return;
         }
         set({ conn: "offline" });
         retry = setTimeout(open, 3000);
       };
-      es.addEventListener("sim", (e) => set({ sim: JSON.parse((e as MessageEvent).data) }));
+      es.addEventListener("sim", (e) => {
+        delivered.sim = true;
+        const sim = JSON.parse((e as MessageEvent).data) as SimStatus;
+        set({ sim });
+        // The backend has an incident this page does not hold: fetch it rather than sit without a plan.
+        if (outOfStep(sim, get().incident) && Date.now() - healedAt > 3000) {
+          healedAt = Date.now();
+          void hydrate(true);
+        }
+      });
       es.addEventListener("tick", (e) => {
+        delivered.twin = true;
         const twin = JSON.parse((e as MessageEvent).data) as TwinState;
         const h = get().history;
         const last = h.sim_time_min[h.sim_time_min.length - 1];
@@ -212,6 +270,7 @@ export const useAqx = create<AqxState>((set, get) => ({
         });
       });
       es.addEventListener("incident", (e) => {
+        delivered.incident = true;
         const data = (e as MessageEvent).data;
         set({ incident: data && data !== "null" ? (JSON.parse(data) as Incident) : null });
       });

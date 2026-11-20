@@ -140,8 +140,11 @@ vercel deploy --prod
 
 The backend keeps the simulation in memory, so a deployment acts as one shared server while
 visitors keep it busy. An idle instance is eventually recycled, and the next visitor starts a
-fresh simulation. A burst of many simultaneous requests can briefly reach a second copy with its
-own state. Without `ANTHROPIC_API_KEY` the deployment runs the built-in policy. With a key, each
+fresh simulation. A burst of simultaneous requests can make the host start a second copy with its
+own, empty state. The page therefore names the copy its live stream is on with every request
+(`X-AQX-Want`); any other copy refuses with 412 before touching anything and the page asks again,
+so a plan waiting for approval is not lost when the stream reconnects. Without
+`ANTHROPIC_API_KEY` the deployment runs the built-in policy. With a key, each
 server runs at most 10 incidents an hour on the language model (`AQX_LLM_MAX_RUNS_PER_HOUR`) and
 the policy after that. `backend/shared/` is the deployed backend's copy of `shared/`, and a test
 keeps the two identical.

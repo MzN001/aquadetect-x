@@ -12,6 +12,7 @@ import json
 import secrets
 import threading
 from contextlib import asynccontextmanager
+from urllib.parse import parse_qs
 
 import wntr
 from fastapi import FastAPI, HTTPException, Request
@@ -33,6 +34,54 @@ INSTANCE = secrets.token_hex(4)          # names the serving process; a host may
 
 def _sse(kind: str, payload) -> str:
     return f"event: {kind}\ndata: {json.dumps(payload, separators=(',', ':'))}\n\n"
+
+
+class InstanceGuard:
+    """Keeps a visitor on the one copy of this process that holds their simulation.
+
+    The simulation lives in memory. A serverless host starts a second copy when requests arrive
+    together, and that copy knows nothing of a run in progress: asked for the state it says
+    "idle", and a page that believes it loses the plan it was showing. So every response names
+    the copy that wrote it, and a request that says which copy it wants (the `X-AQX-Want` header,
+    or `?want=` on the stream, which cannot send headers) is refused with 412 by any other copy,
+    before it reads or changes anything. The page asks again and reaches the right one.
+
+    412, not 421: browsers and proxies give 421 a meaning of their own on HTTP/2 connections and
+    may retry or rewrite it; 412 reaches the page as it is.
+
+    Written as plain ASGI so the event stream passes through untouched."""
+
+    REFUSED = 412
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        want = None
+        for key, value in scope.get("headers") or ():
+            if key == b"x-aqx-want":
+                want = value.decode("latin-1").strip()
+        if not want:
+            want = (parse_qs((scope.get("query_string") or b"").decode("latin-1")).get("want") or [""])[0].strip()
+        own = INSTANCE.encode("ascii")
+        if want and want != INSTANCE and scope.get("method") != "OPTIONS":
+            body = json.dumps({"detail": "Another copy of the simulation answered. Ask again."}).encode("utf-8")
+            await send({"type": "http.response.start", "status": self.REFUSED,
+                        "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode()),
+                                    (b"cache-control", b"no-store"), (b"x-aqx-instance", own)]})
+            await send({"type": "http.response.body", "body": body})
+            return
+
+        async def named(message):
+            if message["type"] == "http.response.start":
+                headers = [(k, v) for k, v in message.get("headers") or () if k.lower() != b"x-aqx-instance"]
+                message = {**message, "headers": [*headers, (b"x-aqx-instance", own)]}
+            await send(message)
+
+        await self.app(scope, receive, named)
 
 
 def create_app(store: Store | None = None, live: bool = True, pacing_ms: int | None = None,
@@ -57,8 +106,10 @@ def create_app(store: Store | None = None, live: bool = True, pacing_ms: int | N
             state["orch"].shutdown()
 
     app = FastAPI(title="AquaDetect X", version=config.VERSION, lifespan=lifespan)
+    # the guard sits inside CORS, so a page on another origin (local development) can read a refusal too
+    app.add_middleware(InstanceGuard)
     app.add_middleware(CORSMiddleware, allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
-                       allow_methods=["*"], allow_headers=["*"])
+                       allow_methods=["*"], allow_headers=["*"], expose_headers=["X-AQX-Instance"])
 
     @app.exception_handler(StateError)
     async def _state_error(_request: Request, exc: StateError):
@@ -76,8 +127,7 @@ def create_app(store: Store | None = None, live: bool = True, pacing_ms: int | N
 
     # ------------------------------------------------------------- reference
     @app.get("/api/health")
-    def health(response: Response):
-        response.headers["X-AQX-Instance"] = INSTANCE
+    def health():
         return {"status": "ok", "version": config.VERSION, "engine": orch().engine, "solver": SOLVER}
 
     @app.get("/api/network")
@@ -218,9 +268,11 @@ def create_app(store: Store | None = None, live: bool = True, pacing_ms: int | N
                 yield _sse("sim", snap["sim"])
                 if snap["twin"] is not None:
                     yield _sse("tick", snap["twin"])
-                if snap["incident"] is not None:
-                    yield _sse("incident", snap["incident"])
+                # always, even when there is none: a page reconnecting after a reset must drop the old one
+                yield _sse("incident", snap["incident"])
                 yield _sse("eval", state["eval"])
+                # which copy this stream is on; the page then sends its commands to the same one
+                yield _sse("hello", {"instance": INSTANCE})
                 idle = 0
                 while True:
                     if await request.is_disconnected():
@@ -240,8 +292,7 @@ def create_app(store: Store | None = None, live: bool = True, pacing_ms: int | N
                 o.bus.unsubscribe(q)
 
         return StreamingResponse(gen(), media_type="text/event-stream",
-                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no",
-                                          "X-AQX-Instance": INSTANCE})
+                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
     return app
 
