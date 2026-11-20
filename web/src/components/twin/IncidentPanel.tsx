@@ -1,12 +1,13 @@
 "use client";
 
 import { Building2, Check as CheckIcon, Crosshair, Download, Eye, X } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
-import { Button } from "@/components/ui/Button";
+import { useMemo, useState, type MouseEvent, type ReactNode } from "react";
+import { Button, Spinner } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Controls";
 import { api } from "@/lib/api";
 import { cn, num, pct, prose } from "@/lib/format";
 import { elementLabel, indexNetwork, kindOf } from "@/lib/network";
+import { saveFile } from "@/lib/save";
 import { useAqx, useTwinUi } from "@/lib/store";
 import type { Incident, Intervention, InterventionOutcome, Phase } from "@/lib/types";
 import { ImpactBlock } from "./Impact";
@@ -338,6 +339,49 @@ function PlanBlock({ incident }: { incident: Incident }) {
   );
 }
 
+/**
+ * The report button. A click fetches the PDF and hands it to the browser as a file, because a
+ * plain link can be answered by a backend copy that does not hold the run (see `api.report`).
+ * It stays a link, so a new tab and "save link as" still have an address to open.
+ */
+function ReportLink({ sessionId }: { sessionId: string }) {
+  const [state, setState] = useState<"idle" | "busy" | "failed">("idle");
+  const busy = state === "busy";
+
+  const download = async (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (busy) return;
+    setState("busy");
+    try {
+      saveFile(await api.report(sessionId), api.reportName(sessionId));
+      setState("idle");
+    } catch {
+      setState("failed");
+    }
+  };
+
+  return (
+    <div>
+      <a
+        href={api.reportUrl(sessionId)}
+        download={api.reportName(sessionId)}
+        onClick={download}
+        aria-busy={busy || undefined}
+        className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-brand-600 to-brand-700 px-4 text-[13px] font-medium text-white shadow-[0_10px_22px_-10px_rgb(37_99_235/0.75),inset_0_1px_0_rgb(255_255_255/0.2)] transition-[filter] hover:brightness-110"
+      >
+        {busy ? <Spinner className="size-4" /> : <Download className="size-4" aria-hidden />}
+        Download incident report (PDF)
+      </a>
+      {state === "failed" && (
+        <p role="alert" className="mt-2 text-center text-[12px] leading-snug text-fault">
+          The report did not download. Press the button again.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function IncidentPanel() {
   const incident = useAqx((s) => s.incident);
   const network = useAqx((s) => s.network);
@@ -482,14 +526,7 @@ export function IncidentPanel() {
         )}
 
         {(incident.verification || incident.truth || incident.phase === "closed_no_action") && (
-          <a
-            href={api.reportUrl(incident.session_id)}
-            download
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-brand-600 to-brand-700 px-4 text-[13px] font-medium text-white shadow-[0_10px_22px_-10px_rgb(37_99_235/0.75),inset_0_1px_0_rgb(255_255_255/0.2)] transition-[filter] hover:brightness-110"
-          >
-            <Download className="size-4" aria-hidden />
-            Download incident report (PDF)
-          </a>
+          <ReportLink key={incident.session_id} sessionId={incident.session_id} />
         )}
 
         {incident.plan && <PlanBlock incident={incident} />}

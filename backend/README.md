@@ -127,9 +127,13 @@ safety validation, `412` for a request meant for another copy of the backend.
 
 The simulation is in memory, and a serverless host may run more than one copy of this process. Every
 response carries `X-AQX-Instance`, the copy that wrote it, and a stream ends its opening events with
-`hello {instance}`. A request that names a copy (`X-AQX-Want: <id>`, or `?want=<id>` on the stream and
-on the PDF link) is answered only by that copy; any other returns `412` before reading or changing
-anything, and the page sends it again. A request that names no copy is answered as before.
+`hello {instance}`. A request that names a copy (`X-AQX-Want: <id>`, or `?want=<id>` on the stream) is
+answered only by that copy; any other returns `412` before reading or changing anything, and the page
+sends it again. A request that names no copy is answered as before.
+
+The report is fetched the same way: the page asks for the PDF with `X-AQX-Want`, asks again on `412`,
+and only then hands the browser a file. A bare link to `report.pdf` cannot do that, and a copy without
+the run answers it with a JSON error that the browser would save in place of the report.
 
 ## What is real and what is assumed
 

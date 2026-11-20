@@ -25,12 +25,12 @@ export function apiBase(): string {
 }
 
 export class ApiError extends Error {
-  constructor(
-    message: string,
-    public status: number,
-  ) {
+  status: number;
+
+  constructor(message: string, status: number) {
     super(message);
     this.name = "ApiError";
+    this.status = status;
   }
 }
 
@@ -90,7 +90,9 @@ export const backendCopy = {
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function send<T>(path: string, init?: RequestInit): Promise<T> {
+const asJson = <T>(res: Response) => res.json() as Promise<T>;
+
+async function send<T>(path: string, init?: RequestInit, read: (res: Response) => Promise<T> = asJson): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     const want = backendCopy.get();
     let res: Response;
@@ -120,15 +122,15 @@ async function send<T>(path: string, init?: RequestInit): Promise<T> {
       }
       throw new ApiError(res.status === WRONG_COPY ? "The simulation did not answer in time. Try again." : detail, res.status);
     }
-    return (await res.json()) as T;
+    return read(res);
   }
 }
 
 // One request at a time. Several at once is what makes the host start another copy.
 let queue: Promise<unknown> = Promise.resolve();
 
-function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const run = queue.then(() => send<T>(path, init));
+function request<T>(path: string, init?: RequestInit, read?: (res: Response) => Promise<T>): Promise<T> {
+  const run = queue.then(() => send<T>(path, init, read));
   queue = run.catch(() => undefined);
   return run;
 }
@@ -136,11 +138,36 @@ function request<T>(path: string, init?: RequestInit): Promise<T> {
 const post = <T>(path: string, body?: unknown) =>
   request<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
 
-/** `?want=` for requests that cannot carry a header: the event stream and a plain download link. */
+/** `?want=` for the one request that cannot carry a header: the event stream. */
 const wanted = () => {
   const want = backendCopy.wanted();
   return want ? `?want=${encodeURIComponent(want)}` : "";
 };
+
+const reportPath = (id: string) => `/api/sessions/${encodeURIComponent(id)}/report.pdf`;
+/** A copy that does not hold the run says it has no such session. Asked again this many times. */
+const REPORT_TRIES = 4;
+
+/**
+ * The incident report, as a PDF file in memory.
+ *
+ * A plain download link cannot name a backend copy or ask again, so a copy without the run answers
+ * it with an error and the browser saves that error as the "file". Fetched here, the report comes
+ * from the copy that holds the run, and nothing is handed to the browser unless it is a PDF.
+ */
+async function report(id: string): Promise<Blob> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const file = await request<Blob>(reportPath(id), undefined, (res) => res.blob());
+      if ((await file.slice(0, 5).text()) !== "%PDF-") throw new ApiError("The report did not arrive as a PDF.", 0);
+      return file.type === "application/pdf" ? file : new Blob([file], { type: "application/pdf" });
+    } catch (err) {
+      const elsewhere = err instanceof ApiError && err.status === 404;
+      if (!elsewhere || attempt >= REPORT_TRIES) throw err;
+      await pause(250 * attempt);
+    }
+  }
+}
 
 export const api = {
   health: () => request<Health>("/api/health"),
@@ -162,7 +189,10 @@ export const api = {
   sessions: () => request<SessionSummary[]>("/api/sessions"),
   session: (id: string) => request<SessionRecord>(`/api/sessions/${id}`),
   events: (id: string) => request<WorkflowEvent[]>(`/api/sessions/${id}/events`),
-  reportUrl: (id: string) => `${apiBase()}/api/sessions/${id}/report.pdf${wanted()}`,
+  /** Where the report lives: what a new tab or "save link as" opens. A click uses `report`. */
+  reportUrl: (id: string) => apiBase() + reportPath(id),
+  report,
+  reportName: (id: string) => `aquadetect-${id}.pdf`,
 
   evaluation: () => request<Evaluation>("/api/evaluation"),
   runEvaluation: (seed?: number) => post<{ started: boolean }>("/api/evaluation/run", { seed }),
